@@ -129,6 +129,18 @@ textarea:focus{border-color:var(--navy);outline:0;box-shadow:0 0 0 3px rgba(176,
 .share{display:flex;gap:10px;margin:12px 0 0}
 .share .primary{flex:1.5;min-height:52px;font-size:17px}
 .share .second{flex:1}
+.send{margin:12px 0 0}
+.send .primary{min-height:56px;font-size:17px}
+.send .ghost{margin:2px 0 0;min-height:44px}
+.tobox{margin:12px 0 0;padding:14px 14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--ivory)}
+.tobox .lbl{margin-top:10px}
+.tobox .lbl:first-child{margin-top:0}
+.tobox input{display:block;width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff;font-size:17px}
+.tobox input:focus{border-color:var(--navy);outline:0;box-shadow:0 0 0 3px rgba(176,141,62,.28)}
+.tobox .acts{display:flex;gap:8px;margin:12px 0 0}
+.tobox .acts .primary{flex:1.4;min-height:48px;font-size:16px}
+.tobox .acts .second{flex:1;min-height:48px}
+.tobox .hint{margin:10px 0 0;font-size:13px;color:var(--sub);line-height:1.6}
 .fold{margin-top:14px}
 .fold button{min-height:44px;padding:0;border:0;background:none;color:var(--goldink);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 #orig{margin:6px 0 0;padding:12px 14px;border-radius:12px;background:var(--ivory);font-size:15px;color:var(--sub);white-space:pre-wrap;font-family:inherit}
@@ -182,6 +194,7 @@ dl.tc dd{margin:0;font-weight:600}
     <symbol id="ic-wave" viewBox="0 0 24 24"><path d="M4 12h.01M8 8.5v7M12 5v14M16 8.5v7M20 12h.01"/></symbol>
     <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></symbol>
     <symbol id="ic-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+    <symbol id="ic-msg" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></symbol>
     <symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="ic-erase" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></symbol>
     <symbol id="ic-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -264,8 +277,24 @@ dl.tc dd{margin:0;font-weight:600}
       <h2><svg class="i"><use href="#ic-check"/></svg>정리된 메모</h2>
       <label class="lbl" for="out" style="position:absolute;left:-9999px">정리된 메모 (수정 가능)</label>
       <textarea id="out"></textarea>
+      <div class="send">
+        <button id="sendBtn" class="primary" type="button"><svg class="i"><use href="#ic-msg"/></svg><span id="sendLbl">받을 분 지정하기</span></button>
+        <button id="toEdit" class="ghost" type="button" hidden>받는 분 변경</button>
+      </div>
+      <div class="tobox" id="toBox" hidden>
+        <label class="lbl" for="toName">이름 (호칭)</label>
+        <input id="toName" type="text" maxlength="20" placeholder="예: 김 비서관" autocomplete="off">
+        <label class="lbl" for="toTel">휴대전화 번호</label>
+        <input id="toTel" type="tel" inputmode="tel" maxlength="20" placeholder="010-0000-0000" autocomplete="off">
+        <div class="acts">
+          <button id="toSave" class="primary" type="button">저장</button>
+          <button id="toCancel" class="second" type="button">취소</button>
+        </div>
+        <button id="toDel" class="ghost" type="button" hidden>지정 해제</button>
+        <p class="hint">이 번호는 이 폰에만 저장되며 서버로 보내지 않습니다.</p>
+      </div>
       <div class="share">
-        <button id="shareBtn" class="primary" type="button"><svg class="i"><use href="#ic-share"/></svg>공유하기</button>
+        <button id="shareBtn" class="second" type="button"><svg class="i"><use href="#ic-share"/></svg>다른 분께 공유</button>
         <button id="copyBtn" class="second" type="button"><svg class="i"><use href="#ic-copy"/></svg>복사</button>
       </div>
       <div class="fold">
@@ -327,7 +356,7 @@ dl.tc dd{margin:0;font-weight:600}
     </div>
   </section>
 
-  <p class="foot">녹음은 받아쓰기를 위해, 내용은 정리를 위해 AI 서비스로 전송됩니다. 이 앱은 음성과 메모 내용을 저장하지 않습니다. 이 기기에는 글자 크기와 어조 카드(말투 특성)만 저장됩니다.</p>
+  <p class="foot">녹음은 받아쓰기를 위해, 내용은 정리를 위해 AI 서비스로 전송됩니다. 이 앱은 음성과 메모 내용을 저장하지 않습니다. 이 기기에는 글자 크기, 어조 카드(말투 특성), 지정한 받는 분의 이름·번호만 저장됩니다.</p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -804,6 +833,40 @@ function doShare() {
     copyText(text).then(function () { toast('복사했습니다. 카카오톡·문자에 붙여넣어 주세요.'); }, function () { toast('복사하지 못했습니다. 글을 길게 눌러 복사해 주세요.'); });
   }
 }
+/* ---------- 지정한 한 분께 문자 ---------- */
+function toGet() { return {name: store('vm_to_name') || '', tel: store('vm_to_tel') || ''}; }
+function renderTo() {
+  var t = toGet(), has = !!t.tel;
+  $('sendLbl').textContent = has ? ((t.name || '지정한 분') + '께 문자 보내기') : '받을 분 지정하기';
+  $('toEdit').hidden = !has;
+}
+function openToBox() {
+  var t = toGet();
+  $('toName').value = t.name; $('toTel').value = t.tel; $('toDel').hidden = !t.tel;
+  $('toBox').hidden = false; $('toTel').focus();
+}
+function saveTo() {
+  var name = $('toName').value.trim();
+  var tel = $('toTel').value.replace(/[^\d+]/g, '');
+  var digits = tel.replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) { toast('휴대전화 번호를 다시 확인해 주세요.'); $('toTel').focus(); return; }
+  store('vm_to_name', name); store('vm_to_tel', tel);
+  $('toBox').hidden = true; renderTo(); toast('저장했습니다.');
+}
+function delTo() {
+  store('vm_to_name', null); store('vm_to_tel', null);
+  $('toBox').hidden = true; renderTo(); toast('지정을 해제했습니다.');
+}
+function doSend() {
+  var t = toGet();
+  if (!t.tel) { openToBox(); return; }
+  var text = $('out').value.trim();
+  if (!text) { return; }
+  copyText(text).then(function () {}, function () {});
+  var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  toast('문자앱을 엽니다. 내용이 비어 보이면 붙여넣어 주세요.');
+  window.location.href = 'sms:' + t.tel + (ios ? '&' : '?') + 'body=' + encodeURIComponent(text);
+}
 function doCopy() {
   var text = $('out').value.trim();
   if (!text) { return; }
@@ -902,6 +965,12 @@ function setFormat(f) {
   $('clearBtn').addEventListener('click', function () { stopRec(true); SLOTS.main.failed = []; showRetry(SLOTS.main); $('src').value = ''; $('res').hidden = true; $('mode').textContent = ''; $('src').focus(); });
   $('goBtn').addEventListener('click', runClean);
   $('shareBtn').addEventListener('click', doShare);
+  $('sendBtn').addEventListener('click', doSend);
+  $('toEdit').addEventListener('click', openToBox);
+  $('toSave').addEventListener('click', saveTo);
+  $('toCancel').addEventListener('click', function () { $('toBox').hidden = true; });
+  $('toDel').addEventListener('click', delTo);
+  renderTo();
   $('copyBtn').addEventListener('click', doCopy);
   $('out').addEventListener('input', fitOut);
   $('origBtn').addEventListener('click', function () {
