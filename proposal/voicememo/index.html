@@ -177,6 +177,14 @@ dl.tc dd{margin:0;font-weight:600}
 
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);max-width:calc(100% - 36px);padding:12px 18px;border-radius:12px;background:var(--navy);color:#fff;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* 지난 초안 복원 */
+.draft{margin:0 0 16px;padding:14px 16px 12px;background:var(--warnbg);border:1px solid #e6d3a3;border-radius:14px}
+.draft .dt{margin:0;font-size:15px;font-weight:700;color:var(--warn);line-height:1.45}
+.draft .dd{margin:5px 0 0;font-size:13px;color:var(--sub);line-height:1.5}
+.draft .dacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.draft .dacts .chip{background:var(--paper);border-color:#e6d3a3;min-height:44px;font-size:14.5px}
+.draft .dacts .chip.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.draft .dacts .chip.pri:hover{background:var(--navy2)}
 .foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);line-height:1.6}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:360px){.brand p{display:none}.size .lab{min-width:48px}}
@@ -216,6 +224,15 @@ dl.tc dd{margin:0;font-weight:600}
 <main class="wrap">
   <!-- 메모 화면 -->
   <section id="vMemo">
+    <div class="draft" id="draftBar" role="region" aria-label="지난번 받아쓰기 복원" hidden>
+      <p class="dt" id="draftMsg">지난번 받아쓰기가 남아 있습니다.</p>
+      <p class="dd" id="draftSub"></p>
+      <div class="dacts">
+        <button id="draftResume" class="chip pri" type="button">이어 쓰기</button>
+        <button id="draftCopy" class="chip" type="button">복사</button>
+        <button id="draftClear" class="chip" type="button">지우기</button>
+      </div>
+    </div>
     <div class="rec" id="recCard">
       <button id="usageBtn" class="usage" type="button" hidden aria-expanded="false" aria-controls="usagePop" aria-label="오늘 남은 음성 시간 보기">
         <svg class="hg" viewBox="0 0 24 24" aria-hidden="true">
@@ -356,7 +373,7 @@ dl.tc dd{margin:0;font-weight:600}
     </div>
   </section>
 
-  <p class="foot">녹음은 받아쓰기를 위해, 내용은 정리를 위해 AI 서비스로 전송됩니다. 이 앱은 음성과 메모 내용을 저장하지 않습니다. 이 기기에는 글자 크기, 어조 카드(말투 특성), 지정한 받는 분의 이름·번호만 저장됩니다.</p>
+  <p class="foot">녹음은 받아쓰기를 위해, 내용은 정리를 위해 AI 서비스로 전송됩니다. 이 앱은 음성과 메모 내용을 서버에 저장하지 않습니다. 받아쓴 내용과 정리본은 이 기기 브라우저에만 임시 저장되며, 지우기 버튼으로 언제든 삭제할 수 있습니다. 이 기기에는 글자 크기, 어조 카드(말투 특성), 지정한 받는 분의 이름·번호만 저장됩니다.</p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -386,6 +403,106 @@ function store(k, v) {
     if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); }
   } catch (e) { return null; }
   return null;
+}
+
+/* ---------- 받아쓴 글·정리본 임시 저장 (이 기기 브라우저에만) ----------
+   통화·앱 전환·페이지 새로고침으로 녹음이 끊기지 않도록 구간 글자를 바로 저장하고
+   다시 열었을 때 복원 배너로 되살린다. 저장이 안 되는 환경(사파리 프라이빗 등)에서도
+   녹음·전사는 그대로 돌아가야 하므로 모든 저장은 try/catch로 조용히 넘긴다. */
+var DRAFT_KEY = 'vm.draft.v1';
+var draftBarShown = false;
+function readDraft() {
+  try {
+    var raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) { return null; }
+    var d = JSON.parse(raw);
+    return (d && typeof d === 'object') ? d : null;
+  } catch (e) { return null; }
+}
+function writeDraft(d) {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {}
+}
+function dropDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); localStorage.removeItem(DRAFT_KEY + '.old'); } catch (e) {}
+}
+function closeDraftBar() {
+  draftBarShown = false;
+  if ($('draftBar')) { $('draftBar').hidden = true; }
+}
+function saveDraftText() {
+  if (!$('src')) { return; }
+  var t = $('src').value;
+  var d = readDraft();
+  /* 배너를 열어 둔 채 새로 입력하기 시작한 경우: 이전 초안을 지우지 않고 따로 남긴다. */
+  if (draftBarShown && d && d.text !== t && (d.text || (d.clean && d.clean.out))) {
+    try { localStorage.setItem(DRAFT_KEY + '.old', JSON.stringify(d)); } catch (e) {}
+    closeDraftBar();
+  }
+  d = d || {};
+  d.text = t;
+  d.ts = Date.now();
+  if (d.clean && d.clean.original !== t) {
+    d.clean.stale = true;
+    if ($('res') && !$('res').hidden) { $('mode').textContent = '받아쓴 내용이 바뀌었습니다. "정리하기"를 다시 눌러 주세요.'; }
+  }
+  if (!t && !(d.clean && d.clean.out)) { dropDraft(); return; }
+  writeDraft(d);
+}
+function saveDraftClean(r, original, local) {
+  var d = readDraft() || {};
+  d.text = $('src').value;
+  d.ts = Date.now();
+  d.clean = {format: vm.format, out: r.text, original: original, ts: Date.now()};
+  if (local) { d.clean.local = true; }
+  writeDraft(d);
+}
+function fmtStamp(ts) {
+  var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function showDraftBar() {
+  var d = readDraft();
+  if (!d || !$('draftBar')) { return; }
+  var text = String(d.text || ''), out = (d.clean && d.clean.out) ? String(d.clean.out) : '';
+  if (!text && !out) { return; }
+  $('draftMsg').textContent = '지난번 받아쓰기가 남아 있습니다.' + (d.ts ? ' (' + fmtStamp(d.ts) + ')' : '');
+  var sub = text ? '받아쓴 글 ' + text.replace(/\s+/g, ' ').trim().length + '자' : '';
+  if (out) { sub += (sub ? ' · ' : '') + '정리본도 함께 있습니다'; }
+  $('draftSub').textContent = (sub ? sub + ' — ' : '') + '이 기기에만 저장되어 있습니다. 서버에는 남지 않습니다.';
+  $('draftBar').hidden = false;
+  draftBarShown = true;
+}
+function draftResume() {
+  var d = readDraft();
+  if (!d) { closeDraftBar(); return; }
+  var text = String(d.text || '');
+  if (text) { $('src').value = text; }
+  if (d.clean && d.clean.out) {
+    var f = d.clean.format;
+    if (f === 'memo' || f === 'list' || f === 'paragraph') { setFormat(f); }
+    $('res').hidden = false;
+    $('out').hidden = false;
+    $('out').value = d.clean.out;
+    $('orig').textContent = d.clean.original || text;
+    $('orig').hidden = true; $('origBtn').setAttribute('aria-expanded', 'false'); $('origBtn').textContent = '원문 보기';
+    $('mode').textContent = d.clean.stale ? '정리본은 그 뒤에 바뀐 내용이 반영되지 않았습니다. "정리하기"를 다시 눌러 주세요.' : (d.clean.local ? '기본 정리 상태입니다(AI 미연결). 어조는 반영되지 않습니다.' : '');
+    fitOut();
+  }
+  closeDraftBar();
+  toast('이어서 쓰실 수 있습니다. 마이크를 누르면 뒤에 이어 붙습니다.');
+  try { $('src').focus(); } catch (e) {}
+}
+function draftCopy() {
+  var d = readDraft();
+  if (!d) { closeDraftBar(); return; }
+  var out = (d.clean && d.clean.out) ? String(d.clean.out) : String(d.text || '');
+  if (!out) { return; }
+  copyText(out).then(function () { toast('복사했습니다. 카카오톡·문자에 붙여넣어 주세요.'); }, function () { toast('복사하지 못했습니다. 화면에서 길게 눌러 복사해 주세요.'); });
+}
+function draftClear() {
+  dropDraft();
+  closeDraftBar();
+  toast('기기에 남아 있던 초안을 지웠습니다.');
 }
 function toast(msg) {
   var t = $('toast'); t.textContent = msg; t.classList.add('on');
@@ -438,7 +555,8 @@ function callApi(payload, ms) {
    화면 꺼짐 방지, 배터리 안내, 전송 실패 구간 보관(기기 메모리에 맞춘 한도)으로 폰 상태에 맞춘다. */
 var SLOTS = {};
 var rec = {active: false, slot: null, stream: null, mr: null, segTimer: 0, tick: 0, raf: 0, ctx: null, gen: 0,
-           t0: 0, segs: 0, done: 0, inflight: 0, queue: Promise.resolve(), wake: null, finishing: false};
+           t0: 0, segs: 0, done: 0, inflight: 0, queue: Promise.resolve(), wake: null, finishing: false,
+           lastDataAt: 0, segStartAt: 0, interrupted: false};
 
 function pickMime() {
   var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -482,7 +600,8 @@ function toggleRec(slot) {
 function beginRec(slot) {
   if (!recSupported()) { toast('이 기기에서는 녹음을 쓸 수 없습니다. 키보드의 마이크로 말씀해 주세요.'); return; }
   navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (stream) {
-    rec.gen++; rec.stream = stream; rec.slot = slot; rec.t0 = Date.now(); rec.segs = 0; rec.done = 0; rec.finishing = false; rec.active = true;
+    rec.gen++; rec.stream = stream; rec.slot = slot; rec.t0 = Date.now(); rec.segs = 0; rec.done = 0; rec.finishing = false; rec.active = true; rec.interrupted = false; wakeWarned = false;
+    rec.lastDataAt = Date.now(); rec.segStartAt = Date.now();
     try { startSegment(); }
     catch (e) {
       rec.active = false; stream.getTracks().forEach(function (t) { t.stop(); });
@@ -491,7 +610,7 @@ function beginRec(slot) {
     recUi(slot, 'rec', '녹음 중 · 누르면 마칩니다', '00:00');
     rec.tick = setInterval(recTick, 500);
     stream.getTracks().forEach(function (t) {
-      t.onended = function () { if (rec.active) { toast('녹음이 끊겼습니다(전화·다른 앱 등). 여기까지 받아씁니다.'); stopRec(false); } };
+      t.onended = function () { if (rec.active) { interrupted('ended'); } };
     });
     startMeter(stream, slot);
     keepAwake(true);
@@ -507,6 +626,27 @@ function recTick() {
   var sec = (Date.now() - rec.t0) / 1000, extra = '';
   if (rec.done) { extra = ' · ' + rec.done + '구간 받아쓰기 완료'; }
   rec.slot.time.textContent = fmtTime(sec) + extra;
+  recWatchdog();
+}
+/* iOS 사파리는 onended 없이 마이크만 조용히 끊기는 경우가 있다.
+   1초마다 오는 오디오 조각이 WATCHDOG_MS(30초) 넘게 없으면 끊긴 것으로 보고 안전하게 멈춘다.
+   말이 없는 조용한 구간에도 녹음기는 무음 조각을 계속 보내므로 침묵만으로는 멈추지 않는다. */
+var WATCHDOG_MS = 30000;
+function recWatchdog() {
+  if (!rec.active) { return; }
+  var now = Date.now();
+  if (!rec.lastDataAt || now - rec.lastDataAt < WATCHDOG_MS) { return; }
+  if (now - rec.segStartAt < WATCHDOG_MS) { return; }
+  interrupted('watchdog');
+}
+function interrupted(why) {
+  if (!rec.active) { return; }
+  rec.interrupted = true;
+  rec.lastDataAt = 0;
+  toast(why === 'watchdog'
+    ? '마이크 입력이 끊긴 것 같습니다. 여기까지 받아쓴 내용을 기기에 저장합니다.'
+    : '녹음이 끊겼습니다(전화·다른 앱 등). 여기까지 받아쓴 내용을 기기에 저장합니다.');
+  stopRec(false);
 }
 function newRecorder() {
   var mime = pickMime(), opts = {audioBitsPerSecond: 32000}, mr;
@@ -517,7 +657,8 @@ function newRecorder() {
 }
 function startSegment() {
   var mr = newRecorder(), chunks = [], t = Date.now(), gen = rec.gen;
-  mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) { chunks.push(ev.data); } };
+  rec.segStartAt = t;
+  mr.ondataavailable = function (ev) { rec.lastDataAt = Date.now(); if (ev.data && ev.data.size) { chunks.push(ev.data); } };
   mr.onstop = function () { onSegmentStop(mr, chunks, (Date.now() - t) / 1000, gen); };
   mr.start(1000);
   rec.mr = mr;
@@ -558,7 +699,10 @@ function onSegmentStop(mr, chunks, dur, gen) {
     var seg = new Blob(chunks, {type: type}); seg._secs = dur;
     enqueueSeg(slot, seg, gen);
   } else if (last && rec.segs === 0) {
-    recUi(slot, 'idle', IDLE_TXT, ''); toast('녹음이 너무 짧습니다. 다시 말씀해 주세요.'); return;
+    recUi(slot, 'idle', IDLE_TXT, '');
+    /* 통화 등으로 끊겨 들어온 짧은 조각은 '너무 짧음'이 아니라 중단으로 본다. */
+    if (!rec.interrupted && (Date.now() - rec.t0) / 1000 < MIN_SEC + 1.5) { toast('녹음이 너무 짧습니다. 다시 말씀해 주세요.'); }
+    return;
   }
   if (last) { afterSeg(slot, gen); }
 }
@@ -597,6 +741,8 @@ function appendText(slot, t) {
   slot.area.value = cur ? cur + ' ' + t : t;
   slot.area.dispatchEvent(new Event('input'));
   slot.area.scrollTop = slot.area.scrollHeight;
+  /* 어조 카드 녹음(SLOTS.tone)은 저장하지 않고, 받아쓰기 칸만 기기에 남긴다. */
+  if (slot === SLOTS.main) { saveDraftText(); }
 }
 function afterSeg(slot, gen) {
   if (gen !== rec.gen || rec.active) { return; }
@@ -623,12 +769,26 @@ function retryFailed(slot) {
     toast(slot.failed.length ? '아직 ' + slot.failed.length + '구간을 보내지 못했습니다.' : '모두 받아썼습니다. 이어지는 순서는 끝에 붙습니다.');
   });
 }
+var wakeWarned = false;
+function wakeWarn() {
+  if (wakeWarned) { return; }
+  wakeWarned = true;
+  toast('이 기기에서는 화면 꺼짐 방지를 쓸 수 없습니다. 설정에서 자동 잠금을 "안 함"으로 해 두세요.');
+}
 function keepAwake(on) {
   try {
-    if (!on) { if (rec.wake) { rec.wake.release(); rec.wake = null; } return; }
+    if (rec.wake) { var old = rec.wake; rec.wake = null; try { old.release(); } catch (e0) {} }
+    if (!on) { return; }
     if (navigator.wakeLock && navigator.wakeLock.request) {
-      navigator.wakeLock.request('screen').then(function (l) { rec.wake = l; }, function () {});
-    }
+      navigator.wakeLock.request('screen').then(function (l) {
+        if (!rec.active) { try { l.release(); } catch (e1) {} return; }
+        rec.wake = l;
+        /* 절전 모드 등으로 잠금이 풀리면, 녹음 중이고 화면이 보일 때 다시 건다. */
+        l.addEventListener('release', function () {
+          if (rec.wake === l) { rec.wake = null; if (rec.active && document.visibilityState === 'visible') { keepAwake(true); } }
+        });
+      }, function () { wakeWarn(); });
+    } else { wakeWarn(); }
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', function () {
@@ -807,6 +967,7 @@ function showResult(r, original, local, failed) {
   var note = '';
   if (local) { note = failed ? 'AI 연결이 되지 않아 기본 정리로 처리했습니다. 어조는 반영되지 않았습니다.' : '기본 정리 상태입니다(AI 미연결). 어조는 반영되지 않습니다.'; }
   $('mode').textContent = note;
+  saveDraftClean(r, original, local);
   fitOut();
   $('res').scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'});
 }
@@ -962,7 +1123,11 @@ function setFormat(f) {
   $('seg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { setFormat(b.getAttribute('data-f')); } });
   $('toneToggle').addEventListener('click', function () { vm.toneOn = !vm.toneOn; store('vm_tone_on', vm.toneOn ? '1' : '0'); renderTone(); });
   $('toneEdit').addEventListener('click', openTone);
-  $('clearBtn').addEventListener('click', function () { stopRec(true); SLOTS.main.failed = []; showRetry(SLOTS.main); $('src').value = ''; $('res').hidden = true; $('mode').textContent = ''; $('src').focus(); });
+  $('clearBtn').addEventListener('click', function () { stopRec(true); SLOTS.main.failed = []; showRetry(SLOTS.main); $('src').value = ''; $('res').hidden = true; $('mode').textContent = ''; dropDraft(); closeDraftBar(); $('src').focus(); });
+  $('src').addEventListener('input', saveDraftText);
+  $('draftResume').addEventListener('click', draftResume);
+  $('draftCopy').addEventListener('click', draftCopy);
+  $('draftClear').addEventListener('click', draftClear);
   $('goBtn').addEventListener('click', runClean);
   $('shareBtn').addEventListener('click', doShare);
   $('sendBtn').addEventListener('click', doSend);
@@ -977,7 +1142,7 @@ function setFormat(f) {
     var show = $('orig').hidden; $('orig').hidden = !show;
     this.setAttribute('aria-expanded', String(show)); this.textContent = show ? '원문 닫기' : '원문 보기';
   });
-  setupRec(); setupUsage();
+  setupRec(); setupUsage(); showDraftBar();
   $('tBack').addEventListener('click', closeTone);
   $('tPrev').addEventListener('click', function () { if (recActive() || recBusy()) { toast('녹음을 먼저 마쳐 주세요.'); return; } saveCardAnswer(); if (vm.card > 0) { vm.card--; renderCard(); } });
   $('tNext').addEventListener('click', nextCard);
