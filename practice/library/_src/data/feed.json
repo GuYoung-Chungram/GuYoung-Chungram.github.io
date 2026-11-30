@@ -1,9 +1,185 @@
 {
   "meta": {
-    "lastRunAt": "2026-11-23T03:39:38.608Z",
+    "lastRunAt": "2026-11-30T04:05:36.543Z",
     "note": "매주 자동 수집 결과입니다. 직접 고치지 마세요(승격 표시 promoted만 예외)."
   },
   "items": [
+    {
+      "id": "f-3aa73ab28213",
+      "sourceId": "mois",
+      "sourceType": "gov",
+      "issuer": "행정안전부",
+      "date": "2026-11-30",
+      "title": "2026년 한 해를 빛낸 최고의 정부혁신은? ‘정부혁신 왕중왕전’ 대상에 인천광역시교육청의 ‘학생성공버스’",
+      "url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=131330",
+      "summaryAi": "정부혁신 왕중왕전에서 AI 차단기 조작 로봇 사례가 은상(국무총리상)을 수상했다.",
+      "stageGuess": [
+        1,
+        4
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-561c331516ac",
+      "sourceId": "mois",
+      "sourceType": "gov",
+      "issuer": "행정안전부",
+      "date": "2026-11-27",
+      "title": "인공지능 활용 능력과 현장 대응력 갖춘지역 문제 해결사 389명이 간다",
+      "url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=131309",
+      "summaryAi": "지방자치인재개발원이 인공지능 역량과 현장 대응력을 갖춘 지방공무원 389명을 배출했다.",
+      "stageGuess": [
+        7
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-1bc07a478de2",
+      "sourceId": "mpm",
+      "sourceType": "gov",
+      "issuer": "인사혁신처",
+      "date": "2026-11-27",
+      "title": "\"인공지능 전환 대응, 핵심 인재 역량·전략 개발해야\"",
+      "url": "https://www.mpm.go.kr/board/board.do?boardId=bbs_0000000000000029&mode=view&cntId=4370",
+      "summaryAi": "인사혁신처가 인공지능 시대에 변화하는 일터와 인사 분야의 새로운 전략과 원칙을 논의하는 발표회를 개최했다.",
+      "stageGuess": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-3abc88860c5e",
+      "sourceId": "msit",
+      "sourceType": "gov",
+      "issuer": "과학기술정보통신부",
+      "date": "2026-11-27",
+      "title": "인공지능 시대 연구개발 경쟁력의 핵심, ‘국가연구데이터’ 생태계 기반 마련",
+      "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188016",
+      "summaryAi": "과학기술관계장관회의에서 인공지능 시대 국가연구데이터 생태계 기반 마련을 위한 정책 기본방향이 심의·의결되었다.",
+      "stageGuess": [
+        9
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-167b158e899b",
+      "sourceId": "mois",
+      "sourceType": "gov",
+      "issuer": "행정안전부",
+      "date": "2026-11-26",
+      "title": "공무원이 직접 만든 AI 서비스 한자리에... ‘제2회 AI 정부 실험실 이용자 포럼’",
+      "url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=131277",
+      "summaryAi": "행정안전부가 공무원이 직접 만든 AI 서비스의 활용과 개선을 논의하는 제2회 AI 정부 실험실 이용자 포럼을 개최했다.",
+      "stageGuess": [
+        1,
+        3,
+        4
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-8c3a5a8d15e3",
+      "sourceId": "msit",
+      "sourceType": "gov",
+      "issuer": "과학기술정보통신부",
+      "date": "2026-11-26",
+      "title": "과기정통부, 2026년 적극 행정 우수사례 경진대회 대상(대통령상) 수상",
+      "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188015",
+      "summaryAi": "과학기술정보통신부가 인공지능 탐지 서비스를 활용한 사기 전화범 음성정보 분석으로 적극 행정 우수사례 대상을 수상했다.",
+      "stageGuess": [
+        1,
+        4
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-2741837ac666",
+      "sourceId": "msit",
+      "sourceType": "gov",
+      "issuer": "과학기술정보통신부",
+      "date": "2026-11-26",
+      "title": "인공지능 시대, 우리 사회가 마주한 쟁점을 논하는｢인공지능 사회정책포럼｣ 공개 발표회 개최",
+      "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188012",
+      "summaryAi": "인공지능 사회정책포럼이 인공지능 시대의 사회적 쟁점과 정책 대응 방향을 논의하는 공개 발표회를 개최했다.",
+      "stageGuess": [
+        9
+      ],
+      "duplicateOf": "f-d15fb02e6c9b",
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-057fdc9d6b23",
+      "sourceId": "mois",
+      "sourceType": "gov",
+      "issuer": "행정안전부",
+      "date": "2026-11-25",
+      "title": "민관 전문가 머리 맞대고 ‘정부혁신 청사진’ 그린다",
+      "url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=131218",
+      "summaryAi": "행정안전부가 인공지능 시대에 일 잘하는 정부 구현 방안을 논의하는 제4회 정부혁신 포럼을 개최했다.",
+      "stageGuess": [
+        4,
+        6,
+        7
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-b665003b9f84",
+      "sourceId": "msit",
+      "sourceType": "gov",
+      "issuer": "과학기술정보통신부",
+      "date": "2026-11-24",
+      "title": "과기정통부, 인공지능 자율화가 바꿀 미래 산업·사회 질서 논의",
+      "url": "https://www.msit.go.kr/bbs/view.do?sCode=user&bbsSeqNo=94&nttSeqNo=3188002",
+      "summaryAi": "과학기술정보통신부가 인공지능 자율화가 바꿀 미래 산업·사회 질서에 대해 논의했다.",
+      "stageGuess": [
+        9
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-6d4bb26e82cf",
+      "sourceId": "mpm",
+      "sourceType": "gov",
+      "issuer": "인사혁신처",
+      "date": "2026-11-23",
+      "title": "인공지능 활용 난기류 탐지 등 우수 연구성과 포상",
+      "url": "https://www.mpm.go.kr/board/board.do?boardId=bbs_0000000000000029&mode=view&cntId=4365",
+      "summaryAi": "기상청, 식품의약품안전처, 경찰청 연구모임이 인공지능 활용 난기류 탐지 등 우수 연구성과로 최우수 공무원 연구모임에 선정되었다.",
+      "stageGuess": [
+        1,
+        4
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
+    {
+      "id": "f-c450b7cf66be",
+      "sourceId": "nia",
+      "sourceType": "gov",
+      "issuer": "한국지능정보사회진흥원(NIA)",
+      "date": "2026-11-27",
+      "title": "NIA, 기술의 진보를 모두의 내일로… ‘함께 누리는 AI’ 실현을 위한 법제도 포럼 공개세미나 개최",
+      "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=90549&bcIdx=30238&parentSeq=30238",
+      "summaryAi": "한국지능정보사회진흥원이 '함께 누리는 AI' 실현을 위한 법제도 포럼 공개세미나를 개최했다.",
+      "stageGuess": [
+        9
+      ],
+      "collectedAt": "2026-11-30T04:05:36.543Z",
+      "promoted": false
+    },
     {
       "id": "f-a1457881b97e",
       "sourceId": "mois",
