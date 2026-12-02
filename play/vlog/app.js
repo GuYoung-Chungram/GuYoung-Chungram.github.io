@@ -288,7 +288,7 @@
     if (selectedCuts.length === 0) {
       // C-5: 0장이면 브이로그 만들기는 흐리게 보이고 "먼저 한 컷 찍어 보세요" 안내
       emptyHint.style.display = 'block';
-      emptyHint.textContent = '먼저 한 컷 찍어 보세요. 아래 빨간 버튼을 누르면 오늘의 브이로그가 시작됩니다.';
+      emptyHint.textContent = '먼저 한 컷 찍어 보세요. 아래 큰 촬영 버튼을 누르면 오늘의 브이로그가 시작됩니다.';
       makeVlogBtn.disabled = true;
       makeVlogBtn.classList.add('btn-disabled');
     } else {
@@ -353,7 +353,7 @@
       emptyCard.style.textAlign = 'center';
       emptyCard.innerHTML = `
         <p style="margin: 0; font-weight: 900;">아직 남긴 사진이 없습니다.</p>
-        <p style="margin: 0;">위의 빨간 <strong>"촬영하기"</strong> 버튼을 누르거나 <strong>"내 사진 가져오기"</strong>를 눌러 보세요.</p>
+        <p style="margin: 0;">위의 <strong>"촬영하기"</strong> 버튼을 누르거나 <strong>"내 사진 가져오기"</strong>를 눌러 보세요.</p>
       `;
       listEl.appendChild(emptyCard);
       return;
@@ -390,8 +390,8 @@
             🗑️ 이 사진 삭제하기
           </button>
         </div>
-        <div class="export-options-box cut-inline-delete-confirm" style="display: none; margin: 0 14px 14px 14px; background-color: #FEE2E2;">
-          <p style="margin: 0; font-weight: 900; text-align: center; color: #111111;">
+        <div class="export-options-box cut-inline-delete-confirm" data-tone="danger" style="display: none; margin: 0 14px 14px 14px;">
+          <p style="margin: 0; font-weight: 800; text-align: center;">
             이 사진을 지울까요?
           </p>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -1074,7 +1074,9 @@
   // =========================================================
   // 6. 브이로그 만들기 및 내보내기 (V-1 ~ V-10, E-1 ~ E-4)
   // =========================================================
-  async function startMakeVlog() {
+  async function startMakeVlog(options = {}) {
+    // 버튼을 누른 바로 그 순간에 소리를 열어 둔다 (배경음악이 막히지 않도록)
+    if (window.VlogEngine && window.VlogEngine.unlockAudio) window.VlogEngine.unlockAudio();
     const dateStr = state.selectedDateStr || state.todayDateStr;
     const cuts = await window.HaruDB.getCutsByDate(dateStr);
     if (cuts.length === 0) {
@@ -1092,6 +1094,9 @@
     const progressText = document.getElementById('vlog-progress-text');
     const exportToggleBtn = document.getElementById('btn-vlog-export-toggle');
     const exportOptionsBox = document.getElementById('vlog-export-options');
+
+    const bgmBox = document.getElementById('vlog-bgm-box');
+    if (bgmBox) bgmBox.style.display = 'none';
 
     progressBox.style.display = 'flex';
     statusHeading.textContent = '브이로그를 만들고 있어요';
@@ -1112,8 +1117,20 @@
       (pct) => {
         progressFill.style.width = `${pct}%`;
         progressText.textContent = `${pct}%`;
-      }
+      },
+      { bgmTrack: options.bgmTrack || null }
     );
+
+    // 이번 영상에 입힌 배경음악 이름 보여 주기
+    if (bgmBox) {
+      const titleEl = document.getElementById('vlog-bgm-title');
+      if (result.bgmTrack) {
+        titleEl.textContent = result.bgmTrack.title;
+        bgmBox.style.display = 'flex';
+      } else {
+        bgmBox.style.display = 'none';
+      }
+    }
 
     state.lastVlogResult = {
       ...result,
@@ -1251,7 +1268,7 @@
       if (s.themeColor === c.hex) btn.classList.add('selected');
       btn.style.backgroundColor = c.hex;
       btn.innerHTML = `
-        <span>${s.themeColor === c.hex ? '✅' : '🎨'}</span>
+        <span class="swatch-mark">${s.themeColor === c.hex ? '✅' : ''}</span>
         <span>${c.name}</span>
       `;
       btn.addEventListener('click', async () => {
@@ -1321,11 +1338,7 @@
     container.innerHTML = '';
     logs.slice(0, 3).forEach((log) => {
       const box = document.createElement('div');
-      box.style.padding = '12px';
-      box.style.border = '2px solid #111111';
-      box.style.borderRadius = '12px';
-      box.style.backgroundColor = '#F8FAFC';
-      box.style.fontSize = '19px';
+      box.className = 'email-log-item';
       box.innerHTML = `
         <div style="font-weight: 900;">📧 ${escapeHtml(log.subject)}</div>
         <div>받는 곳: ${escapeHtml(log.to)}</div>
@@ -1678,6 +1691,15 @@
     document.getElementById('vlog-player-container').addEventListener('dblclick', () => {
       document.getElementById('btn-vlog-zoom').click();
     });
+
+    // 배경음악 다른 곡으로 다시 만들기
+    const bgmShuffleBtn = document.getElementById('btn-vlog-bgm-shuffle');
+    if (bgmShuffleBtn) {
+      bgmShuffleBtn.addEventListener('click', () => {
+        if (state.vlogEngine && state.vlogEngine.isPlaying) return;
+        startMakeVlog();
+      });
+    }
 
     document.getElementById('btn-vlog-export-toggle').addEventListener('click', () => {
       const box = document.getElementById('vlog-export-options');

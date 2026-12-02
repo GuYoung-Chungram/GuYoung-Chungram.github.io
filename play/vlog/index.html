@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#1E3A5F" />
   <title>하루 브이로그</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="preload" href="./fonts/Pretendard-Medium.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/Pretendard-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-font-size="larger">
@@ -135,8 +137,8 @@
         </div>
 
         <!-- 오늘 찍은 사진 전체 삭제 확인 창 (U-10: 지우기는 확인을 한 번 거친다) -->
-        <div id="day-delete-all-confirm-box" class="export-options-box" style="display: none; background-color: #FEE2E2;">
-          <p id="day-delete-all-confirm-text" style="margin: 0; font-weight: 900; text-align: center; color: #111111;">
+        <div id="day-delete-all-confirm-box" class="export-options-box" style="display: none;" data-tone="danger">
+          <p id="day-delete-all-confirm-text" style="margin: 0; font-weight: 800; text-align: center;">
             오늘 찍은 사진을 모두 지울까요?
           </p>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -248,6 +250,20 @@
           <canvas id="vlog-canvas" width="1280" height="720"></canvas>
         </div>
 
+        <!-- 배경음악: bgm 폴더에서 랜덤으로 골라 입힌 곡 -->
+        <div id="vlog-bgm-box" class="vlog-bgm-box" style="display: none;">
+          <div class="vlog-bgm-info">
+            <span class="vlog-bgm-disc" aria-hidden="true">🎵</span>
+            <div class="vlog-bgm-text">
+              <span class="vlog-bgm-caption">배경음악</span>
+              <strong id="vlog-bgm-title" class="vlog-bgm-title">아침 햇살 산책</strong>
+            </div>
+          </div>
+          <button type="button" id="btn-vlog-bgm-shuffle" class="btn-secondary">
+            🔀 다른 음악으로 다시 만들기
+          </button>
+        </div>
+
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
           <button type="button" id="btn-vlog-replay" class="btn-secondary">
             ▶️ 다시 재생
@@ -291,7 +307,7 @@
 
       <div class="settings-list">
         <!-- 처음 연결했을 때 보이는 환영 및 안내 카드 -->
-        <div id="settings-first-welcome-box" class="setting-card" style="background-color: #FFF9DB; border-width: 4px;">
+        <div id="settings-first-welcome-box" class="setting-card setting-card-highlight">
           <h2 class="setting-title" style="margin: 0;">👋 처음 오셨군요! 내 설정을 먼저 해 보세요</h2>
           <p class="setting-desc" style="margin: 0; font-weight: 800;">
             이름과 바탕색, 글씨 크기를 먼저 고르시면 바꾸는 즉시 자동 저장됩니다. 설정을 마친 뒤 아래 버튼을 누르면 <strong>오늘의 브이로그 시작하기</strong>로 이동합니다.
@@ -301,7 +317,7 @@
           </button>
         </div>
 
-        <div class="empty-guide-msg" style="background-color: #E0F2FE; border-color: #0369A1;">
+        <div class="empty-guide-msg info-msg">
           모든 설정은 바꾸는 즉시 자동으로 저장됩니다.
         </div>
 
@@ -440,7 +456,7 @@
         </div>
 
         <!-- 내 설정 완료 후 '오늘의 브이로그 시작하기'로 이동하는 하단 대형 버튼 -->
-        <div class="setting-card" style="background-color: #FFF9DB; border-width: 4px;">
+        <div class="setting-card setting-card-highlight">
           <button type="button" id="btn-complete-settings-bottom" class="btn-camera-giant">
             🎬 내 설정 완료 · 오늘의 브이로그 시작하기
           </button>
@@ -539,8 +555,8 @@
           🗑️ 이 사진 지우기
         </button>
 
-        <div id="cut-delete-confirm-box" class="export-options-box" style="display: none; background-color: #FEE2E2;">
-          <p style="margin: 0; font-weight: 900; text-align: center; color: #111111;">
+        <div id="cut-delete-confirm-box" class="export-options-box" style="display: none;" data-tone="danger">
+          <p style="margin: 0; font-weight: 800; text-align: center;">
             이 사진을 지울까요?
           </p>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -578,6 +594,8 @@
 
   </div>
 
+  <script src="./icons.js"></script>
+  <script src="./bgm-list.js"></script>
   <script src="./db.js"></script>
   <script src="./vlog-engine.js"></script>
   <script src="./app.js"></script>

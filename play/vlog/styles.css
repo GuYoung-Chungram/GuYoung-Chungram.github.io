@@ -1,16 +1,73 @@
-/* 시니어 하루 브이로그 디자인 시스템 (PRD 8장 시니어 화면 원칙 U-1 ~ U-12 준수) */
+/* 시니어 하루 브이로그 디자인 시스템 v2
+   - PRD 8장 시니어 화면 원칙(U-1 ~ U-12)은 그대로 지킨다: 큰 글씨, 큰 버튼, 높은 명암비, 회색 글씨 없음
+   - 굵은 검정 테두리 대신 얇은 선 + 부드러운 그림자로 정리하고, 프로필 바탕색을 화면 전체의 주인공 색으로 쓴다 */
+/* 글꼴: 첨부받은 Pretendard 3종을 앱 안에 함께 담아 인터넷 없이도 같은 글씨로 보인다
+   Light 300 / Medium 400~500 / SemiBold 600 이상 (굵은 제목도 SemiBold로 그려 가짜 굵기가 생기지 않게) */
+@font-face {
+  font-family: "Pretendard";
+  src: url("./fonts/Pretendard-Light.woff2") format("woff2");
+  font-weight: 100 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  src: url("./fonts/Pretendard-Medium.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pretendard";
+  src: url("./fonts/Pretendard-SemiBold.woff2") format("woff2");
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --theme-color: #1E3A5F;
-  --bg-main: #FFFDF9;
-  --bg-card: #FFFFFF;
-  --bg-accent-soft: #F2EFE9;
-  --text-primary: #111111; /* 회색 글씨 금지(U-3), 명암비 18:1 */
+  --theme-tint: color-mix(in srgb, var(--theme-color) 9%, #FFFFFF);
+  --theme-tint-strong: color-mix(in srgb, var(--theme-color) 18%, #FFFFFF);
+  --theme-line: color-mix(in srgb, var(--theme-color) 32%, #FFFFFF);
+  --theme-deep: color-mix(in srgb, var(--theme-color) 82%, #000000);
+
+  --paper: #F7F3EC;          /* 앱 바탕 (따뜻한 종이색) */
+  --paper-outer: #E9E2D6;    /* 큰 화면에서 앱 바깥 */
+  --surface: #FFFFFF;
+  --line: #E6DFD3;
+  --line-strong: #CBC1AF;
+  --ink: #1C1915;            /* 본문: 흰 바탕 명암비 17:1 */
+  --ink-2: #3E3830;          /* 보조 글: 흰 바탕 명암비 11:1 (회색 아님, 따뜻한 먹색) */
+  --rec: #C2452B;            /* 촬영 버튼 색 (흰 글씨 명암비 5:1) */
+  --rec-deep: #9F3620;
+  --danger: #B42318;
+  --danger-tint: #FDEDEA;
+  --danger-line: #F2B8AE;
+  --notice-tint: #FFF6DC;
+  --notice-line: #EED48A;
+  --info-tint: #EAF2FB;
+  --info-line: #B5CDEA;
+  --focus: #F2A900;
+
+  --text-primary: #111111; /* 회색 글씨 금지(U-3) */
   --text-on-dark: #FFFFFF;
-  --border-strong: #222222;
-  --danger-color: #9E1B1B;
-  --success-color: #14532D;
-  --warning-bg: #FEF3C7;
-  --warning-border: #92400E;
+  --bg-main: var(--paper);
+  --bg-card: var(--surface);
+
+  --shadow-sm: 0 1px 2px rgba(45, 33, 14, 0.06), 0 2px 6px -2px rgba(45, 33, 14, 0.08);
+  --shadow-md: 0 1px 3px rgba(45, 33, 14, 0.06), 0 12px 28px -14px rgba(45, 33, 14, 0.28);
+  --shadow-lg: 0 2px 6px rgba(20, 14, 6, 0.10), 0 28px 60px -20px rgba(20, 14, 6, 0.45);
+  --shadow-theme: 0 2px 4px color-mix(in srgb, var(--theme-color) 25%, transparent),
+    0 10px 22px -10px color-mix(in srgb, var(--theme-color) 70%, transparent);
+  --shadow-rec: 0 2px 4px rgba(159, 54, 32, 0.25), 0 14px 26px -12px rgba(159, 54, 32, 0.75);
+
+  --r-lg: 26px;
+  --r-md: 18px;
+  --r-sm: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* 기본값: S-7 "더 크게" (larger) */
   --font-body: 22px;
@@ -45,32 +102,64 @@ body[data-font-size="largest"] {
 
 * {
   box-sizing: border-box;
-  -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
   margin: 0;
   padding: 0;
-  background-color: #E5E0D8;
-  color: var(--text-primary);
+  background-color: var(--paper-outer);
+  color: var(--ink);
   font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   font-size: var(--font-body);
-  line-height: 1.5;
-  font-weight: 600;
+  line-height: 1.55;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   word-break: keep-all;
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--theme-color);
+}
+
+::selection {
+  background: var(--theme-tint-strong);
+  color: var(--ink);
+}
+
+strong, b { font-weight: 800; }
+
+/* 아이콘 (icons.js 가 이모지를 같은 굵기의 선 아이콘으로 바꿔 넣는다) */
+.ic {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.18em;
+}
+
+.ic-label { min-width: auto; }
+
+/* 키보드 초점은 늘 또렷하게 */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 /* 모바일 앱 컨테이너 (세로 기본 U-12) */
 .app-shell {
   max-width: 520px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
-  background-color: var(--bg-main);
+  background-color: var(--paper);
   position: relative;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 0 32px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 0 1px rgba(45, 33, 14, 0.05), 0 30px 80px -30px rgba(45, 33, 14, 0.35);
 }
 
 /* 5개 화면 전환 규칙 */
@@ -78,12 +167,24 @@ html, body {
   display: none;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
-  padding-bottom: 36px;
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
 }
 
 .screen.active {
   display: flex;
+  animation: screen-in 0.32s var(--ease-out);
+}
+
+@keyframes screen-in {
+  from { opacity: 0.4; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.active { animation: none; }
+  * { transition-duration: 0.01ms !important; }
 }
 
 /* 공통 상단 바 & 뒤로 버튼 (U-9: 모든 화면의 같은 자리에 '뒤로' 버튼) */
@@ -92,19 +193,26 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 16px;
   background-color: var(--theme-color);
   color: var(--text-on-dark);
-  border-bottom: 3px solid #111111;
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  box-shadow: var(--shadow-theme);
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 
 .top-bar-title {
   font-size: var(--font-title);
   font-weight: 800;
+  letter-spacing: -0.025em;
   margin: 0;
   flex: 1;
   text-align: center;
   color: var(--text-on-dark);
+  text-wrap: balance;
+  padding-right: 8px;
 }
 
 /* 모든 버튼 최소 60dp 이상, 간격 12dp 이상 (U-2, U-6) */
@@ -114,9 +222,10 @@ button, .btn {
   padding: 14px 20px;
   font-family: inherit;
   font-size: var(--font-btn);
-  font-weight: 800;
-  border-radius: 16px;
-  border: 3px solid var(--border-strong);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--line-strong);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -124,9 +233,9 @@ button, .btn {
   gap: 10px;
   text-align: center;
   line-height: 1.3;
-  transition: transform 0.08s ease;
-  background-color: var(--bg-card);
-  color: var(--text-primary);
+  transition: transform 0.12s var(--ease-out), box-shadow 0.2s var(--ease-out), background-color 0.2s ease;
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 button:active, .btn:active {
@@ -134,59 +243,105 @@ button:active, .btn:active {
 }
 
 .btn-back {
-  background-color: #FFFFFF;
-  color: #111111;
-  border: 3px solid #111111;
-  padding: 12px 18px;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  padding: 10px 16px 10px 10px;
   min-height: 60px;
   flex-shrink: 0;
+  gap: 4px;
+}
+
+.btn-back:active { background-color: rgba(255, 255, 255, 0.26); }
+
+/* 밝은 바탕(모달) 위의 뒤로 버튼 */
+.modal-sheet .btn-back {
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line-strong);
 }
 
 .btn-primary {
   background-color: var(--theme-color);
   color: #FFFFFF;
-  border: 3px solid #111111;
-  box-shadow: 0 4px 0 #111111;
+  border: 1.5px solid var(--theme-color);
+  box-shadow: var(--shadow-theme);
 }
 
+.btn-primary:active { box-shadow: 0 1px 2px color-mix(in srgb, var(--theme-color) 40%, transparent); }
+
+/* 화면에서 가장 큰 버튼: 촬영 (C-4) */
 .btn-camera-giant {
-  background-color: #B91C1C;
+  background-color: var(--rec);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0));
   color: #FFFFFF;
-  border: 4px solid #111111;
-  min-height: 84px;
-  font-size: calc(var(--font-btn) + 4px);
+  border: 1.5px solid var(--rec-deep);
+  min-height: 92px;
+  font-size: calc(var(--font-btn) + 3px);
+  font-weight: 800;
   width: 100%;
-  box-shadow: 0 5px 0 #111111;
+  border-radius: 22px;
+  box-shadow: var(--shadow-rec);
+  gap: 14px;
 }
+
+.btn-camera-giant .ic {
+  width: 1.9em;
+  height: 1.9em;
+  padding: 0.38em;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  stroke-width: 2.4;
+}
+
+.btn-camera-giant:active { box-shadow: 0 1px 3px rgba(159, 54, 32, 0.4); }
 
 .btn-secondary {
-  background-color: #FFFFFF;
-  color: #111111;
-  border: 3px solid #111111;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line-strong);
   width: 100%;
+  box-shadow: var(--shadow-sm);
 }
 
+.btn-secondary .ic { color: var(--theme-color); }
+
 .btn-danger {
-  background-color: var(--danger-color);
+  background-color: var(--surface);
+  color: var(--danger);
+  border: 1.5px solid var(--danger-line);
+}
+
+/* 확인 단계의 "예, 지웁니다"는 꽉 찬 빨강 */
+[data-tone="danger"] .btn-danger,
+.btn-danger.btn-solid {
+  background-color: var(--danger);
   color: #FFFFFF;
-  border: 3px solid #111111;
+  border-color: var(--danger);
 }
 
 .btn-disabled,
 button:disabled {
-  background-color: #E5E5E5 !important;
-  color: #111111 !important;
-  border: 3px dashed #111111 !important;
+  background-color: #EEE8DE !important;
+  background-image: none !important;
+  color: #5E564B !important; /* 흐린 바탕 위 명암비 6:1 유지 */
+  border: 1.5px solid var(--line) !important;
   box-shadow: none !important;
-  opacity: 0.75;
+  cursor: not-allowed;
 }
+
+button:disabled .ic { color: inherit !important; background: transparent !important; }
 
 /* 1. 달력 화면 (첫 화면) */
 .calendar-header {
   background-color: var(--theme-color);
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
+    linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.12));
   color: #FFFFFF;
-  padding: 20px 18px;
-  border-bottom: 3px solid #111111;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 20px 24px;
+  border-radius: 0 0 32px 32px;
+  box-shadow: var(--shadow-theme);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -202,19 +357,23 @@ button:disabled {
 .greeting-box h1 {
   margin: 0;
   font-size: var(--font-title);
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
   color: #FFFFFF;
+  text-wrap: balance;
 }
 
 .month-record-count {
-  margin: 6px 0 0 0;
-  font-size: var(--font-body);
-  font-weight: 800;
+  margin: 10px 0 0 0;
+  font-size: calc(var(--font-body) - 2px);
+  font-weight: 700;
   color: #FFFFFF;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   display: inline-block;
   padding: 6px 14px;
-  border-radius: 12px;
+  border-radius: 999px;
 }
 
 /* S-1: 달력 위쪽 원형 프로필 사진 (내 설정 진입) */
@@ -225,28 +384,30 @@ button:disabled {
   justify-content: center;
   gap: 6px;
   background-color: #FFFFFF;
-  color: #111111;
-  border: 3px solid #111111;
-  border-radius: 20px;
-  padding: 10px 14px;
+  color: var(--ink);
+  border: none;
+  border-radius: 22px;
+  padding: 10px 12px 8px;
   min-width: 96px;
-  min-height: 92px;
+  min-height: 96px;
   flex-shrink: 0;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45);
 }
 
 .profile-avatar-circle {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  border: 3px solid #111111;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 0 0 1.5px var(--theme-line);
   object-fit: cover;
   background-color: var(--theme-color);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  font-weight: 900;
+  font-size: 26px;
+  font-weight: 800;
   overflow: hidden;
 }
 
@@ -257,69 +418,91 @@ button:disabled {
 }
 
 .profile-trigger-label {
-  font-size: 20px;
-  font-weight: 900;
-  color: #111111;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
+
+.profile-trigger-label .ic { color: var(--theme-color); width: 1em; height: 1em; }
 
 /* 달력 월 이동 바 (C-1) */
 .month-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px;
-  gap: 12px;
+  padding: 22px 16px 14px;
+  gap: 10px;
 }
 
 .month-title {
   font-size: var(--font-title);
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   text-align: center;
   margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
+#btn-next-month { padding: 10px 8px 10px 14px; }
+
 .month-arrow-btn {
-  min-width: 112px;
-  min-height: 64px;
-  padding: 10px 14px;
-  font-size: 22px;
-  background-color: #FFFFFF;
-  color: #111111;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 14px 10px 8px;
+  font-size: 20px;
+  white-space: nowrap;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  gap: 2px;
 }
+
+.month-arrow-btn .ic { color: var(--theme-color); }
 
 /* 요일 헤더 및 달력 격자 */
 .calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  padding: 0 12px 8px 12px;
+  padding: 0 14px 8px;
   text-align: center;
-  font-size: var(--font-body);
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink-2);
 }
+
+.calendar-weekdays span:first-child { color: #A63020; }
+.calendar-weekdays span:last-child { color: #2B4F8C; }
 
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  padding: 0 12px 16px 12px;
+  gap: 6px;
+  padding: 0 12px 18px;
 }
 
-/* 날짜 칸: 손가락 끝보다 넓게 (83행) */
+/* 날짜 칸: 손가락 끝보다 넓게 */
 .day-cell {
-  min-height: 74px;
+  min-height: 76px;
   min-width: 0;
-  padding: 6px 2px;
-  border-radius: 14px;
-  border: 2px solid #111111;
-  background-color: #FFFFFF;
-  color: #111111;
+  padding: 8px 2px 6px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  gap: 2px;
   cursor: pointer;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
+  box-shadow: none;
 }
 
 .day-cell.empty {
@@ -330,56 +513,78 @@ button:disabled {
 
 /* C-3: 오늘은 프로필 바탕색 테두리로 강조 */
 .day-cell.is-today {
-  border: 5px solid var(--theme-color);
-  background-color: #FFF9DB;
+  border: 1px solid var(--theme-color);
+  box-shadow: inset 0 0 0 2px var(--theme-color);
+  background-color: var(--theme-tint);
 }
 
 .day-cell.is-selected {
   background-color: var(--theme-color);
+  border-color: var(--theme-color);
   color: #FFFFFF;
+  box-shadow: var(--shadow-theme);
 }
 
 /* C-7: 앞으로 올 날짜는 선택되지 않는다 */
-.day-cell.is-future {
-  background-color: #F3F2EE;
-  border: 2px dashed #111111;
+.day-cell.is-future,
+.day-cell.is-future:disabled {
+  background-color: transparent !important;
+  border: 1px dashed var(--line) !important;
+  color: #8A8072 !important;
   cursor: not-allowed;
-  opacity: 0.55;
 }
 
 .day-num {
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .day-today-tag {
-  font-size: 15px;
-  font-weight: 900;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background-color: #111111;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: var(--theme-color);
   color: #FFFFFF;
+  line-height: 1.35;
 }
 
 .day-cell.is-selected .day-today-tag {
   background-color: #FFFFFF;
-  color: #111111;
+  color: var(--theme-color);
 }
 
 /* C-2: 한 컷이라도 남긴 날에는 날짜 아래에 웃음 표시 */
 .day-smile {
   font-size: 24px;
   line-height: 1;
+  color: var(--line-strong);
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
 }
 
-/* 달력 아래 빠른 실행 카드 (오늘 선택 시 바로 촬영하기/브이로그 만들기 노출 -> 3번 이내 터치 달성) */
+.day-smile .ic {
+  width: 26px;
+  height: 26px;
+  color: #D9841E;
+  stroke-width: 2.3;
+  vertical-align: 0;
+}
+
+.day-cell.is-selected .day-smile,
+.day-cell.is-selected .day-smile .ic { color: #FFD873; }
+
+/* 달력 아래 빠른 실행 카드 */
 .calendar-action-panel {
-  margin: 4px 16px 20px 16px;
-  padding: 20px;
-  background-color: #FFFFFF;
-  border: 3px solid #111111;
-  border-radius: 20px;
+  margin: 6px 16px 20px;
+  padding: 22px 20px 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -387,26 +592,32 @@ button:disabled {
 
 .selected-date-banner {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 2px solid #111111;
-  padding-bottom: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
 }
 
 .selected-date-title {
   font-size: var(--font-subtitle);
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
   margin: 0;
+  text-wrap: balance;
 }
 
 .selected-date-count {
-  font-size: var(--font-body);
-  font-weight: 900;
-  padding: 4px 12px;
-  border-radius: 12px;
-  background-color: var(--bg-accent-soft);
-  border: 2px solid #111111;
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: var(--theme-tint);
+  color: var(--theme-deep);
+  border: 1px solid var(--theme-line);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .action-stack {
@@ -417,28 +628,34 @@ button:disabled {
 
 .empty-guide-msg {
   margin: 0;
-  padding: 14px;
-  background-color: var(--warning-bg);
-  border: 3px solid var(--warning-border);
-  border-radius: 14px;
+  padding: 14px 16px;
+  background-color: var(--notice-tint);
+  border: 1px solid var(--notice-line);
+  border-radius: var(--r-md);
   font-size: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
   text-align: center;
-  color: #111111;
+  color: var(--ink);
+}
+
+.empty-guide-msg.info-msg {
+  background-color: var(--info-tint);
+  border-color: var(--info-line);
 }
 
 /* 2. 오늘 화면 (날짜별 상세 및 컷 목록) */
 .day-screen-body {
-  padding: 18px 16px;
+  padding: 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
 .day-controls-card {
-  background-color: #FFFFFF;
-  border: 3px solid #111111;
-  border-radius: 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -448,7 +665,7 @@ button:disabled {
 .day-secondary-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 12px;
 }
 
 @media (max-width: 400px) {
@@ -462,25 +679,29 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 6px 4px 0;
 }
 
 .cuts-section-header h2 {
   margin: 0;
   font-size: var(--font-subtitle);
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
 }
 
 .cuts-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
-/* 오늘 화면의 컷 목록: 큰 썸네일과 시각이 함께 보임 (98행) */
+/* 컷 카드: 큰 썸네일과 시각이 함께 보임 */
 .cut-card {
-  background-color: #FFFFFF;
-  border: 3px solid #111111;
-  border-radius: 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -489,8 +710,8 @@ button:disabled {
 .cut-thumb-wrap {
   position: relative;
   width: 100%;
-  height: 240px;
-  background-color: var(--theme-color);
+  height: 250px;
+  background-color: var(--theme-deep);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -504,38 +725,39 @@ button:disabled {
   object-fit: contain;
 }
 
-.cut-time-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  background-color: #111111;
-  color: #FFFFFF;
-  padding: 8px 14px;
-  border-radius: 12px;
-  font-size: 20px;
-  font-weight: 900;
-  border: 2px solid #FFFFFF;
-}
-
+.cut-time-badge,
 .cut-audio-badge {
   position: absolute;
   top: 12px;
-  right: 12px;
-  background-color: #9E1B1B;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 19px;
+  font-weight: 800;
   color: #FFFFFF;
-  padding: 8px 14px;
-  border-radius: 12px;
-  font-size: 20px;
-  font-weight: 900;
-  border: 2px solid #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cut-time-badge {
+  left: 12px;
+  background-color: rgba(15, 12, 8, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.cut-audio-badge {
+  right: 12px;
+  background-color: var(--rec);
 }
 
 .cut-caption-bar {
-  background-color: #111111;
+  background-color: #1A1713;
   color: #FFFFFF;
-  padding: 12px 16px;
+  padding: 14px 18px;
   font-size: var(--font-body);
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -544,11 +766,17 @@ button:disabled {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   padding: 14px;
-  background-color: #FFFFFF;
-  border-top: 2px solid #111111;
+  background-color: var(--surface);
 }
 
-/* 3. 촬영 카메라 화면 (5장: K-1 ~ K-7, 가로 회전 대응) */
+.cut-card-actions .btn-secondary {
+  box-shadow: none;
+  padding: 12px 10px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* 3. 촬영 카메라 화면 (K-1 ~ K-7, 가로 회전 대응) */
 #screen-camera {
   background-color: #000000;
   color: #FFFFFF;
@@ -557,6 +785,8 @@ button:disabled {
   position: relative;
   overflow: hidden;
 }
+
+#screen-camera.active { animation: none; }
 
 .camera-viewport {
   position: relative;
@@ -573,8 +803,8 @@ button:disabled {
 
 /* K-5: 마이크 녹음 중임을 화면 테두리 색으로 알린다 */
 .camera-viewport.recording-audio {
-  outline: 10px solid #EF4444;
-  outline-offset: -10px;
+  outline: 8px solid #EF4444;
+  outline-offset: -8px;
 }
 
 #camera-video,
@@ -585,35 +815,41 @@ button:disabled {
   transform-origin: center center;
 }
 
-/* 위쪽 가운데 현재 시각: 반투명 큰 숫자 투명도 40% 안팎 (110행) */
+/* 위쪽 가운데 현재 시각: 반투명 큰 숫자 투명도 40% 안팎 */
 .camera-clock-overlay {
   position: absolute;
-  top: 18px;
+  top: calc(18px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  font-size: 40px;
-  font-weight: 900;
+  font-size: 46px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.45);
   pointer-events: none;
   z-index: 5;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   white-space: nowrap;
 }
 
-/* 마이크 켜짐 상시 안내 배지 (맹점 점검 302행) */
+/* 마이크 켜짐 상시 안내 배지 */
 .camera-mic-status-pill {
   position: absolute;
-  top: 76px;
+  top: calc(80px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  background-color: #B91C1C;
+  background-color: rgba(194, 40, 30, 0.92);
   color: #FFFFFF;
-  border: 2px solid #FFFFFF;
   padding: 6px 16px;
   border-radius: 999px;
-  font-size: 20px;
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 800;
   z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
 }
 
 /* K-1: 누른 자리에 네모 표시가 1초간 보인다 */
@@ -621,25 +857,26 @@ button:disabled {
   position: absolute;
   width: 84px;
   height: 84px;
-  border: 4px solid #FACC15;
-  border-radius: 12px;
+  border: 3px solid #FFD54A;
+  border-radius: 14px;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 8;
-  box-shadow: 0 0 12px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
-/* 타이머 카운트다운 화면 가운데 크게 표시 (112행) */
+/* 타이머 카운트다운 화면 가운데 크게 표시 */
 .timer-countdown-overlay {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 130px;
-  font-weight: 900;
+  font-size: 140px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   color: #FFFFFF;
-  background-color: rgba(0, 0, 0, 0.45);
+  background-color: rgba(0, 0, 0, 0.4);
   z-index: 12;
 }
 
@@ -652,7 +889,7 @@ button:disabled {
   pointer-events: none;
 }
 
-/* 옆쪽 세로 줄 컨트롤 (K-2, K-3: 그림과 함께 한글 이름: 뒤집기, 타이머, 불빛, 확대, 소리) */
+/* 옆쪽 세로 줄 컨트롤 (K-2, K-3: 그림과 함께 한글 이름) */
 .camera-side-controls {
   position: absolute;
   right: 12px;
@@ -660,76 +897,97 @@ button:disabled {
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   z-index: 10;
 }
 
 .cam-side-btn {
-  min-width: 82px;
-  min-height: 68px;
+  min-width: 84px;
+  min-height: 70px;
   padding: 8px 10px;
-  border-radius: 16px;
-  background-color: rgba(17, 17, 17, 0.88);
+  border-radius: 18px;
+  background-color: rgba(14, 12, 10, 0.52);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
   color: #FFFFFF;
-  border: 3px solid #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.24);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .cam-side-btn.active-toggle {
-  background-color: #FACC15;
-  color: #111111;
-  border-color: #111111;
+  background-color: #FFD54A;
+  color: #1C1915;
+  border-color: #FFD54A;
 }
 
 .cam-side-icon {
   font-size: 24px;
   line-height: 1;
+  display: inline-flex;
 }
 
-/* 아래쪽 영역: 가운데 가장 큰 원형 셔터 + 구석 닫기 버튼 (116~117행) */
+.cam-side-icon .ic { width: 26px; height: 26px; vertical-align: 0; }
+
+/* 아래쪽 영역: 가운데 가장 큰 원형 셔터 + 구석 닫기 버튼 */
 .camera-bottom-bar {
-  background-color: #111111;
-  padding: 20px 18px 28px 18px;
+  background-color: #0D0C0B;
+  padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  border-top: 3px solid #FFFFFF;
+  gap: 14px;
 }
 
 .btn-shutter {
-  width: 108px;
-  height: 108px;
-  min-width: 108px;
-  min-height: 108px;
+  width: 104px;
+  height: 104px;
+  min-width: 104px;
+  min-height: 104px;
   border-radius: 50%;
   background-color: #FFFFFF;
-  color: #111111;
-  border: 8px solid #EF4444;
-  font-size: 22px;
-  font-weight: 900;
+  color: #1C1915;
+  border: none;
+  font-size: 20px;
+  font-weight: 800;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  box-shadow: 0 0 0 4px #FFFFFF;
+  gap: 0;
+  padding: 0;
+  box-shadow: 0 0 0 5px #0D0C0B, 0 0 0 9px #FFFFFF;
 }
 
+.btn-shutter .ic { width: 30px; height: 30px; color: var(--rec); vertical-align: 0; }
+.btn-shutter:active { transform: scale(0.93); }
+
 .btn-camera-close {
-  background-color: #FFFFFF;
-  color: #111111;
-  border: 3px solid #111111;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.28);
   min-height: 72px;
-  padding: 12px 16px;
-  font-size: 21px;
-  font-weight: 900;
+  padding: 10px 14px 10px 8px;
+  font-size: 20px;
+  font-weight: 700;
+  gap: 2px;
+}
+
+#btn-cam-retake {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+#btn-cam-retake:disabled {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
 /* K-3: 가로 회전 시에도 옆쪽 버튼과 하단 바가 엄지 쪽에 유지 */
@@ -740,18 +998,17 @@ button:disabled {
   }
 }
 
-/* 4. 브이로그 보기 화면 (7장: V-1 ~ V-10, E-1 ~ E-4) */
+/* 4. 브이로그 보기 화면 (V-1 ~ V-10, E-1 ~ E-4) */
 .vlog-screen-body {
-  padding: 18px 16px;
+  padding: 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .vlog-player-container {
-  background-color: #111111;
-  border: 4px solid #111111;
-  border-radius: 20px;
+  background-color: #0D0C0B;
+  border-radius: 22px;
   overflow: hidden;
   position: relative;
   width: 100%;
@@ -759,6 +1016,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: var(--shadow-lg);
 }
 
 .vlog-player-container.zoomed {
@@ -780,9 +1038,10 @@ button:disabled {
 
 /* V-9: 브이로그 만드는 동안 진행 막대 표시 */
 .vlog-progress-box {
-  background-color: #FFFFFF;
-  border: 3px solid #111111;
-  border-radius: 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
   padding: 20px;
   text-align: center;
   display: flex;
@@ -790,12 +1049,25 @@ button:disabled {
   gap: 14px;
 }
 
+.vlog-progress-box h2 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-wrap: balance;
+}
+
+.vlog-progress-box h2 .ic { width: 1.4em; height: 1.4em; }
+
+.vlog-progress-box h2 .ic { color: var(--theme-color); }
+
 .progress-track {
   width: 100%;
-  height: 32px;
-  background-color: #E5E5E5;
-  border: 3px solid #111111;
-  border-radius: 16px;
+  height: 18px;
+  background-color: #ECE5DA;
+  border-radius: 999px;
   overflow: hidden;
 }
 
@@ -803,61 +1075,149 @@ button:disabled {
   height: 100%;
   width: 0%;
   background-color: var(--theme-color);
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22));
+  border-radius: 999px;
   transition: width 0.15s linear;
 }
 
-/* E-2: 내보내기를 누르면 "내 폰에 저장"과 "보내기" 두 가지만 보여 준다 */
+#vlog-progress-text {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800 !important;
+}
+
+/* 배경음악 안내 (bgm 폴더에서 랜덤으로 고른 곡) */
+.vlog-bgm-box {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vlog-bgm-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.vlog-bgm-disc {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--theme-color);
+  background-image: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.28), transparent 60%);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-theme);
+}
+
+.vlog-bgm-disc .ic { width: 26px; height: 26px; vertical-align: 0; }
+
+.vlog-bgm-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vlog-bgm-caption {
+  font-size: calc(var(--font-body) - 4px);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.vlog-bgm-title {
+  font-size: var(--font-subtitle);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+/* E-2: 내보내기 / 확인 상자 */
 .export-options-box {
-  background-color: #FFF9DB;
-  border: 3px solid #111111;
-  border-radius: 20px;
+  background-color: var(--theme-tint);
+  border: 1px solid var(--theme-line);
+  border-radius: var(--r-lg);
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-/* 5. 내 설정 화면 (3장: S-1 ~ S-8, 세로 나열, 즉시 저장, 저장 버튼 없음) */
+.export-options-box[data-tone="danger"] {
+  background-color: var(--danger-tint);
+  border-color: var(--danger-line);
+}
+
+/* 5. 내 설정 화면 (S-1 ~ S-8, 세로 나열, 즉시 저장) */
 .settings-list {
-  padding: 18px 16px;
+  padding: 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .setting-card {
-  background-color: #FFFFFF;
-  border: 3px solid #111111;
-  border-radius: 20px;
-  padding: 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 22px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+.setting-card-highlight {
+  background-color: var(--notice-tint);
+  border-color: var(--notice-line);
+}
+
 .setting-title {
   margin: 0;
   font-size: var(--font-subtitle);
-  font-weight: 900;
-  color: #111111;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
+
+.setting-title .ic { color: var(--theme-color); }
 
 .setting-desc {
   margin: 0;
   font-size: var(--font-body);
-  color: #111111;
+  color: var(--ink-2);
 }
 
 .setting-input {
   width: 100%;
   min-height: 64px;
   padding: 14px 16px;
+  font-family: inherit;
   font-size: var(--font-btn);
-  font-weight: 800;
-  color: #111111;
+  font-weight: 600;
+  color: var(--ink);
   background-color: #FFFFFF;
-  border: 3px solid #111111;
-  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.setting-input::placeholder { color: #6E6558; font-weight: 500; }
+
+.setting-input:focus {
+  outline: none;
+  border-color: var(--theme-color);
+  box-shadow: 0 0 0 4px var(--theme-tint-strong);
 }
 
 /* S-3: 미리 정한 8색 선택 격자 */
@@ -868,51 +1228,71 @@ button:disabled {
 }
 
 .color-swatch-btn {
-  min-height: 76px;
-  border-radius: 16px;
-  border: 4px solid #111111;
+  min-height: 78px;
+  border-radius: var(--r-md);
+  border: none;
   color: #FFFFFF;
-  font-size: 20px;
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 800;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   padding: 8px;
+  box-shadow: inset 0 -10px 20px -10px rgba(0, 0, 0, 0.35), var(--shadow-sm);
 }
 
 .color-swatch-btn.selected {
-  outline: 5px solid #111111;
-  outline-offset: 2px;
-  transform: scale(1.03);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink);
 }
+
+.swatch-mark { min-height: 22px; display: inline-flex; }
+.swatch-mark .ic { width: 24px; height: 24px; stroke-width: 3; vertical-align: 0; }
 
 .radio-group-vertical,
 .radio-group-horizontal {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .option-choice-btn {
   width: 100%;
   justify-content: space-between;
-  background-color: #FFFFFF;
-  color: #111111;
-  border: 3px solid #111111;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  text-align: left;
 }
+
+.option-choice-btn .ic { color: var(--theme-color); }
 
 .option-choice-btn.selected {
   background-color: var(--theme-color);
+  border-color: var(--theme-color);
   color: #FFFFFF;
+  box-shadow: var(--shadow-theme);
 }
 
-/* 모달 및 크게 보기 창 (컷 크게 보기, 글 넣기, 사용법 카드 9장, 삭제 확인) */
+.option-choice-btn.selected .ic { color: #FFFFFF; }
+
+.email-log-item {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background-color: var(--paper);
+  font-size: 19px;
+  color: var(--ink);
+}
+
+/* 모달 및 크게 보기 창 */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.82);
+  background-color: rgba(22, 17, 10, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   z-index: 100;
   display: none;
   align-items: center;
@@ -922,12 +1302,22 @@ button:disabled {
 
 .modal-backdrop.open {
   display: flex;
+  animation: fade-in 0.2s ease;
+}
+
+.modal-backdrop.open .modal-sheet {
+  animation: sheet-in 0.36s var(--ease-out);
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
 .modal-sheet {
-  background-color: var(--bg-main);
-  border: 4px solid #111111;
-  border-radius: 24px;
+  background-color: var(--paper);
+  border-radius: 30px;
   width: 100%;
   max-width: 500px;
   max-height: 92vh;
@@ -936,15 +1326,15 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  box-shadow: var(--shadow-lg);
 }
 
 /* 컷 크게 보기 뷰어 (U-4 확대 지원) */
 .viewer-image-stage {
   width: 100%;
   height: 340px;
-  background-color: #111111;
-  border: 3px solid #111111;
-  border-radius: 16px;
+  background-color: #0D0C0B;
+  border-radius: var(--r-md);
   overflow: auto;
   display: flex;
   align-items: center;
@@ -956,7 +1346,7 @@ button:disabled {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  transition: transform 0.2s ease;
+  transition: transform 0.25s var(--ease-out);
   transform-origin: center center;
 }
 
@@ -964,12 +1354,13 @@ button:disabled {
   transform: scale(2);
 }
 
-/* 9장 사용법 안내 카드 (9장) */
+/* 사용법 안내 카드 9장 */
 .guide-card-visual {
-  background-color: #FFFFFF;
-  border: 3px solid #111111;
-  border-radius: 20px;
-  padding: 28px 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 30px 20px 26px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -978,63 +1369,87 @@ button:disabled {
 }
 
 .guide-emoji {
-  font-size: 76px;
-  line-height: 1.1;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background-color: var(--theme-tint);
+  border: 1px solid var(--theme-line);
+  color: var(--theme-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60px;
+  line-height: 1;
 }
+
+.guide-emoji .ic { width: 54px; height: 54px; stroke-width: 1.9; vertical-align: 0; }
 
 .guide-step-badge {
   background-color: var(--theme-color);
   color: #FFFFFF;
   padding: 6px 16px;
   border-radius: 999px;
-  font-size: 20px;
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .guide-card-title {
   margin: 0;
   font-size: var(--font-title);
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
 .guide-card-desc {
   margin: 0;
   font-size: var(--font-body);
-  font-weight: 800;
+  font-weight: 500;
+  color: var(--ink-2);
   white-space: pre-line;
 }
 
 /* U-11: 안내 문구는 최소 4초간 보인다 */
 .toast-banner {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 32px);
   max-width: 480px;
-  background-color: #111111;
+  background-color: #1C1915;
   color: #FFFFFF;
-  border: 4px solid #FACC15;
-  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
   padding: 18px 20px;
   font-size: var(--font-btn);
-  font-weight: 900;
+  font-weight: 700;
   text-align: center;
   z-index: 300;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-lg);
   display: none;
 }
 
+.toast-banner .ic { color: #FFD54A; margin-right: 6px; }
+
 .toast-banner.show {
   display: block;
+  animation: toast-in 0.34s var(--ease-out);
 }
 
-/* 상단 고정 알림 배너 (알림 터치 시 달력 거치지 않고 카메라 직행 / 어제 이메일 발송 안내 M-7) */
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 14px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* 상단 고정 알림 배너 */
 .top-notice-banner {
-  background-color: #FEF3C7;
-  color: #111111;
-  border-bottom: 3px solid #111111;
-  padding: 16px;
+  background-color: var(--notice-tint);
+  color: var(--ink);
+  border-bottom: 1px solid var(--notice-line);
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 16px;
   display: none;
   flex-direction: column;
   gap: 12px;
@@ -1044,3 +1459,5 @@ button:disabled {
   display: flex;
 }
 
+/* 앞으로 올 날짜에는 표시 자리를 비워 달력을 깔끔하게 */
+.day-cell.is-future .day-smile { visibility: hidden; }

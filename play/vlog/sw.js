@@ -1,12 +1,17 @@
-const CACHE_NAME = 'haru-vlog-v5';
+const CACHE_NAME = 'haru-vlog-v7';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './icons.js',
+  './bgm-list.js',
   './db.js',
   './vlog-engine.js',
   './app.js',
-  './manifest.json'
+  './manifest.json',
+  './fonts/Pretendard-Light.woff2',
+  './fonts/Pretendard-Medium.woff2',
+  './fonts/Pretendard-SemiBold.woff2'
 ];
 
 self.addEventListener('install', (event) => {
@@ -26,8 +31,24 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  // 배경음악은 한 번 들은 곡을 폰에 저장해 두고 인터넷 없이도 쓴다
+  if (url.pathname.includes('/bgm/')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(event.request).then(
+          (cached) =>
+            cached ||
+            fetch(event.request).then((res) => {
+              if (res.ok) cache.put(event.request, res.clone());
+              return res;
+            })
+        )
+      )
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
 });
-
