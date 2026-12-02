@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haru-vlog-v9';
+const CACHE_NAME = 'haru-vlog-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,10 @@ const ASSETS = [
   './manifest.json',
   './fonts/Pretendard-Light.woff2',
   './fonts/Pretendard-Medium.woff2',
-  './fonts/Pretendard-SemiBold.woff2'
+  './fonts/Pretendard-SemiBold.woff2',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
