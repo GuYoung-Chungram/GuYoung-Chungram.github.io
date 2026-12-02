@@ -1636,3 +1636,86 @@ body[data-tone="light"] .profile-avatar-circle {
   padding: 14px 18px;
   background-color: rgba(20, 17, 13, 0.82);
 }
+
+/* 방금 찍은 사진 확인 화면 (셔터 직후: 사진 크게 + 소리 다시 듣기 + 다시 찍기/좋아요) */
+.shot-review {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background-color: rgba(20, 16, 10, 0.94);
+  color: #FFFFFF;
+}
+
+.shot-review.open {
+  display: flex;
+  animation: fade-in 0.2s ease;
+}
+
+.shot-review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.shot-review-title { font-size: var(--font-subtitle); font-weight: 900; }
+.shot-review-time { font-size: 20px; font-weight: 800; }
+.shot-review-count { width: 100%; font-size: 18px; opacity: 0.85; }
+
+.shot-review-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.shot-review-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.shot-review-note {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.shot-review-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* 크게 보기 중 영상 위에 뜨는 큰 닫기 버튼 */
+.btn-vlog-unzoom {
+  display: none;
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 14px;
+  z-index: 210;
+  min-height: 60px;
+  padding: 10px 22px;
+  border-radius: 30px;
+  border: 2px solid #FFFFFF;
+  background-color: rgba(0, 0, 0, 0.72);
+  color: #FFFFFF;
+  font-size: 22px;
+  font-weight: 900;
+  align-items: center;
+  gap: 8px;
+}
+
+.vlog-player-container.zoomed .btn-vlog-unzoom { display: inline-flex; }
+.vlog-player-container.zoomed { height: 100dvh; }

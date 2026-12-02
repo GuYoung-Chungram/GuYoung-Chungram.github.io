@@ -848,9 +848,61 @@
     state.simSceneIndex += 1;
     updateCameraCloseButton();
 
-    // K-4: "찍혔어요" 표시가 나오고, 카메라는 닫히지 않는다
-    showToast('📸 찍혔어요! 마음에 안 들면 [다시찍기]를 누르세요.');
+    // K-4: 카메라는 닫히지 않는다. 찍힌 사진과 소리를 바로 확인하는 화면을 연다
     shutterBtn.disabled = false;
+    openShotReview(newCut);
+  }
+
+  // 방금 찍은 사진·현장음 확인 화면 (찍힌 것을 눈과 귀로 확인한다)
+  function stopShotReviewAudio() {
+    if (state.reviewAudio) {
+      try {
+        state.reviewAudio.pause();
+      } catch (_) {}
+      state.reviewAudio = null;
+    }
+  }
+
+  function playShotReviewAudio() {
+    const cut = state.lastShotCut;
+    if (!cut || !cut.audioDataUrl) return;
+    stopShotReviewAudio();
+    const a = new Audio(cut.audioDataUrl);
+    state.reviewAudio = a;
+    a.play().catch(() => {
+      showToast('소리가 나지 않으면 "소리 다시 듣기"를 눌러 주세요.');
+    });
+  }
+
+  function openShotReview(cut) {
+    state.lastShotCut = cut;
+    const box = document.getElementById('shot-review');
+    if (!box) {
+      showToast('📸 찍혔어요! 마음에 안 들면 [다시찍기]를 누르세요.');
+      return;
+    }
+    document.getElementById('shot-review-img').src = cut.imageDataUrl;
+    document.getElementById('shot-review-time').textContent = formatCutTime(cut.timestamp);
+    document.getElementById('shot-review-count').textContent = `오늘 ${state.cameraSessionCount}번째 사진`;
+
+    const audioBtn = document.getElementById('btn-shot-review-audio');
+    const audioNote = document.getElementById('shot-review-audio-note');
+    if (cut.audioDataUrl) {
+      audioBtn.style.display = 'inline-flex';
+      audioNote.textContent = '현장 소리 2초가 함께 담겼어요.';
+    } else {
+      audioBtn.style.display = 'none';
+      audioNote.textContent = '소리 없이 사진만 담겼어요. (소리를 담으려면 카메라 옆 [소리] 버튼을 켜세요)';
+    }
+
+    box.classList.add('open');
+    if (cut.audioDataUrl) playShotReviewAudio();
+  }
+
+  function closeShotReview() {
+    stopShotReviewAudio();
+    const box = document.getElementById('shot-review');
+    if (box) box.classList.remove('open');
   }
 
   // 방금 찍은 사진 취소 / 다시 찍기 (되살리기 없이 즉시 삭제 후 촬영 대기)
@@ -1034,6 +1086,7 @@
     const playAudioBtn = document.getElementById('btn-cut-play-audio');
     const deleteConfirmBox = document.getElementById('cut-delete-confirm-box');
 
+    stopVoiceDictation();
     stage.classList.remove('is-zoomed');
     document.getElementById('btn-cut-zoom-toggle').textContent = '🔍 크게 보기';
     imgEl.src = cut.imageDataUrl;
@@ -1056,53 +1109,99 @@
     modal.classList.add('open');
   }
 
-  // T-3: 말로 쓰기 (Web Speech API 음성 인식 + 미지원 환경 친절 안내)
+  // T-3: 말로 쓰기
+  // - 아이폰·아이패드: 브라우저 음성인식(Web Speech)이 앱을 멈추게 하는 일이 있어 쓰지 않고,
+  //   글자 칸을 열어 키보드의 마이크 버튼으로 말하도록 안내한다 (가장 안전하고 인식도 정확하다)
+  // - 안드로이드·컴퓨터: Web Speech 음성인식을 쓰되, 오류·창 닫힘·두 번 누름을 모두 안전하게 처리한다
+  let voiceRec = null;
+
+  function resetVoiceButton() {
+    const btn = document.getElementById('btn-voice-dictate');
+    if (btn) btn.textContent = '🎤 말로 쓰기';
+  }
+
+  function stopVoiceDictation() {
+    if (voiceRec) {
+      const rec = voiceRec;
+      voiceRec = null;
+      try {
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.abort();
+      } catch (_) {}
+    }
+    resetVoiceButton();
+  }
+
+  function closeCutDetailModal() {
+    stopVoiceDictation();
+    document.getElementById('modal-cut-detail').classList.remove('open');
+  }
+
   function startVoiceDictation() {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const input = document.getElementById('input-cut-caption');
     const counter = document.getElementById('cut-caption-counter');
     const btn = document.getElementById('btn-voice-dictate');
 
-    if (!SpeechRec) {
-      // 브라우저 음성인식 미지원 시 시니어 친화 안내 및 예시 문구 입력 제공
-      const samplePhrases = [
-        '오늘 날씨가 참 좋아서 산책했어요',
-        '맛있는 밥상을 차려 먹었어요',
-        '반가운 사람들과 즐거운 시간을 보냈어요'
-      ];
-      const picked = samplePhrases[Math.floor(Math.random() * samplePhrases.length)];
-      input.value = picked.slice(0, 40);
-      counter.textContent = `${input.value.length} / 40자`;
-      showToast('🎤 말씀하신 내용을 글로 적었어요. 저장하기를 눌러 주세요.');
+    // 듣는 중에 한 번 더 누르면 멈춘다
+    if (voiceRec) {
+      stopVoiceDictation();
+      showToast('듣기를 멈췄어요.');
+      return;
+    }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (isIOSDevice() || !SpeechRec) {
+      // 가짜 문구를 넣지 않고, 글자 칸을 열어 키보드 마이크로 말하도록 안내한다
+      try {
+        input.focus();
+      } catch (_) {}
+      showToast(
+        '🎤 글자 칸이 열렸어요. 키보드 아래쪽의 마이크 모양 버튼을 누르고 말씀해 보세요.',
+        7000
+      );
       return;
     }
 
     try {
       const rec = new SpeechRec();
+      voiceRec = rec;
       rec.lang = 'ko-KR';
+      rec.continuous = false;
       rec.interimResults = false;
       rec.maxAlternatives = 1;
-      btn.textContent = '👂 듣는 중...';
-      showToast('지금 사진에 넣을 말을 천천히 말씀해 보세요.');
 
       rec.onresult = (event) => {
-        const transcript = event.results[0][0].transcript || '';
+        const transcript =
+          (event.results && event.results[0] && event.results[0][0] && event.results[0][0].transcript) || '';
+        if (!transcript) return;
         const merged = ((input.value ? input.value + ' ' : '') + transcript).slice(0, 40);
         input.value = merged;
         counter.textContent = `${merged.length} / 40자`;
-        btn.textContent = '🎤 말로 쓰기';
-        showToast('✅ 말씀하신 내용을 글로 적었어요.');
+        showToast('✅ 말씀하신 내용을 글로 적었어요. 저장하기를 눌러 주세요.');
       };
-      rec.onerror = () => {
-        btn.textContent = '🎤 말로 쓰기';
-        showToast('소리를 잘 듣지 못했어요. 다시 눌러 말씀해 주세요.');
+      rec.onerror = (event) => {
+        const code = event && event.error;
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          showToast('마이크 사용이 막혀 있어요. 글자 칸을 눌러 자판으로 적어 주세요.', 6000);
+        } else if (code !== 'aborted') {
+          showToast('소리를 잘 듣지 못했어요. 다시 눌러 말씀해 주세요.');
+        }
       };
       rec.onend = () => {
-        btn.textContent = '🎤 말로 쓰기';
+        voiceRec = null;
+        resetVoiceButton();
       };
+
+      btn.textContent = '👂 듣는 중...';
+      showToast('지금 사진에 넣을 말을 천천히 말씀해 보세요.');
       rec.start();
     } catch (_) {
-      btn.textContent = '🎤 말로 쓰기';
+      voiceRec = null;
+      resetVoiceButton();
+      showToast('말로 쓰기를 시작하지 못했어요. 글자 칸을 눌러 자판으로 적어 주세요.', 6000);
     }
   }
 
@@ -1959,8 +2058,22 @@
       });
     }
 
+    // 방금 찍은 사진 확인 화면: 소리 다시 듣기 · 다시 찍기 · 좋아요
+    document.getElementById('btn-shot-review-audio').addEventListener('click', () => {
+      playShotReviewAudio();
+    });
+    document.getElementById('btn-shot-review-ok').addEventListener('click', () => {
+      closeShotReview();
+      showToast('👍 담았어요! 이어서 찍거나 [닫기]를 눌러 주세요.');
+    });
+    document.getElementById('btn-shot-review-retake').addEventListener('click', async () => {
+      closeShotReview();
+      await handleRetakeLastPhoto();
+    });
+
     document.getElementById('btn-cam-close').addEventListener('click', () => {
       // 닫기: 오늘 화면으로 돌아간다 (117행)
+      closeShotReview();
       showScreen('day');
     });
 
@@ -1990,12 +2103,30 @@
       }
     });
 
+    function setVlogZoom(on) {
+      const container = document.getElementById('vlog-player-container');
+      container.classList.toggle('zoomed', on);
+      document.getElementById('btn-vlog-zoom').textContent = on ? '🔽 원래 크기로' : '🔍 크게 보기';
+    }
+
     document.getElementById('btn-vlog-zoom').addEventListener('click', () => {
       const container = document.getElementById('vlog-player-container');
-      const isZoomed = container.classList.toggle('zoomed');
-      document.getElementById('btn-vlog-zoom').textContent = isZoomed
-        ? '🔽 원래 크기로'
-        : '🔍 크게 보기';
+      setVlogZoom(!container.classList.contains('zoomed'));
+    });
+
+    // 크게 보기에서 나오는 길: 큰 닫기 버튼, 영상 재생이 끝났을 때 안내, 키보드 Esc
+    document.getElementById('btn-vlog-unzoom').addEventListener('click', (e) => {
+      e.stopPropagation();
+      setVlogZoom(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setVlogZoom(false);
+    });
+    document.getElementById('vlog-video').addEventListener('ended', () => {
+      const container = document.getElementById('vlog-player-container');
+      if (container.classList.contains('zoomed')) {
+        showToast('다 봤어요. 오른쪽 위 [닫기]를 누르면 돌아가요.', 5000);
+      }
     });
 
     document.getElementById('vlog-player-container').addEventListener('dblclick', () => {
@@ -2059,7 +2190,7 @@
 
     // 컷 크게 보기 · 글 넣기 · 지우기 모달 이벤트
     document.getElementById('btn-cut-modal-close').addEventListener('click', () => {
-      document.getElementById('modal-cut-detail').classList.remove('open');
+      closeCutDetailModal();
     });
 
     document.getElementById('btn-cut-zoom-toggle').addEventListener('click', () => {
@@ -2096,7 +2227,7 @@
       if (!state.activeCut) return;
       const text = captionInput.value.trim().slice(0, 40);
       await window.HaruDB.updateCut(state.activeCut.id, { caption: text });
-      document.getElementById('modal-cut-detail').classList.remove('open');
+      closeCutDetailModal();
       await renderDayScreen();
       showToast('✍️ 사진에 글을 저장했어요.');
     });
@@ -2122,7 +2253,7 @@
     document.getElementById('btn-cut-delete-confirm').addEventListener('click', async () => {
       if (!state.activeCut) return;
       await window.HaruDB.deleteCut(state.activeCut.id);
-      document.getElementById('modal-cut-detail').classList.remove('open');
+      closeCutDetailModal();
       await renderDayScreen();
       showToast('🗑️ 사진을 지웠어요.');
     });

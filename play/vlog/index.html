@@ -228,6 +228,30 @@
           ↩️ 다시찍기
         </button>
       </div>
+
+      <!-- 방금 찍은 사진 확인 화면: 셔터 직후 사진과 현장 소리를 바로 확인한다 -->
+      <div id="shot-review" class="shot-review" role="dialog" aria-modal="true" aria-label="방금 찍은 사진 확인">
+        <div class="shot-review-head">
+          <strong class="shot-review-title">📸 찍혔어요!</strong>
+          <span id="shot-review-time" class="shot-review-time">오전 10:00</span>
+          <span id="shot-review-count" class="shot-review-count">오늘 1번째 사진</span>
+        </div>
+        <div class="shot-review-stage">
+          <img id="shot-review-img" src="" alt="방금 찍은 사진" />
+        </div>
+        <p id="shot-review-audio-note" class="shot-review-note"></p>
+        <button type="button" id="btn-shot-review-audio" class="btn-secondary" style="display: none;">
+          🔊 소리 다시 듣기 (2초)
+        </button>
+        <div class="shot-review-actions">
+          <button type="button" id="btn-shot-review-retake" class="btn-danger">
+            ↩️ 다시 찍기
+          </button>
+          <button type="button" id="btn-shot-review-ok" class="btn-primary">
+            ✅ 좋아요
+          </button>
+        </div>
+      </div>
     </section>
 
     <!-- =========================================================
@@ -257,6 +281,10 @@
         <div id="vlog-player-container" class="vlog-player-container">
           <canvas id="vlog-canvas" width="1280" height="720"></canvas>
           <video id="vlog-video" playsinline controls preload="metadata" style="display: none;"></video>
+          <!-- 크게 보기 중에만 나타나는 큰 닫기 버튼 (영상이 화면을 덮어도 항상 빠져나갈 수 있게) -->
+          <button type="button" id="btn-vlog-unzoom" class="btn-vlog-unzoom" aria-label="크게 보기 닫기">
+            ✖ 닫기
+          </button>
         </div>
 
         <!-- 보관된 영상 정보 + 배경음악 -->
