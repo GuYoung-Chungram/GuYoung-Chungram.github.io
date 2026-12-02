@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haru-vlog-v11';
+const CACHE_NAME = 'haru-vlog-v12';
 const ASSETS = [
   './',
   './index.html',
