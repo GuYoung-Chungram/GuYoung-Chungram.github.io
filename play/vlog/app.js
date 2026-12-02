@@ -1288,6 +1288,9 @@
         video.pause();
       } catch (_) {}
       video.removeAttribute('src');
+      try {
+        video.load(); // 이전 영상을 완전히 놓아 메모리를 돌려준다
+      } catch (_) {}
       video.style.display = 'none';
       canvas.style.display = 'block';
     }
@@ -1387,7 +1390,12 @@
       state.vlogEngine = new window.VlogEngine(canvas);
     }
 
-    const result = await state.vlogEngine.generateVlog(
+    // 지난 영상의 큰 데이터(소리·사진)를 먼저 놓아 준다 (새로 만들 때 메모리가 두 배가 되지 않게)
+    state.lastVlogResult = null;
+
+    let result;
+    try {
+      result = await state.vlogEngine.generateVlog(
       dateStr,
       cuts,
       state.settings,
@@ -1396,7 +1404,15 @@
         progressText.textContent = `${pct}%`;
       },
       { bgmTrack: options.bgmTrack || null }
-    );
+      );
+    } catch (err) {
+      // 메모리 부족 등으로 실패해도 앱이 멈추지 않고 다시 시도할 수 있게 안내한다
+      if (state.vlogEngine) state.vlogEngine.stop();
+      statusHeading.textContent = '브이로그를 만들지 못했어요';
+      progressBox.style.display = 'flex';
+      showToast('⚠️ 브이로그를 만들지 못했어요. 앱을 닫았다가 다시 열고 한 번 더 눌러 주세요.', 7000);
+      return;
+    }
 
     // 이번 영상에 입힌 배경음악 이름 보여 주기
     if (bgmBox) {

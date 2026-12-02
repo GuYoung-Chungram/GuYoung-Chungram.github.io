@@ -45,14 +45,16 @@ class VlogEngine {
   async loadBgmBuffer(track) {
     const ctx = VlogEngine.unlockAudio();
     if (!ctx || !track) return null;
+    // 디코딩된 배경음악은 한 곡에 약 55MB. 여러 곡이 쌓이면 아이폰이 앱을 끄므로 지금 쓰는 한 곡만 보관한다
     VlogEngine.bgmCache = VlogEngine.bgmCache || {};
     if (VlogEngine.bgmCache[track.file]) return VlogEngine.bgmCache[track.file];
+    VlogEngine.bgmCache = {};
     try {
       const res = await fetch(`./bgm/${encodeURIComponent(track.file)}`);
       if (!res.ok) return null;
       const data = await res.arrayBuffer();
       const buffer = await this.decodeAudio(ctx, data);
-      VlogEngine.bgmCache[track.file] = buffer;
+      VlogEngine.bgmCache = { [track.file]: buffer };
       return buffer;
     } catch (_) {
       return null;
@@ -570,7 +572,17 @@ class VlogEngine {
     return new Promise((resolve) => {
       let recorder = null;
       const chunks = [];
-      const finish = (blob) =>
+      const finish = (blob) => {
+        if (stream) {
+          try {
+            stream.getTracks().forEach((t) => t.stop());
+          } catch (_) {}
+        }
+        if (audio && audio.audioTrack) {
+          try {
+            audio.audioTrack.stop();
+          } catch (_) {}
+        }
         resolve({
           blob,
           mimeType: mimeType.split(';')[0],
@@ -578,6 +590,7 @@ class VlogEngine {
           totalDuration,
           bgmTrack: timeline.bgm ? timeline.bgm.track : null
         });
+      };
 
       if (stream) {
         try {
