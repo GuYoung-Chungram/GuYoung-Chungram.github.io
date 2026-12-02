@@ -1,6 +1,6 @@
 // 하루 브이로그 IndexedDB 저장소 (모든 사진과 영상은 사용자의 폰 안에만 저장)
 const DB_NAME = 'HaruVlogDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2; // v2: 완성된 브이로그 영상 보관함(vlogs) 추가
 
 // 미리 정한 8색 (S-3: 명암비 7:1 이상 흰 글씨 가독성 보장 딥 톤 팔레트)
 const PROFILE_COLORS = [
@@ -114,6 +114,10 @@ class HaruDB {
         }
         if (!db.objectStoreNames.contains('emailLogs')) {
           db.createObjectStore('emailLogs', { keyPath: 'id' });
+        }
+        // 완성된 브이로그 영상: 날짜마다 1편 (새로 만들면 덮어쓴다)
+        if (!db.objectStoreNames.contains('vlogs')) {
+          db.createObjectStore('vlogs', { keyPath: 'dateStr' });
         }
       };
       req.onsuccess = (e) => {
@@ -265,14 +269,79 @@ class HaruDB {
     });
   }
 
+  // ---------------------------------------------------------
+  // 완성된 브이로그 보관함 (만든 영상을 다시 만들지 않고 바로 보기)
+  // ---------------------------------------------------------
+  async saveVlog(record) {
+    await this.init();
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction('vlogs', 'readwrite');
+      tx.objectStore('vlogs').put(record);
+      tx.oncomplete = () => resolve(record);
+      tx.onerror = (e) => reject(e.target.error);
+      tx.onabort = (e) => reject(e.target.error);
+    });
+  }
+
+  async getVlog(dateStr) {
+    await this.init();
+    return new Promise((resolve) => {
+      const tx = this.db.transaction('vlogs', 'readonly');
+      const req = tx.objectStore('vlogs').get(dateStr);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  // 목록용: 영상 내용(blob)은 빼고 날짜·크기·음악 정보만 돌려준다
+  async listVlogs() {
+    await this.init();
+    return new Promise((resolve) => {
+      const tx = this.db.transaction('vlogs', 'readonly');
+      const req = tx.objectStore('vlogs').getAll();
+      req.onsuccess = () => {
+        const list = (req.result || []).map(({ blob, ...meta }) => ({
+          ...meta,
+          sizeBytes: meta.sizeBytes || (blob ? blob.size : 0)
+        }));
+        list.sort((a, b) => (a.dateStr < b.dateStr ? 1 : -1));
+        resolve(list);
+      };
+      req.onerror = () => resolve([]);
+    });
+  }
+
+  async deleteVlog(dateStr) {
+    await this.init();
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction('vlogs', 'readwrite');
+      tx.objectStore('vlogs').delete(dateStr);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async deleteAllVlogs() {
+    await this.init();
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction('vlogs', 'readwrite');
+      tx.objectStore('vlogs').clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = (e) => reject(e.target.error);
+    });
+  }
+
   // 용량 관리 (10장: 앱이 쓰는 용량 계산)
   async estimateStorage() {
     const cuts = await this.getAllCuts();
-    let bytes = 0;
+    let photoBytes = 0;
     for (const c of cuts) {
-      if (c.imageDataUrl) bytes += c.imageDataUrl.length * 0.75;
-      if (c.audioDataUrl) bytes += c.audioDataUrl.length * 0.75;
+      if (c.imageDataUrl) photoBytes += c.imageDataUrl.length * 0.75;
+      if (c.audioDataUrl) photoBytes += c.audioDataUrl.length * 0.75;
     }
+    const vlogs = await this.listVlogs();
+    const vlogBytes = vlogs.reduce((sum, v) => sum + (v.sizeBytes || 0), 0);
+    const bytes = photoBytes + vlogBytes;
     let quotaMB = null;
     let availMB = null;
     if (navigator.storage && navigator.storage.estimate) {
@@ -286,6 +355,9 @@ class HaruDB {
     }
     return {
       cutCount: cuts.length,
+      vlogCount: vlogs.length,
+      photoMB: (photoBytes / (1024 * 1024)).toFixed(1),
+      vlogMB: (vlogBytes / (1024 * 1024)).toFixed(1),
       usedMB: (bytes / (1024 * 1024)).toFixed(2),
       availMB,
       lowSpace: availMB !== null && availMB < 1024

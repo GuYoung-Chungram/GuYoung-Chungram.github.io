@@ -30,7 +30,9 @@
 
     // 브이로그 상태
     vlogEngine: null,
-    lastVlogResult: null
+    lastVlogResult: null,
+    playerMode: 'canvas',
+    vlogVideoUrl: null
   };
 
   // 안내 토스트 표시 (U-11: 안내 문구는 최소 4초간 보인다)
@@ -157,6 +159,16 @@
     }
     if (state.currentScreen === 'vlog' && screenName !== 'vlog' && state.vlogEngine) {
       state.vlogEngine.stop();
+    }
+    if (state.currentScreen === 'vlog' && screenName !== 'vlog') {
+      const v = document.getElementById('vlog-video');
+      if (v) {
+        try {
+          v.pause();
+        } catch (_) {}
+      }
+      const pc = document.getElementById('vlog-player-container');
+      if (pc) pc.classList.remove('zoomed');
     }
 
     state.currentScreen = screenName;
@@ -296,6 +308,7 @@
       makeVlogBtn.disabled = false;
       makeVlogBtn.classList.remove('btn-disabled');
     }
+    await applySavedVlogButton(makeVlogBtn, state.selectedDateStr, isSelToday);
   }
 
   // =========================================================
@@ -327,6 +340,7 @@
       makeVlogBtn.disabled = false;
       makeVlogBtn.classList.remove('btn-disabled');
     }
+    await applySavedVlogButton(makeVlogBtn, state.selectedDateStr, isToday);
 
     document.getElementById('day-cuts-heading').textContent =
       `남긴 사진 (${cuts.length}장 / 최대 ${MAX_CUTS_PER_DAY}장)`;
@@ -1074,6 +1088,143 @@
   // =========================================================
   // 6. 브이로그 만들기 및 내보내기 (V-1 ~ V-10, E-1 ~ E-4)
   // =========================================================
+
+  // 이미 만든 영상이 있으면 버튼을 "보기"로 바꾼다 (다시 만들지 않고 바로 보기)
+  async function applySavedVlogButton(btn, dateStr, isToday) {
+    const saved = await window.HaruDB.getVlog(dateStr);
+    btn.dataset.mode = saved ? 'view' : 'make';
+    if (saved) {
+      btn.textContent = isToday ? '▶️ 오늘의 브이로그 보기' : '▶️ 이 날의 브이로그 보기';
+      btn.disabled = false;
+      btn.classList.remove('btn-disabled');
+    }
+  }
+
+  // 사진 구성이 바뀌었는지 확인하는 표시 (사진 추가·삭제·글 수정)
+  function cutsSignature(cuts) {
+    return cuts
+      .map((c) => `${c.id}:${(c.caption || '').length}:${(c.caption || '').slice(0, 6)}:${c.audioDataUrl ? 1 : 0}`)
+      .join('|');
+  }
+
+  function formatSize(bytes) {
+    const mb = (bytes || 0) / (1024 * 1024);
+    return mb >= 10 ? `${Math.round(mb)}MB` : `${mb.toFixed(1)}MB`;
+  }
+
+  function formatMadeAt(ts) {
+    try {
+      return new Intl.DateTimeFormat('ko-KR', {
+        month: 'long',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      }).format(new Date(ts));
+    } catch (_) {
+      return new Date(ts).toLocaleString();
+    }
+  }
+
+  function isIOSDevice() {
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
+
+  function isAndroidDevice() {
+    return /Android/i.test(navigator.userAgent || '');
+  }
+
+  // 날짜의 브이로그 열기: 보관된 영상이 있으면 바로 보기, 없으면 새로 만들기
+  async function openVlogForDate() {
+    if (window.VlogEngine && window.VlogEngine.unlockAudio) window.VlogEngine.unlockAudio();
+    const dateStr = state.selectedDateStr || state.todayDateStr;
+    const saved = await window.HaruDB.getVlog(dateStr);
+    if (saved && saved.blob) {
+      await showSavedVlog(saved);
+    } else {
+      await startMakeVlog();
+    }
+  }
+
+  // 플레이어를 캔버스(만드는 중) 또는 동영상(완성본) 모드로 바꾼다
+  function setPlayerMode(mode, blob) {
+    const canvas = document.getElementById('vlog-canvas');
+    const video = document.getElementById('vlog-video');
+    if (state.vlogVideoUrl) {
+      URL.revokeObjectURL(state.vlogVideoUrl);
+      state.vlogVideoUrl = null;
+    }
+    if (mode === 'video' && blob) {
+      state.vlogVideoUrl = URL.createObjectURL(blob);
+      video.src = state.vlogVideoUrl;
+      video.style.display = 'block';
+      canvas.style.display = 'none';
+      try {
+        video.load();
+      } catch (_) {}
+    } else {
+      try {
+        video.pause();
+      } catch (_) {}
+      video.removeAttribute('src');
+      video.style.display = 'none';
+      canvas.style.display = 'block';
+    }
+    state.playerMode = mode;
+  }
+
+  function updateExportHint() {
+    const hint = document.getElementById('export-save-hint');
+    if (!hint) return;
+    if (isIOSDevice()) {
+      hint.textContent = '다음에 열리는 창에서 "동영상 저장"을 누르면 사진 앱에 저장됩니다.';
+      hint.style.display = 'block';
+    } else if (isAndroidDevice()) {
+      hint.textContent = '갤러리 앱의 "다운로드(Download)" 앨범에 저장됩니다.';
+      hint.style.display = 'block';
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+
+  // 보관된 브이로그 보기 (새로 만들지 않음)
+  async function showSavedVlog(record) {
+    const dateStr = record.dateStr;
+    state.selectedDateStr = dateStr;
+    await showScreen('vlog');
+    document.getElementById('vlog-screen-title').textContent =
+      `${formatKoreanDateHeader(dateStr)} 브이로그`;
+
+    document.getElementById('vlog-progress-box').style.display = 'none';
+    document.getElementById('vlog-export-options').style.display = 'none';
+    document.getElementById('vlog-delete-confirm-box').style.display = 'none';
+    setPlayerMode('video', record.blob);
+
+    const bgmBox = document.getElementById('vlog-bgm-box');
+    document.getElementById('vlog-bgm-title').textContent = record.bgmTitle || '음악 없음';
+    const meta = document.getElementById('vlog-saved-meta');
+    meta.textContent = `${formatMadeAt(record.createdAt)}에 만든 영상 · ${formatSize(record.sizeBytes || record.blob.size)}`;
+    meta.style.display = 'block';
+    bgmBox.style.display = 'flex';
+
+    const cuts = await window.HaruDB.getCutsByDate(dateStr);
+    const outdated = cuts.length > 0 && record.cutsSignature && record.cutsSignature !== cutsSignature(cuts);
+    document.getElementById('vlog-outdated-note').style.display = outdated ? 'block' : 'none';
+    document.getElementById('btn-vlog-bgm-shuffle').style.display = cuts.length > 0 ? 'inline-flex' : 'none';
+
+    state.lastVlogResult = {
+      blob: record.blob,
+      mimeType: record.mimeType,
+      dateStr,
+      cutCount: record.cutCount,
+      fromArchive: true
+    };
+    document.getElementById('btn-vlog-export-toggle').style.display = 'inline-flex';
+    document.getElementById('btn-vlog-delete-ask').style.display = 'inline-flex';
+    document.getElementById('btn-vlog-replay').textContent = '▶️ 처음부터 재생';
+    updateExportHint();
+  }
   async function startMakeVlog(options = {}) {
     // 버튼을 누른 바로 그 순간에 소리를 열어 둔다 (배경음악이 막히지 않도록)
     if (window.VlogEngine && window.VlogEngine.unlockAudio) window.VlogEngine.unlockAudio();
@@ -1097,6 +1248,12 @@
 
     const bgmBox = document.getElementById('vlog-bgm-box');
     if (bgmBox) bgmBox.style.display = 'none';
+    setPlayerMode('canvas');
+    document.getElementById('vlog-saved-meta').style.display = 'none';
+    document.getElementById('vlog-outdated-note').style.display = 'none';
+    document.getElementById('btn-vlog-delete-ask').style.display = 'none';
+    document.getElementById('vlog-delete-confirm-box').style.display = 'none';
+    document.getElementById('btn-vlog-replay').textContent = '▶️ 다시 재생';
 
     progressBox.style.display = 'flex';
     statusHeading.textContent = '브이로그를 만들고 있어요';
@@ -1146,6 +1303,37 @@
       mimeType: result.mimeType
     });
 
+    // 완성된 영상을 보관함에 저장 → 다음부터는 만들지 않고 바로 본다
+    let archived = false;
+    if (result.blob && result.blob.size > 0) {
+      try {
+        await window.HaruDB.saveVlog({
+          dateStr,
+          blob: result.blob,
+          mimeType: result.mimeType,
+          sizeBytes: result.blob.size,
+          durationSec: Math.round(result.totalDuration),
+          bgmTitle: result.bgmTrack ? result.bgmTrack.title : '',
+          cutCount: cuts.length,
+          cutsSignature: cutsSignature(cuts),
+          createdAt: Date.now()
+        });
+        archived = true;
+      } catch (_) {
+        archived = false;
+      }
+      setPlayerMode('video', result.blob);
+      document.getElementById('btn-vlog-replay').textContent = '▶️ 처음부터 재생';
+      const meta = document.getElementById('vlog-saved-meta');
+      meta.textContent = archived
+        ? `보관함에 저장했어요 · ${formatSize(result.blob.size)} · 다음부터는 바로 볼 수 있어요`
+        : '폰 저장 공간이 부족해 보관하지 못했어요. 내 설정의 저장 공간 관리에서 지난 영상을 정리해 주세요.';
+      meta.style.display = 'block';
+      if (bgmBox) bgmBox.style.display = 'flex';
+      if (archived) document.getElementById('btn-vlog-delete-ask').style.display = 'inline-flex';
+    }
+    updateExportHint();
+
     statusHeading.textContent = '🎉 오늘의 브이로그가 완성되었어요!';
     progressFill.style.width = '100%';
     progressText.textContent = '100% 완성';
@@ -1162,6 +1350,24 @@
     const ext = mimeType && mimeType.includes('mp4') ? 'mp4' : 'webm';
     const fileName = `하루브이로그_${dateStr}_${state.settings.name || '기록'}.${ext}`;
 
+    // 아이폰: "다운로드"는 파일 앱(드라이브)으로 가므로, 공유 창의 "동영상 저장"으로 사진 앱에 넣는다
+    // (버튼을 누른 바로 그 순간에 열어야 하므로 기다리는 동작 없이 바로 부른다)
+    if (blob && blob.size > 0 && isIOSDevice() && ext === 'mp4' && navigator.share && navigator.canShare) {
+      const file = new File([blob], fileName, { type: 'video/mp4' });
+      if (navigator.canShare({ files: [file] })) {
+        navigator
+          .share({ files: [file] })
+          .then(() => {
+            showToast('✅ "동영상 저장"을 누르셨다면 사진 앱의 최근 항목에 들어 있어요.');
+          })
+          .catch((err) => {
+            if (err && err.name === 'AbortError') return; // 사용자가 창을 닫음
+            showToast('⚠️ 저장 창을 열지 못했어요. 한 번 더 눌러 주세요.');
+          });
+        return;
+      }
+    }
+
     if (blob && blob.size > 0) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1171,7 +1377,11 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      showToast(`💾 내 폰에 "${fileName}" 영상을 저장했어요!`);
+      showToast(
+        isAndroidDevice()
+          ? '💾 저장했어요! 갤러리 앱의 "다운로드(Download)" 앨범에서 볼 수 있어요.'
+          : `💾 내 폰에 "${fileName}" 영상을 저장했어요!`
+      );
     } else {
       // MediaRecorder 미지원 환경에서는 캔버스 대표 장면을 이미지로 저장
       const canvas = document.getElementById('vlog-canvas');
@@ -1321,7 +1531,7 @@
     // 10장 용량 관리 표시
     const storageInfo = await window.HaruDB.estimateStorage();
     const storageEl = document.getElementById('settings-storage-info');
-    let storageText = `현재 저장된 사진: 총 ${storageInfo.cutCount}장 (앱 사용 용량: 약 ${storageInfo.usedMB} MB)`;
+    let storageText = `사진 ${storageInfo.cutCount}장 (약 ${storageInfo.photoMB}MB) · 만든 브이로그 ${storageInfo.vlogCount}편 (약 ${storageInfo.vlogMB}MB)`;
     if (storageInfo.availMB !== null) {
       storageText += ` · 폰 여유 공간: 약 ${storageInfo.availMB} MB`;
     }
@@ -1329,6 +1539,66 @@
       storageText += ' ⚠️ 저장 공간이 1GB 아래입니다. 오래된 영상을 정리해 주세요.';
     }
     storageEl.textContent = storageText;
+    await renderVlogArchiveList();
+  }
+
+  // 만든 브이로그 보관함 목록 (보기 · 지우기)
+  async function renderVlogArchiveList() {
+    const listEl = document.getElementById('settings-vlog-list');
+    if (!listEl) return;
+    const vlogs = await window.HaruDB.listVlogs();
+    listEl.innerHTML = '';
+    const deleteAllBtn = document.getElementById('btn-delete-all-vlogs-ask');
+    document.getElementById('vlogs-delete-all-confirm-box').style.display = 'none';
+    deleteAllBtn.style.display = vlogs.length > 1 ? 'inline-flex' : 'none';
+
+    if (vlogs.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'setting-desc';
+      empty.textContent = '아직 만든 브이로그 영상이 없어요.';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    vlogs.forEach((v) => {
+      const row = document.createElement('div');
+      row.className = 'vlog-archive-item';
+      row.innerHTML = `
+        <div class="vlog-archive-head">
+          <strong class="vlog-archive-date">${escapeHtml(formatKoreanDateHeader(v.dateStr))}</strong>
+          <span class="vlog-archive-size">${formatSize(v.sizeBytes)}</span>
+        </div>
+        <p class="vlog-archive-sub">${v.cutCount || 0}컷${v.bgmTitle ? ' · ' + escapeHtml(v.bgmTitle) : ''}</p>
+        <div class="vlog-archive-actions">
+          <button type="button" class="btn-secondary btn-archive-view">▶️ 보기</button>
+          <button type="button" class="btn-danger btn-archive-del">🗑️ 지우기</button>
+        </div>
+        <div class="export-options-box archive-del-confirm" data-tone="danger" style="display: none;">
+          <p style="margin: 0; font-weight: 800; text-align: center;">이 영상을 지울까요? 사진은 남아 있어요.</p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button type="button" class="btn-secondary btn-archive-del-cancel">아니오</button>
+            <button type="button" class="btn-danger btn-archive-del-confirm">예, 지웁니다</button>
+          </div>
+        </div>
+      `;
+      const confirmBox = row.querySelector('.archive-del-confirm');
+      row.querySelector('.btn-archive-view').addEventListener('click', async () => {
+        const rec = await window.HaruDB.getVlog(v.dateStr);
+        if (rec) await showSavedVlog(rec);
+      });
+      row.querySelector('.btn-archive-del').addEventListener('click', () => {
+        confirmBox.style.display = 'flex';
+      });
+      row.querySelector('.btn-archive-del-cancel').addEventListener('click', () => {
+        confirmBox.style.display = 'none';
+      });
+      row.querySelector('.btn-archive-del-confirm').addEventListener('click', async () => {
+        await window.HaruDB.deleteVlog(v.dateStr);
+        showToast(`🗑️ ${formatKoreanDateHeader(v.dateStr)} 브이로그 영상을 지웠어요. (${formatSize(v.sizeBytes)} 확보)`);
+        await renderSettingsScreen();
+      });
+      listEl.appendChild(row);
+    });
   }
 
   async function renderEmailLogs() {
@@ -1520,7 +1790,7 @@
     });
 
     document.getElementById('btn-cal-make-vlog').addEventListener('click', () => {
-      startMakeVlog();
+      openVlogForDate();
     });
 
     document.getElementById('btn-cal-open-day').addEventListener('click', () => {
@@ -1537,7 +1807,7 @@
     });
 
     document.getElementById('btn-day-make-vlog').addEventListener('click', () => {
-      startMakeVlog();
+      openVlogForDate();
     });
 
     document.getElementById('btn-import-photos').addEventListener('click', () => {
@@ -1675,6 +1945,14 @@
     });
 
     document.getElementById('btn-vlog-replay').addEventListener('click', () => {
+      if (state.playerMode === 'video') {
+        const video = document.getElementById('vlog-video');
+        try {
+          video.currentTime = 0;
+        } catch (_) {}
+        video.play().catch(() => {});
+        return;
+      }
       if (state.vlogEngine && state.lastVlogResult && state.lastVlogResult.timeline) {
         state.vlogEngine.playTimeline(state.lastVlogResult.timeline);
       }
@@ -1700,6 +1978,39 @@
         startMakeVlog();
       });
     }
+
+    // 이 날의 브이로그 영상 지우기 (메모리 관리)
+    document.getElementById('btn-vlog-delete-ask').addEventListener('click', () => {
+      document.getElementById('vlog-delete-confirm-box').style.display = 'flex';
+    });
+    document.getElementById('btn-vlog-delete-cancel').addEventListener('click', () => {
+      document.getElementById('vlog-delete-confirm-box').style.display = 'none';
+    });
+    document.getElementById('btn-vlog-delete-confirm').addEventListener('click', async () => {
+      const dateStr = (state.lastVlogResult && state.lastVlogResult.dateStr) || state.selectedDateStr;
+      await window.HaruDB.deleteVlog(dateStr);
+      setPlayerMode('canvas');
+      state.lastVlogResult = null;
+      showToast('🗑️ 브이로그 영상을 지웠어요. 사진은 그대로 남아 있어요.');
+      await showScreen('day');
+    });
+
+    // 보관함 모두 지우기
+    document.getElementById('btn-delete-all-vlogs-ask').addEventListener('click', async () => {
+      const list = await window.HaruDB.listVlogs();
+      const total = list.reduce((sum, v) => sum + (v.sizeBytes || 0), 0);
+      document.getElementById('vlogs-delete-all-text').textContent =
+        `만든 브이로그 영상 ${list.length}편(${formatSize(total)})을 모두 지울까요? 사진은 그대로 남아요.`;
+      document.getElementById('vlogs-delete-all-confirm-box').style.display = 'flex';
+    });
+    document.getElementById('btn-delete-all-vlogs-cancel').addEventListener('click', () => {
+      document.getElementById('vlogs-delete-all-confirm-box').style.display = 'none';
+    });
+    document.getElementById('btn-delete-all-vlogs-confirm').addEventListener('click', async () => {
+      await window.HaruDB.deleteAllVlogs();
+      showToast('🗑️ 만든 브이로그 영상을 모두 지웠어요.');
+      await renderSettingsScreen();
+    });
 
     document.getElementById('btn-vlog-export-toggle').addEventListener('click', () => {
       const box = document.getElementById('vlog-export-options');

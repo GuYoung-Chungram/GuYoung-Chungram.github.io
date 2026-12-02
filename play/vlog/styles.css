@@ -1461,3 +1461,88 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 
 /* 앞으로 올 날짜에는 표시 자리를 비워 달력을 깔끔하게 */
 .day-cell.is-future .day-smile { visibility: hidden; }
+
+/* 완성·보관된 브이로그 동영상 */
+#vlog-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: #000000;
+}
+
+.vlog-saved-meta {
+  margin: 0;
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* 내 폰에 저장 안내 (아이폰: 동영상 저장 / 안드로이드: 다운로드 앨범) */
+.export-hint {
+  margin: -4px 4px 0;
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+/* 저장 공간 관리: 만든 브이로그 보관함 */
+.vlog-archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vlog-archive-item {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background-color: var(--paper);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vlog-archive-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vlog-archive-date {
+  font-size: var(--font-body);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vlog-archive-size {
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 700;
+  color: var(--theme-deep);
+  background-color: var(--theme-tint);
+  border: 1px solid var(--theme-line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vlog-archive-sub {
+  margin: -4px 0 0;
+  font-size: calc(var(--font-body) - 3px);
+  color: var(--ink-2);
+}
+
+.vlog-archive-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.vlog-archive-actions button {
+  min-height: 60px;
+  padding: 10px;
+  white-space: nowrap;
+  box-shadow: none;
+}

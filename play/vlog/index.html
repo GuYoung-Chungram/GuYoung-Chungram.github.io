@@ -245,12 +245,13 @@
           <p id="vlog-progress-text" style="margin: 0; font-weight: 900;">0%</p>
         </div>
 
-        <!-- 16:9 1280x720 캔버스 플레이어 -->
+        <!-- 16:9 1280x720 플레이어: 만드는 동안은 캔버스, 완성·보관된 영상은 동영상으로 재생 -->
         <div id="vlog-player-container" class="vlog-player-container">
           <canvas id="vlog-canvas" width="1280" height="720"></canvas>
+          <video id="vlog-video" playsinline controls preload="metadata" style="display: none;"></video>
         </div>
 
-        <!-- 배경음악: bgm 폴더에서 랜덤으로 골라 입힌 곡 -->
+        <!-- 보관된 영상 정보 + 배경음악 -->
         <div id="vlog-bgm-box" class="vlog-bgm-box" style="display: none;">
           <div class="vlog-bgm-info">
             <span class="vlog-bgm-disc" aria-hidden="true">🎵</span>
@@ -259,8 +260,12 @@
               <strong id="vlog-bgm-title" class="vlog-bgm-title">아침 햇살 산책</strong>
             </div>
           </div>
+          <p id="vlog-saved-meta" class="vlog-saved-meta" style="display: none;"></p>
+          <p id="vlog-outdated-note" class="empty-guide-msg" style="display: none;">
+            이 영상을 만든 뒤에 사진이 바뀌었어요. 바뀐 사진을 넣으려면 아래 "새로 만들기"를 눌러 주세요.
+          </p>
           <button type="button" id="btn-vlog-bgm-shuffle" class="btn-secondary">
-            🔀 다른 음악으로 다시 만들기
+            🔀 새로 만들기 (다른 음악으로)
           </button>
         </div>
 
@@ -287,9 +292,28 @@
           <button type="button" id="btn-export-save" class="btn-primary" style="width: 100%;">
             💾 내 폰에 저장
           </button>
+          <p id="export-save-hint" class="export-hint" style="display: none;"></p>
           <button type="button" id="btn-export-share" class="btn-secondary" style="width: 100%;">
             💌 보내기 (카카오톡·문자·이메일)
           </button>
+        </div>
+
+        <!-- 메모리 관리: 이 날의 브이로그 영상 지우기 (사진은 그대로 남는다) -->
+        <button type="button" id="btn-vlog-delete-ask" class="btn-danger" style="display: none; width: 100%;">
+          🗑️ 이 브이로그 영상 지우기
+        </button>
+        <div id="vlog-delete-confirm-box" class="export-options-box" style="display: none;" data-tone="danger">
+          <p style="margin: 0; font-weight: 800; text-align: center;">
+            이 날의 브이로그 영상을 지울까요?<br />찍은 사진은 그대로 남아 있어 언제든 다시 만들 수 있어요.
+          </p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button type="button" id="btn-vlog-delete-cancel" class="btn-secondary">
+              아니오 (유지)
+            </button>
+            <button type="button" id="btn-vlog-delete-confirm" class="btn-danger">
+              예, 지웁니다
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -449,10 +473,27 @@
           </button>
         </div>
 
-        <!-- 10장: 용량 관리 -->
+        <!-- 10장: 용량 관리 + 만든 브이로그 보관함 정리 -->
         <div class="setting-card">
-          <h2 class="setting-title">9. 폰 저장 공간 안내</h2>
+          <h2 class="setting-title">9. 저장 공간 관리</h2>
           <p id="settings-storage-info" class="setting-desc">현재 저장된 사진: 0장 (사용 용량: 0.00 MB)</p>
+          <div id="settings-vlog-list" class="vlog-archive-list"></div>
+          <button type="button" id="btn-delete-all-vlogs-ask" class="btn-danger" style="display: none; width: 100%;">
+            🗑️ 만든 브이로그 영상 모두 지우기
+          </button>
+          <div id="vlogs-delete-all-confirm-box" class="export-options-box" style="display: none;" data-tone="danger">
+            <p id="vlogs-delete-all-text" style="margin: 0; font-weight: 800; text-align: center;">
+              만든 브이로그 영상을 모두 지울까요?
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <button type="button" id="btn-delete-all-vlogs-cancel" class="btn-secondary">
+                아니오 (유지)
+              </button>
+              <button type="button" id="btn-delete-all-vlogs-confirm" class="btn-danger">
+                예, 모두 지웁니다
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- 내 설정 완료 후 '오늘의 브이로그 시작하기'로 이동하는 하단 대형 버튼 -->
