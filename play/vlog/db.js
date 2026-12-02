@@ -2,17 +2,51 @@
 const DB_NAME = 'HaruVlogDB';
 const DB_VERSION = 2; // v2: 완성된 브이로그 영상 보관함(vlogs) 추가
 
-// 미리 정한 8색 (S-3: 명암비 7:1 이상 흰 글씨 가독성 보장 딥 톤 팔레트)
+// 프로필 바탕색 (S-3)
+// - 진한색 7가지: 채도를 낮춘 차분한 톤, 흰 글씨 명암비 7:1 이상
+// - 파스텔 7가지: 밝은 바탕 + 먹색 글씨(명암비 12:1 이상), 아이콘·테두리는 같은 계열의 진한 색(accent)
+// (청록은 초록과 같은 계열이라 뺐다)
 const PROFILE_COLORS = [
-  { id: 'navy', name: '남색', hex: '#1E3A5F' },
-  { id: 'forest', name: '초록', hex: '#1B4D3E' },
-  { id: 'burgundy', name: '자주', hex: '#6B1D2F' },
-  { id: 'plum', name: '보라', hex: '#4A255A' },
-  { id: 'brown', name: '밤색', hex: '#5A381E' },
-  { id: 'teal', name: '청록', hex: '#134E4A' },
-  { id: 'indigo', name: '쪽빛', hex: '#283593' },
-  { id: 'charcoal', name: '먹색', hex: '#263238' }
+  { id: 'navy', name: '남색', hex: '#2E4560', tone: 'dark' },
+  { id: 'forest', name: '초록', hex: '#2F5D4E', tone: 'dark' },
+  { id: 'burgundy', name: '자주', hex: '#7A3446', tone: 'dark' },
+  { id: 'plum', name: '보라', hex: '#5B4570', tone: 'dark' },
+  { id: 'brown', name: '밤색', hex: '#6B4A33', tone: 'dark' },
+  { id: 'indigo', name: '쪽빛', hex: '#3A4E8C', tone: 'dark' },
+  { id: 'charcoal', name: '먹색', hex: '#3A4148', tone: 'dark' },
+  { id: 'sky', name: '하늘', hex: '#CFE0F1', tone: 'light', accent: '#2F5C8A' },
+  { id: 'mint', name: '연두', hex: '#D6E8CF', tone: 'light', accent: '#3D6838' },
+  { id: 'apricot', name: '살구', hex: '#F6D9C7', tone: 'light', accent: '#9A4A26' },
+  { id: 'pink', name: '분홍', hex: '#F4D3DC', tone: 'light', accent: '#97385A' },
+  { id: 'lavender', name: '라벤더', hex: '#E0D8F0', tone: 'light', accent: '#584789' },
+  { id: 'lemon', name: '레몬', hex: '#F3E9BE', tone: 'light', accent: '#6E5B12' },
+  { id: 'beige', name: '베이지', hex: '#EBE1D3', tone: 'light', accent: '#6A543D' }
 ];
+
+// 예전 바탕색(더 쨍한 색)을 고르셨던 분은 같은 계열의 새 색으로 자연스럽게 옮긴다
+const LEGACY_THEME_MAP = {
+  '#1E3A5F': '#2E4560',
+  '#1B4D3E': '#2F5D4E',
+  '#6B1D2F': '#7A3446',
+  '#4A255A': '#5B4570',
+  '#5A381E': '#6B4A33',
+  '#134E4A': '#2F5D4E', // 청록 → 초록
+  '#283593': '#3A4E8C',
+  '#263238': '#3A4148'
+};
+
+function getThemeInfo(hex) {
+  const key = (hex || '').toUpperCase();
+  const mapped = LEGACY_THEME_MAP[key] || key;
+  const found = PROFILE_COLORS.find((c) => c.hex.toUpperCase() === mapped) || PROFILE_COLORS[0];
+  const light = found.tone === 'light';
+  return {
+    ...found,
+    onColor: light ? '#1C1915' : '#FFFFFF',
+    accent: light ? found.accent : found.hex,
+    smileOnTheme: light ? '#B8650F' : '#FFD873'
+  };
+}
 
 // 9장의 사용법 안내 카드 (첫 카드는 '오늘의 브이로그 시작하기'로 구성)
 const GUIDE_CARDS = [
@@ -76,7 +110,7 @@ const DEFAULT_SETTINGS = {
   id: 'user_settings',
   profilePhoto: null, // DataURL
   name: '정구영',
-  themeColor: '#1E3A5F',
+  themeColor: '#2E4560',
   notifyInterval: '3h', // '1h' | '3h' | 'off' (기본값 3시간마다, S-4)
   useLocalTimezone: true, // S-5 기본값 켬
   fixedTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul',
@@ -400,6 +434,7 @@ async function resizeAndCompressImage(sourceImgOrCanvas, maxEdge = 1280, quality
 
 window.HaruDB = new HaruDB();
 window.PROFILE_COLORS = PROFILE_COLORS;
+window.getThemeInfo = getThemeInfo;
 window.GUIDE_CARDS = GUIDE_CARDS;
 window.resizeAndCompressImage = resizeAndCompressImage;
 

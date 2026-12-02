@@ -148,7 +148,20 @@
   // 테마 색상 및 글씨 크기 적용 (S-3, S-7)
   function applyThemeAndFont() {
     if (!state.settings) return;
-    document.documentElement.style.setProperty('--theme-color', state.settings.themeColor || '#1E3A5F');
+    // 바탕색: 진한색이면 흰 글씨, 파스텔이면 먹색 글씨 (예전 색은 새 색으로 옮김)
+    const theme = window.getThemeInfo(state.settings.themeColor);
+    if (theme.hex !== state.settings.themeColor) {
+      state.settings.themeColor = theme.hex;
+      window.HaruDB.saveSettings({ themeColor: theme.hex }).catch(() => {});
+    }
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--theme-color', theme.hex);
+    rootStyle.setProperty('--on-theme', theme.onColor);
+    rootStyle.setProperty('--theme-accent', theme.accent);
+    rootStyle.setProperty('--smile-on-theme', theme.smileOnTheme);
+    document.body.setAttribute('data-tone', theme.tone);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', theme.hex);
     document.body.setAttribute('data-font-size', state.settings.fontSize || 'larger');
   }
 
@@ -492,8 +505,8 @@
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: state.cameraFacing,
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
           },
           audio: state.cameraMicOn
         });
@@ -630,7 +643,7 @@
   function updateCameraCloseButton() {
     const btn = document.getElementById('btn-cam-close');
     if (btn) {
-      btn.textContent = `◀ 닫기 (${state.cameraSessionCount}장)`;
+      btn.textContent = state.cameraSessionCount > 0 ? `◀ 닫기 · ${state.cameraSessionCount}장` : '◀ 닫기';
     }
     const retakeBtn = document.getElementById('btn-cam-retake');
     if (retakeBtn) {
@@ -771,31 +784,39 @@
     const simCanvas = document.getElementById('camera-sim-canvas');
     const sourceEl = video.style.display !== 'none' && video.videoWidth > 0 ? video : simCanvas;
 
-    const isWindowLandscape = window.innerWidth > window.innerHeight;
-    const captureCanvas = document.createElement('canvas');
-    captureCanvas.width = isWindowLandscape ? 1280 : 720;
-    captureCanvas.height = isWindowLandscape ? 720 : 1280;
-    const cctx = captureCanvas.getContext('2d');
+    // 화면에 보이는 그대로 찍는다 (뷰파인더 비율로 가운데를 잘라내고, 확대 배율 반영, 찌그러짐 없음)
+    const viewport = document.getElementById('camera-viewport');
+    const viewW = viewport.clientWidth || window.innerWidth;
+    const viewH = viewport.clientHeight || window.innerHeight;
+    const viewAspect = viewW / viewH;
 
     const srcW = sourceEl.videoWidth || sourceEl.width || 1280;
     const srcH = sourceEl.videoHeight || sourceEl.height || 720;
     const zoom = state.cameraZoom || 1;
-    const cropW = srcW / zoom;
-    const cropH = srcH / zoom;
+
+    let cropW = srcW;
+    let cropH = srcW / viewAspect;
+    if (cropH > srcH) {
+      cropH = srcH;
+      cropW = srcH * viewAspect;
+    }
+    cropW /= zoom;
+    cropH /= zoom;
     const cropX = (srcW - cropW) / 2;
     const cropY = (srcH - cropH) / 2;
 
-    cctx.drawImage(
-      sourceEl,
-      cropX,
-      cropY,
-      cropW,
-      cropH,
-      0,
-      0,
-      captureCanvas.width,
-      captureCanvas.height
-    );
+    const longEdge = 1280;
+    const captureCanvas = document.createElement('canvas');
+    if (cropW >= cropH) {
+      captureCanvas.width = Math.round(Math.min(longEdge, cropW));
+      captureCanvas.height = Math.round(captureCanvas.width * (cropH / cropW));
+    } else {
+      captureCanvas.height = Math.round(Math.min(longEdge, cropH));
+      captureCanvas.width = Math.round(captureCanvas.height * (cropW / cropH));
+    }
+    const cctx = captureCanvas.getContext('2d');
+    // 앞 카메라는 화면처럼 좌우가 뒤집혀 보이지 않게 그대로 저장
+    cctx.drawImage(sourceEl, cropX, cropY, cropW, cropH, 0, 0, captureCanvas.width, captureCanvas.height);
 
     const compressed = await window.resizeAndCompressImage(captureCanvas, 1280, 0.82);
 
@@ -828,7 +849,7 @@
     updateCameraCloseButton();
 
     // K-4: "찍혔어요" 표시가 나오고, 카메라는 닫히지 않는다
-    showToast('📸 찍혔어요! 마음에 안 들면 [↩️ 취소·다시찍기]를 누르세요.');
+    showToast('📸 찍혔어요! 마음에 안 들면 [다시찍기]를 누르세요.');
     shutterBtn.disabled = false;
   }
 
@@ -1468,15 +1489,26 @@
     // S-2 이름
     document.getElementById('input-setting-name').value = s.name || '';
 
-    // S-3 프로필 바탕색 8색
+    // S-3 프로필 바탕색: 진한색 / 파스텔 두 묶음
     const colorGrid = document.getElementById('settings-color-grid');
     colorGrid.innerHTML = '';
+    let lastTone = null;
     window.PROFILE_COLORS.forEach((c) => {
+      if (c.tone !== lastTone) {
+        const label = document.createElement('p');
+        label.className = 'color-group-label';
+        label.textContent = c.tone === 'light' ? '부드러운 파스텔' : '차분한 진한색';
+        colorGrid.appendChild(label);
+        lastTone = c.tone;
+      }
+      const info = window.getThemeInfo(c.hex);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'color-swatch-btn';
+      btn.className = 'color-swatch-btn' + (c.tone === 'light' ? ' is-light' : '');
       if (s.themeColor === c.hex) btn.classList.add('selected');
       btn.style.backgroundColor = c.hex;
+      btn.style.color = info.onColor;
+      btn.setAttribute('aria-label', `${c.name}${s.themeColor === c.hex ? ' (선택됨)' : ''}`);
       btn.innerHTML = `
         <span class="swatch-mark">${s.themeColor === c.hex ? '✅' : ''}</span>
         <span>${c.name}</span>

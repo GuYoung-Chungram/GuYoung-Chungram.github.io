@@ -256,7 +256,10 @@ class VlogEngine {
       profileImg,
       name: settings.name || '사용자',
       dateFullText: this.formatKoreanDateFull(dateStr),
-      themeColor: settings.themeColor || '#1E3A5F'
+      themeColor: settings.themeColor || '#2E4560',
+      // 파스텔 바탕이면 글씨를 먹색으로
+      onColor: window.getThemeInfo ? window.getThemeInfo(settings.themeColor).onColor : '#FFFFFF',
+      accentColor: window.getThemeInfo ? window.getThemeInfo(settings.themeColor).accent : null
     });
 
     let cursor = 2.0;
@@ -283,7 +286,7 @@ class VlogEngine {
           cut.timestamp,
           settings.useLocalTimezone ? undefined : settings.fixedTimezone
         ),
-        themeColor: settings.themeColor || '#1E3A5F',
+        themeColor: settings.themeColor || '#2E4560',
         duration,
         startTime,
         endTime,
@@ -307,8 +310,9 @@ class VlogEngine {
     ctx.fillStyle = scene.themeColor;
     ctx.fillRect(0, 0, this.width, this.height);
 
+    const isLightTheme = scene.onColor && scene.onColor !== '#FFFFFF';
     // 장식 테두리
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeStyle = isLightTheme ? 'rgba(28, 25, 21, 0.18)' : 'rgba(255, 255, 255, 0.25)';
     ctx.lineWidth = 4;
     ctx.strokeRect(48, 48, this.width - 96, this.height - 96);
 
@@ -332,7 +336,8 @@ class VlogEngine {
     } else {
       ctx.fillStyle = '#FFFDF9';
       ctx.fillRect(centerX - radius, avatarY - radius, radius * 2, radius * 2);
-      ctx.fillStyle = scene.themeColor;
+      // 파스텔 바탕이면 같은 계열의 진한 색으로 첫 글자를 쓴다
+      ctx.fillStyle = scene.accentColor || scene.themeColor;
       ctx.font = 'bold 84px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -348,7 +353,7 @@ class VlogEngine {
     ctx.stroke();
 
     // 이름과 날짜 (V-4: "정구영의 하루, 2026년 11월 11일 수요일")
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = scene.onColor || '#FFFFFF';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 64px "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';

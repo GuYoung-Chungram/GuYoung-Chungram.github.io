@@ -28,7 +28,10 @@
 }
 
 :root {
-  --theme-color: #1E3A5F;
+  --theme-color: #2E4560;
+  --on-theme: #FFFFFF;          /* 바탕색 위 글씨: 진한색이면 흰색, 파스텔이면 먹색 */
+  --theme-accent: #2E4560;      /* 흰 바탕 위 아이콘·테두리·강조 (파스텔은 같은 계열의 진한 색) */
+  --smile-on-theme: #FFD873;    /* 선택한 날짜 칸 안의 웃음 표시 */
   --theme-tint: color-mix(in srgb, var(--theme-color) 9%, #FFFFFF);
   --theme-tint-strong: color-mix(in srgb, var(--theme-color) 18%, #FFFFFF);
   --theme-line: color-mix(in srgb, var(--theme-color) 32%, #FFFFFF);
@@ -53,7 +56,7 @@
   --focus: #F2A900;
 
   --text-primary: #111111; /* 회색 글씨 금지(U-3) */
-  --text-on-dark: #FFFFFF;
+  --text-on-dark: var(--on-theme);
   --bg-main: var(--paper);
   --bg-card: var(--surface);
 
@@ -118,7 +121,7 @@ html, body {
   word-break: keep-all;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--theme-color);
+  caret-color: var(--theme-accent);
 }
 
 ::selection {
@@ -243,16 +246,16 @@ button:active, .btn:active {
 }
 
 .btn-back {
-  background-color: rgba(255, 255, 255, 0.16);
-  color: #FFFFFF;
-  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  background-color: color-mix(in srgb, var(--on-theme) 14%, transparent);
+  color: var(--on-theme);
+  border: 1.5px solid color-mix(in srgb, var(--on-theme) 36%, transparent);
   padding: 10px 16px 10px 10px;
   min-height: 60px;
   flex-shrink: 0;
   gap: 4px;
 }
 
-.btn-back:active { background-color: rgba(255, 255, 255, 0.26); }
+.btn-back:active { background-color: color-mix(in srgb, var(--on-theme) 24%, transparent); }
 
 /* 밝은 바탕(모달) 위의 뒤로 버튼 */
 .modal-sheet .btn-back {
@@ -263,7 +266,7 @@ button:active, .btn:active {
 
 .btn-primary {
   background-color: var(--theme-color);
-  color: #FFFFFF;
+  color: var(--on-theme);
   border: 1.5px solid var(--theme-color);
   box-shadow: var(--shadow-theme);
 }
@@ -304,7 +307,7 @@ button:active, .btn:active {
   box-shadow: var(--shadow-sm);
 }
 
-.btn-secondary .ic { color: var(--theme-color); }
+.btn-secondary .ic { color: var(--theme-accent); }
 
 .btn-danger {
   background-color: var(--surface);
@@ -338,7 +341,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   background-image:
     radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
     linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.12));
-  color: #FFFFFF;
+  color: var(--on-theme);
   padding: calc(22px + env(safe-area-inset-top, 0px)) 20px 24px;
   border-radius: 0 0 32px 32px;
   box-shadow: var(--shadow-theme);
@@ -360,7 +363,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.25;
-  color: #FFFFFF;
+  color: var(--on-theme);
   text-wrap: balance;
 }
 
@@ -368,9 +371,9 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   margin: 10px 0 0 0;
   font-size: calc(var(--font-body) - 2px);
   font-weight: 700;
-  color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--on-theme);
+  background: color-mix(in srgb, var(--on-theme) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-theme) 22%, transparent);
   display: inline-block;
   padding: 6px 14px;
   border-radius: 999px;
@@ -402,7 +405,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   box-shadow: 0 0 0 1.5px var(--theme-line);
   object-fit: cover;
   background-color: var(--theme-color);
-  color: #FFFFFF;
+  color: var(--on-theme);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -426,7 +429,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   gap: 4px;
 }
 
-.profile-trigger-label .ic { color: var(--theme-color); width: 1em; height: 1em; }
+.profile-trigger-label .ic { color: var(--theme-accent); width: 1em; height: 1em; }
 
 /* 달력 월 이동 바 (C-1) */
 .month-nav {
@@ -462,7 +465,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   gap: 2px;
 }
 
-.month-arrow-btn .ic { color: var(--theme-color); }
+.month-arrow-btn .ic { color: var(--theme-accent); }
 
 /* 요일 헤더 및 달력 격자 */
 .calendar-weekdays {
@@ -513,15 +516,15 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 
 /* C-3: 오늘은 프로필 바탕색 테두리로 강조 */
 .day-cell.is-today {
-  border: 1px solid var(--theme-color);
-  box-shadow: inset 0 0 0 2px var(--theme-color);
+  border: 1px solid var(--theme-accent);
+  box-shadow: inset 0 0 0 2px var(--theme-accent);
   background-color: var(--theme-tint);
 }
 
 .day-cell.is-selected {
   background-color: var(--theme-color);
   border-color: var(--theme-color);
-  color: #FFFFFF;
+  color: var(--on-theme);
   box-shadow: var(--shadow-theme);
 }
 
@@ -546,14 +549,14 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   font-weight: 800;
   padding: 1px 7px;
   border-radius: 999px;
-  background-color: var(--theme-color);
+  background-color: var(--theme-accent);
   color: #FFFFFF;
   line-height: 1.35;
 }
 
 .day-cell.is-selected .day-today-tag {
   background-color: #FFFFFF;
-  color: var(--theme-color);
+  color: var(--theme-accent);
 }
 
 /* C-2: 한 컷이라도 남긴 날에는 날짜 아래에 웃음 표시 */
@@ -575,7 +578,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 }
 
 .day-cell.is-selected .day-smile,
-.day-cell.is-selected .day-smile .ic { color: #FFD873; }
+.day-cell.is-selected .day-smile .ic { color: var(--smile-on-theme); }
 
 /* 달력 아래 빠른 실행 카드 */
 .calendar-action-panel {
@@ -614,7 +617,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   padding: 5px 12px;
   border-radius: 999px;
   background-color: var(--theme-tint);
-  color: var(--theme-deep);
+  color: var(--theme-accent);
   border: 1px solid var(--theme-line);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -776,27 +779,27 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   white-space: nowrap;
 }
 
-/* 3. 촬영 카메라 화면 (K-1 ~ K-7, 가로 회전 대응) */
+/* 3. 촬영 카메라 화면 (K-1 ~ K-7): 폰 카메라처럼 화면 전체를 뷰파인더로 쓴다 */
 #screen-camera {
   background-color: #000000;
   color: #FFFFFF;
   padding-bottom: 0;
-  justify-content: space-between;
-  position: relative;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  min-height: 0;
   overflow: hidden;
 }
 
-#screen-camera.active { animation: none; }
+#screen-camera.active { animation: none; display: block; }
 
 .camera-viewport {
-  position: relative;
-  flex: 1;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  min-height: 72vh;
+  height: 100%;
+  min-height: 0;
   background-color: #000000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   touch-action: none;
 }
@@ -809,33 +812,58 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 
 #camera-video,
 #camera-sim-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   transform-origin: center center;
 }
 
+/* 위아래를 살짝 어둡게 해 시계와 버튼이 사진 위에서도 잘 보이게 */
+.camera-viewport::before,
+.camera-viewport::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.camera-viewport::before {
+  top: 0;
+  height: 150px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent);
+}
+
+.camera-viewport::after {
+  bottom: 0;
+  height: 220px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.55), transparent);
+}
+
 /* 위쪽 가운데 현재 시각: 반투명 큰 숫자 투명도 40% 안팎 */
 .camera-clock-overlay {
   position: absolute;
-  top: calc(18px + env(safe-area-inset-top, 0px));
+  top: calc(14px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  font-size: 46px;
+  font-size: 40px;
   font-weight: 300;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.5);
   pointer-events: none;
   z-index: 5;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
 }
 
 /* 마이크 켜짐 상시 안내 배지 */
 .camera-mic-status-pill {
   position: absolute;
-  top: calc(80px + env(safe-area-inset-top, 0px));
+  top: calc(72px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   background-color: rgba(194, 40, 30, 0.92);
@@ -876,7 +904,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #FFFFFF;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: rgba(0, 0, 0, 0.35);
   z-index: 12;
 }
 
@@ -889,71 +917,83 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   pointer-events: none;
 }
 
-/* 옆쪽 세로 줄 컨트롤 (K-2, K-3: 그림과 함께 한글 이름) */
+/* 옆쪽 세로 줄 컨트롤 (K-2, K-3): 화면을 가리지 않게 가늘고 반투명하게 */
 .camera-side-controls {
   position: absolute;
-  right: 12px;
+  right: calc(8px + env(safe-area-inset-right, 0px));
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-58%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   z-index: 10;
 }
 
 .cam-side-btn {
-  min-width: 84px;
-  min-height: 70px;
-  padding: 8px 10px;
-  border-radius: 18px;
-  background-color: rgba(14, 12, 10, 0.52);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+  width: 66px;
+  min-width: 66px;
+  min-height: 66px;
+  padding: 7px 4px 6px;
+  border-radius: 20px;
+  background-color: rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  font-size: 18px;
+  gap: 3px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
 .cam-side-btn.active-toggle {
   background-color: #FFD54A;
   color: #1C1915;
-  border-color: #FFD54A;
+  text-shadow: none;
 }
 
 .cam-side-icon {
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1;
   display: inline-flex;
 }
 
-.cam-side-icon .ic { width: 26px; height: 26px; vertical-align: 0; }
+.cam-side-icon .ic { width: 24px; height: 24px; vertical-align: 0; }
 
-/* 아래쪽 영역: 가운데 가장 큰 원형 셔터 + 구석 닫기 버튼 */
+/* 아래쪽: 사진 위에 떠 있는 바. 가운데 셔터 + 양옆 닫기·다시찍기 */
 .camera-bottom-bar {
-  background-color: #0D0C0B;
-  padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px));
-  display: flex;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: transparent;
+  padding: 12px 14px calc(22px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
 }
 
+.camera-bottom-bar > :first-child { justify-self: start; }
+.camera-bottom-bar > :last-child { justify-self: end; }
+
 .btn-shutter {
-  width: 104px;
-  height: 104px;
-  min-width: 104px;
-  min-height: 104px;
+  width: 96px;
+  height: 96px;
+  min-width: 96px;
+  min-height: 96px;
   border-radius: 50%;
   background-color: #FFFFFF;
   color: #1C1915;
   border: none;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   display: flex;
   flex-direction: column;
@@ -961,31 +1001,30 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   justify-content: center;
   gap: 0;
   padding: 0;
-  box-shadow: 0 0 0 5px #0D0C0B, 0 0 0 9px #FFFFFF;
+  box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.55), 0 0 0 9px #FFFFFF;
 }
 
-.btn-shutter .ic { width: 30px; height: 30px; color: var(--rec); vertical-align: 0; }
+.btn-shutter .ic { width: 28px; height: 28px; color: var(--rec); vertical-align: 0; }
 .btn-shutter:active { transform: scale(0.93); }
 
-.btn-camera-close {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  min-height: 72px;
-  padding: 10px 14px 10px 8px;
-  font-size: 20px;
-  font-weight: 700;
-  gap: 2px;
-}
-
+.btn-camera-close,
 #btn-cam-retake {
-  background-color: rgba(255, 255, 255, 0.1);
+  min-height: 64px;
+  min-width: 0;
+  padding: 10px 14px;
+  font-size: 18px;
+  font-weight: 700;
+  gap: 4px;
+  white-space: nowrap;
+  background-color: rgba(0, 0, 0, 0.38);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.28);
 }
 
 #btn-cam-retake:disabled {
-  background-color: rgba(255, 255, 255, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.25) !important;
   color: rgba(255, 255, 255, 0.55) !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
@@ -1061,7 +1100,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 
 .vlog-progress-box h2 .ic { width: 1.4em; height: 1.4em; }
 
-.vlog-progress-box h2 .ic { color: var(--theme-color); }
+.vlog-progress-box h2 .ic { color: var(--theme-accent); }
 
 .progress-track {
   width: 100%;
@@ -1074,7 +1113,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 .progress-fill {
   height: 100%;
   width: 0%;
-  background-color: var(--theme-color);
+  background-color: var(--theme-accent);
   background-image: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22));
   border-radius: 999px;
   transition: width 0.15s linear;
@@ -1109,7 +1148,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   border-radius: 50%;
   background-color: var(--theme-color);
   background-image: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.28), transparent 60%);
-  color: #FFFFFF;
+  color: var(--on-theme);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1190,7 +1229,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   gap: 8px;
 }
 
-.setting-title .ic { color: var(--theme-color); }
+.setting-title .ic { color: var(--theme-accent); }
 
 .setting-desc {
   margin: 0;
@@ -1216,7 +1255,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 
 .setting-input:focus {
   outline: none;
-  border-color: var(--theme-color);
+  border-color: var(--theme-accent);
   box-shadow: 0 0 0 4px var(--theme-tint-strong);
 }
 
@@ -1266,16 +1305,16 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   text-align: left;
 }
 
-.option-choice-btn .ic { color: var(--theme-color); }
+.option-choice-btn .ic { color: var(--theme-accent); }
 
 .option-choice-btn.selected {
   background-color: var(--theme-color);
   border-color: var(--theme-color);
-  color: #FFFFFF;
+  color: var(--on-theme);
   box-shadow: var(--shadow-theme);
 }
 
-.option-choice-btn.selected .ic { color: #FFFFFF; }
+.option-choice-btn.selected .ic { color: var(--on-theme); }
 
 .email-log-item {
   padding: 14px 16px;
@@ -1374,7 +1413,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   border-radius: 50%;
   background-color: var(--theme-tint);
   border: 1px solid var(--theme-line);
-  color: var(--theme-color);
+  color: var(--theme-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1385,7 +1424,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 .guide-emoji .ic { width: 54px; height: 54px; stroke-width: 1.9; vertical-align: 0; }
 
 .guide-step-badge {
-  background-color: var(--theme-color);
+  background-color: var(--theme-accent);
   color: #FFFFFF;
   padding: 6px 16px;
   border-radius: 999px;
@@ -1519,7 +1558,7 @@ button:disabled .ic { color: inherit !important; background: transparent !import
 .vlog-archive-size {
   font-size: calc(var(--font-body) - 3px);
   font-weight: 700;
-  color: var(--theme-deep);
+  color: var(--theme-accent);
   background-color: var(--theme-tint);
   border: 1px solid var(--theme-line);
   border-radius: 999px;
@@ -1545,4 +1584,55 @@ button:disabled .ic { color: inherit !important; background: transparent !import
   padding: 10px;
   white-space: nowrap;
   box-shadow: none;
+}
+
+
+/* 파스텔 바탕색: 바탕은 밝게, 글씨와 아이콘은 같은 계열의 진한 색으로 */
+body[data-tone="light"] .calendar-header {
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.55), transparent 60%);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--theme-accent) 18%, transparent), var(--shadow-md);
+}
+
+body[data-tone="light"] .top-bar {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--theme-accent) 18%, transparent), var(--shadow-sm);
+}
+
+body[data-tone="light"] .btn-primary {
+  border-color: color-mix(in srgb, var(--theme-accent) 35%, var(--theme-color));
+  box-shadow: var(--shadow-sm);
+}
+
+body[data-tone="light"] .day-cell.is-selected,
+body[data-tone="light"] .option-choice-btn.selected {
+  border-color: var(--theme-accent);
+  box-shadow: inset 0 0 0 1px var(--theme-accent);
+}
+
+body[data-tone="light"] .profile-avatar-circle {
+  box-shadow: 0 0 0 1.5px var(--theme-accent);
+}
+
+/* 바탕색 고르기: 진한색 / 파스텔 두 묶음 */
+.color-group-label {
+  margin: 6px 0 -4px;
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 700;
+  color: var(--ink-2);
+  grid-column: 1 / -1;
+}
+
+.color-swatch-btn.is-light {
+  box-shadow: inset 0 0 0 1px rgba(45, 33, 14, 0.12), var(--shadow-sm);
+}
+
+.color-swatch-btn.is-light.selected {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink);
+}
+/* 카메라 화면에서는 안내 문구를 셔터 위로 올려 버튼을 가리지 않게 */
+#screen-camera.active ~ #toast-banner {
+  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  font-size: 20px;
+  padding: 14px 18px;
+  background-color: rgba(20, 17, 13, 0.82);
 }
