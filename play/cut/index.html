@@ -463,6 +463,15 @@ input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px;borde
 .trc:hover{border-color:var(--brand)}
 .trm{position:absolute;left:0;top:0;z-index:2;display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 5px;background:#B8924A;color:#fff;border-radius:0 0 9px 0;font-size:.6875rem;font-weight:700;pointer-events:none}
 .trm .ic{width:.8rem;height:.8rem;stroke-width:2.2}
+
+/* ---- 추천 음악 ---- */
+.blib{display:flex;flex-direction:column;gap:6px}
+.blr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.blr.on{border-color:var(--brand);background:var(--brand-l)}
+.blr .bt{min-width:0}.blr .bt b{display:block;font-size:.8125rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blr .bt span{font-size:.75rem;color:var(--sub)}
+.blr .btn{height:2.25rem;padding:0 12px;min-width:44px}
+.blr .pb{width:2.25rem;padding:0;display:inline-flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -1776,6 +1785,9 @@ async function removeBgm(){
   E.p.bgm=null;renderMusic();renderTimeline();scheduleSave();updateStorage();
 }
 function renderMusic(){
+  stopBlPreview();renderMusic0();renderBgmLib($('#musicBox'));
+}
+function renderMusic0(){
   if(!E.p)return;const box=$('#musicBox'),cfg=E.p.bgm;
   if(!cfg){
     box.innerHTML='<div class="muted">영상 뒤에 깔리는 음악이에요. 내 컴퓨터(폰)에 있는 음악 파일을 골라 넣으세요.</div>'
@@ -1784,7 +1796,7 @@ function renderMusic(){
     $('#bgmPick').onclick=()=>$('#bgmIn').click();return;
   }
   const chk=(id,t,on)=>'<label class="chk"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><span>'+t+'</span></label>';
-  box.innerHTML='<div class="mfile">'+ic('music')+'<div><b>'+esc(cfg.name)+'</b><span class="muted">길이 '+fmtT(cfg.dur)+'</span></div></div>'
+  box.innerHTML='<div class="mfile">'+ic('music')+'<div><b>'+esc(cfg.name)+'</b><span class="muted">길이 '+fmtT(cfg.dur)+'</span>'+(cfg.libFile?'<span class="muted" style="display:block;font-size:.6875rem">Google Flow Music에서 제작한 AI 음악</span>':'')+'</div></div>'
     +'<div class="rowb"><button type="button" class="btn sm" id="bgmPick">다른 음악으로 바꾸기</button><button type="button" class="btn sm danger" id="bgmDel">빼기</button></div>'
     +'<div class="field"><label for="bgmVol">음악 크기 <b id="bgmVolV"></b></label><input type="range" id="bgmVol" min="0" max="100" step="1"></div>'
     +chk('bgmLoop','영상이 음악보다 길면 처음부터 반복',cfg.loop)
@@ -1797,6 +1809,41 @@ function renderMusic(){
   g('bgmFade').onchange=e=>{cfg.fade=e.target.checked;scheduleSave();};
   g('bgmDuck').onchange=e=>{cfg.duck=e.target.checked;scheduleSave();};
   g('bgmPick').onclick=()=>$('#bgmIn').click();g('bgmDel').onclick=removeBgm;
+}
+
+/* 추천 음악 (배포 사이트의 bgm/list.json) */
+let BLIB=null,blAudio=null,blPlaying=null;
+const libUrl=(lib,t)=>encodeURI((lib.base||'bgm/')+t.file);
+async function loadBgmLib(){
+  if(BLIB!==null)return BLIB;
+  try{const r=await fetch('bgm/list.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();BLIB=(j&&Array.isArray(j.tracks))?j:false;}catch(e){BLIB=false;}
+  return BLIB;
+}
+function stopBlPreview(){if(blAudio){try{blAudio.pause();}catch(e){}blAudio=null;}blPlaying=null;$$('.blr .pb').forEach(b=>{b.innerHTML=ic('play');b.setAttribute('aria-label','미리듣기');});}
+async function renderBgmLib(box){
+  const lib=await loadBgmLib();if(!lib||!lib.tracks.length)return;
+  if(!box.isConnected||$('#bgLib'))return;
+  const cur=E.p&&E.p.bgm&&E.p.bgm.libFile;
+  const wrap=document.createElement('div');wrap.id='bgLib';wrap.className='ptab-in';
+  wrap.innerHTML='<hr style="border:0;border-top:1px solid var(--line);width:100%"><h3>추천 음악</h3>'
+    +'<div class="blib">'+lib.tracks.map(t=>'<div class="blr'+(t.file===cur?' on':'')+'" data-f="'+esc(t.file)+'"><button type="button" class="btn pb" aria-label="미리듣기">'+ic('play')+'</button><div class="bt"><b title="'+esc(t.title)+'">'+esc(t.title)+'</b><span>'+fmtT(t.dur).replace(/\.0$/,'')+'</span></div><button type="button" class="btn sm ap">쓰기</button></div>').join('')+'</div>'
+    +(lib.credit?'<div class="muted">'+esc(lib.credit)+'</div>':'');
+  box.appendChild(wrap);
+  wrap.onclick=async e=>{
+    const row=e.target.closest('.blr');if(!row)return;const t=lib.tracks.find(x=>x.file===row.dataset.f);if(!t)return;
+    if(e.target.closest('.pb')){
+      if(blPlaying===t.file){stopBlPreview();return;}
+      stopBlPreview();blAudio=new Audio(libUrl(lib,t));blPlaying=t.file;
+      const pbtn=row.querySelector('.pb');pbtn.innerHTML=ic('pause');pbtn.setAttribute('aria-label','멈춤');
+      blAudio.onended=stopBlPreview;blAudio.play().catch(()=>{toast('미리듣기를 시작하지 못했어요.');stopBlPreview();});
+    }else if(e.target.closest('.ap')){
+      stopBlPreview();const btn=e.target.closest('.ap');btn.disabled=true;btn.textContent='불러오는 중…';
+      try{const r=await fetch(libUrl(lib,t));if(!r.ok)throw 0;const bl=await r.blob();
+        await importBgm(new File([bl],t.title+'.mp3',{type:'audio/mpeg'}));
+        if(E.p.bgm&&E.p.bgm.name===t.title+'.mp3')E.p.bgm.libFile=t.file;scheduleSave();
+      }catch(err){toast('음악을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.',4000);}
+      renderMusic();
+    }};
 }
 $('#bgmIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importBgm(f);};
 function syncBgm(){
