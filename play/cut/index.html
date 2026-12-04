@@ -2039,7 +2039,7 @@ function updEst(){
 $('#btnExport').onclick=()=>{
   if(!E.clips.length){toast('타임라인에 클립을 먼저 추가해 주세요.');return;}
   stopPlayback();
-  const kinds=[];if(pickMime('mp4'))kinds.push(['mp4','MP4 (H.264) — 권장']);if(pickMime('webm'))kinds.push(['webm','WebM (VP9) — 일부 플레이어는 길이 표시 안 됨']);
+  const kinds=[];if(pickMime('mp4'))kinds.push(['mp4','MP4 (H.264) — 권장']);if(pickMime('webm'))kinds.push(['webm','WebM (VP9)']);
   if(!kinds.length){toast('이 브라우저는 영상 내보내기를 지원하지 않아요. 최신 크롬을 사용해 주세요.',5000);return;}
   $('#exKind').innerHTML=kinds.map(k=>'<option value="'+k[0]+'">'+k[1]+'</option>').join('');
   const p=E.p;const opts=[[0,'프로젝트 크기 ('+p.w+'×'+p.h+')'],[1080,'1080p (짧은 변 1080)'],[720,'720p (짧은 변 720)'],[480,'480p (짧은 변 480)']];
@@ -2128,6 +2128,146 @@ function openPreview(blob,fileName,meta){
   d.returnValue='';d.showModal();v.play().catch(()=>{});
   d.addEventListener('close',()=>{v.pause();v.removeAttribute('src');v.load();},{once:true});
 }
+/* ================= 내보낸 파일 길이 바로잡기 =================
+   MediaRecorder MP4는 조각(fragmented) MP4라서 머리말에 첫 조각 길이(3~4초)만 적힙니다.
+   갤럭시 갤러리 등은 그 값을 영상 길이로 보여 주므로, 조각을 풀어 일반 MP4로 다시 묶습니다.
+   WebM은 길이 정보가 아예 없어서 Duration 항목을 넣어 줍니다. 영상 데이터는 그대로 복사만 합니다. */
+const FIXLEN=(()=>{
+  const rd=async(blob,a,b)=>new Uint8Array(await blob.slice(a,b).arrayBuffer());
+  const u32=(b,o)=>((b[o]<<24)>>>0)+(b[o+1]<<16)+(b[o+2]<<8)+b[o+3];
+  const u64=(b,o)=>u32(b,o)*4294967296+u32(b,o+4);
+  const s32=(b,o)=>(b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3];
+  const typ=(b,o)=>String.fromCharCode(b[o],b[o+1],b[o+2],b[o+3]);
+  function kids(b,s,e){const out=[];let o=s;while(o+8<=e){let sz=u32(b,o),h=8;if(sz===1){sz=u64(b,o+8);h=16;}else if(sz===0)sz=e-o;if(sz<h||o+sz>e)break;out.push({t:typ(b,o+4),o,s:sz,h});o+=sz;}return out;}
+  const find=(b,s,e,t)=>kids(b,s,e).find(k=>k.t===t);
+  const path=(b,box,...ts)=>{let c=box;for(const t of ts){if(!c)return null;c=find(b,c.o+c.h,c.o+c.s,t);}return c;};
+  const sub=(b,k)=>b.subarray(k.o,k.o+k.s);
+  /* --- 쓰기 도우미 --- */
+  function W(){const parts=[];let n=0;return{u8(v){parts.push(Uint8Array.of(v&255));n++;},u16(v){parts.push(Uint8Array.of((v>>8)&255,v&255));n+=2;},
+    u32(v){v=Math.max(0,Math.min(4294967295,Math.round(v)));parts.push(Uint8Array.of(v>>>24,(v>>>16)&255,(v>>>8)&255,v&255));n+=4;},
+    u64(v){this.u32(Math.floor(v/4294967296));this.u32(v%4294967296);},bytes(a){parts.push(a);n+=a.length;},get size(){return n;},
+    out(){const r=new Uint8Array(n);let o=0;for(const p of parts){r.set(p,o);o+=p.length;}return r;}};}
+  function box(t,...payload){let n=8;for(const p of payload)n+=p.length;const r=new Uint8Array(n);const w=W();w.u32(n);r.set(w.out(),0);
+    for(let i=0;i<4;i++)r[4+i]=t.charCodeAt(i);let o=8;for(const p of payload){r.set(p,o);o+=p.length;}return r;}
+  const full=(t,ver,flags,body)=>{const w=W();w.u8(ver);w.u8(flags>>16);w.u16(flags&65535);w.bytes(body);return box(t,w.out());};
+  /* mvhd/tkhd/mdhd 길이 칸만 고쳐 쓰기 (원본 복사본 위에서) */
+  function patchDur(a,t,dur){const v=a[8],o=t==='tkhd'?(v?36:28):(v?32:24);
+    if(v){const w=W();w.u64(dur);a.set(w.out(),o);}else{const w=W();w.u32(Math.min(dur,4294967295));a.set(w.out(),o);}return a;}
+
+  async function mp4(blob){
+    const top=[];let o=0;const N=blob.size;
+    while(o+8<=N){const h=await rd(blob,o,Math.min(N,o+16));let sz=u32(h,0),hl=8;if(sz===1){sz=u64(h,8);hl=16;}else if(sz===0)sz=N-o;
+      if(sz<hl||o+sz>N)break;top.push({t:typ(h,4),o,s:sz,h:hl});o+=sz;}
+    const mo=top.find(b=>b.t==='moov');if(!mo||!top.some(b=>b.t==='moof'))return null; // 조각 MP4가 아니면 손대지 않음
+    const mv=await rd(blob,mo.o,mo.o+mo.s);const M={t:'moov',o:0,s:mv.length,h:mo.h};
+    const mvhd=path(mv,M,'mvhd');const movieTs=u32(mv,mvhd.o+8+(mv[mvhd.o+8]?20:12));
+    const trex={};const mvex=path(mv,M,'mvex');
+    if(mvex)for(const k of kids(mv,mvex.o+8,mvex.o+mvex.s))if(k.t==='trex'){const p=k.o+12;trex[u32(mv,p)]={sdi:u32(mv,p+4),dur:u32(mv,p+8),size:u32(mv,p+12),flags:u32(mv,p+16)};}
+    const tracks=[];
+    for(const k of kids(mv,8,mv.length))if(k.t==='trak'){
+      const tkhd=path(mv,k,'tkhd'),mdhd=path(mv,k,'mdia','mdhd'),hdlr=path(mv,k,'mdia','hdlr'),minf=path(mv,k,'mdia','minf'),stsd=path(mv,k,'mdia','minf','stbl','stsd');
+      if(!tkhd||!mdhd||!minf||!stsd)return null;
+      const id=u32(mv,tkhd.o+8+(mv[tkhd.o+8]?20:12));
+      tracks.push({id,k,tkhd,mdhd,hdlr,minf,stsd,ts:u32(mv,mdhd.o+8+(mv[mdhd.o+8]?20:12)),chunks:[],dur:[],size:[],cto:[],sync:[],tfdt:null,dec:0,start:0});
+    }
+    const byId=Object.fromEntries(tracks.map(t=>[t.id,t]));
+    for(const f of top){if(f.t!=='moof')continue;
+      const mf=await rd(blob,f.o,f.o+f.s);let prevEnd=f.o;
+      for(const tf of kids(mf,8,mf.length)){if(tf.t!=='traf')continue;
+        const th=find(mf,tf.o+8,tf.o+tf.s,'tfhd');if(!th)continue;
+        const fl=(mf[th.o+9]<<16)|(mf[th.o+10]<<8)|mf[th.o+11];let p=th.o+12;const id=u32(mf,p);p+=4;
+        const T=byId[id];const X=trex[id]||{dur:0,size:0,flags:0};if(!T)continue;
+        let base=f.o;if(fl&1){base=u64(mf,p);p+=8;}else if(!(fl&0x20000))base=prevEnd;
+        if(fl&2)p+=4;let dDur=X.dur,dSize=X.size,dFl=X.flags;
+        if(fl&8){dDur=u32(mf,p);p+=4;}if(fl&0x10){dSize=u32(mf,p);p+=4;}if(fl&0x20){dFl=u32(mf,p);p+=4;}
+        let pos=base;
+        const td=find(mf,tf.o+8,tf.o+tf.s,'tfdt');
+        if(td){const bt=mf[td.o+8]?u64(mf,td.o+12):u32(mf,td.o+12);
+          if(T.tfdt===null){T.tfdt=bt;T.start=bt;}
+          else if(T.dur.length){const gap=bt-T.dec;if(gap){const i=T.dur.length-1;T.dur[i]=Math.max(1,T.dur[i]+gap);}} // 조각 사이 빈틈 메우기 → 소리·화면 어긋남 방지
+          T.dec=bt;}
+        for(const tr of kids(mf,tf.o+8,tf.o+tf.s)){if(tr.t!=='trun')continue;
+          const v=mf[tr.o+8],tfl=(mf[tr.o+9]<<16)|(mf[tr.o+10]<<8)|mf[tr.o+11];let q=tr.o+12;const n=u32(mf,q);q+=4;
+          if(tfl&1){pos=base+s32(mf,q);q+=4;}let first=null;if(tfl&4){first=u32(mf,q);q+=4;}
+          const start=pos;let bytes=0;
+          for(let i=0;i<n;i++){
+            const d=(tfl&0x100)?u32(mf,(q+=4)-4):dDur, s=(tfl&0x200)?u32(mf,(q+=4)-4):dSize;
+            const sf=(tfl&0x400)?u32(mf,(q+=4)-4):(i===0&&first!==null?first:dFl);
+            const c=(tfl&0x800)?(v?s32(mf,(q+=4)-4):u32(mf,(q+=4)-4)):0;
+            T.dur.push(d);T.dec=(T.dec||0)+d;T.size.push(s);T.cto.push(c);T.sync.push(!(sf&0x10000));bytes+=s;
+          }
+          if(n){T.chunks.push({src:start,len:bytes,n});}pos=start+bytes;
+        }
+        prevEnd=pos;
+      }
+    }
+    if(!tracks.some(t=>t.size.length))return null;
+    /* 출력: ftyp + moov(앞쪽, 바로 재생) + mdat */
+    const ftyp=box('ftyp',new TextEncoder().encode('isom'),Uint8Array.of(0,0,2,0),new TextEncoder().encode('isomiso2avc1mp41'));
+    const order=[];for(const T of tracks)T.chunks.forEach(c=>{c.T=T;order.push(c);});
+    order.sort((a,b)=>a.src-b.src); // 원본 순서대로 섞어 둠(재생 시 끊김 방지)
+    const dataLen=order.reduce((s,c)=>s+c.len,0);const big=dataLen+1e6>4294967295;
+    const buildMoov=mdatStart=>{
+      let off=mdatStart+(big?16:8);for(const c of order){c.dst=off;off+=c.len;}
+      const traks=tracks.map(T=>{
+        const mdur=T.dur.reduce((a,b)=>a+b,0);T.mdur=mdur;T.movieDur=Math.round(mdur*movieTs/T.ts);
+        const stts=W();const runs=[];for(const d of T.dur){const r=runs[runs.length-1];if(r&&r[1]===d)r[0]++;else runs.push([1,d]);}
+        stts.u32(runs.length);runs.forEach(r=>{stts.u32(r[0]);stts.u32(r[1]);});
+        const parts=[full('stts',0,0,stts.out())];
+        if(T.cto.some(c=>c)){const neg=T.cto.some(c=>c<0);const w=W();const rr=[];for(const c of T.cto){const r=rr[rr.length-1];if(r&&r[1]===c)r[0]++;else rr.push([1,c]);}
+          w.u32(rr.length);rr.forEach(r=>{w.u32(r[0]);w.u32(r[1]>>>0);});parts.push(full('ctts',neg?1:0,0,w.out()));}
+        if(T.sync.some(s=>!s)){const w=W();const ix=[];T.sync.forEach((s,i)=>{if(s)ix.push(i+1);});w.u32(ix.length);ix.forEach(i=>w.u32(i));parts.push(full('stss',0,0,w.out()));}
+        const sc=W();const sr=[];T.chunks.forEach((c,i)=>{const r=sr[sr.length-1];if(!r||r[1]!==c.n)sr.push([i+1,c.n]);});
+        sc.u32(sr.length);sr.forEach(r=>{sc.u32(r[0]);sc.u32(r[1]);sc.u32(1);});parts.push(full('stsc',0,0,sc.out()));
+        const sz=W();sz.u32(0);sz.u32(T.size.length);T.size.forEach(s=>sz.u32(s));parts.push(full('stsz',0,0,sz.out()));
+        const co=W();co.u32(T.chunks.length);T.chunks.forEach(c=>big?co.u64(c.dst):co.u32(c.dst));parts.push(full(big?'co64':'stco',0,0,co.out()));
+        const stbl=box('stbl',sub(mv,T.stsd),...parts);
+        const minfKids=kids(mv,T.minf.o+8,T.minf.o+T.minf.s).filter(k=>k.t!=='stbl').map(k=>sub(mv,k));
+        const minf=box('minf',...minfKids,stbl);
+        const mdia=path(mv,T.k,'mdia');const mk=kids(mv,mdia.o+8,mdia.o+mdia.s).map(k=>k.t==='mdhd'?patchDur(sub(mv,k).slice(),'mdhd',mdur):k.t==='minf'?minf:sub(mv,k));
+        const lead=T.start&&T.start>0?Math.round(T.start*movieTs/T.ts):0;T.movieDur+=lead;
+        let tk=kids(mv,T.k.o+8,T.k.o+T.k.s).filter(k=>k.t!=='edts').map(k=>k.t==='tkhd'?patchDur(sub(mv,k).slice(),'tkhd',T.movieDur):k.t==='mdia'?box('mdia',...mk):sub(mv,k));
+        if(lead){const w=W();w.u32(2);w.u32(lead);w.u32(0xffffffff);w.u16(1);w.u16(0);w.u32(T.movieDur-lead);w.u32(0);w.u16(1);w.u16(0);tk.splice(1,0,box('edts',full('elst',0,0,w.out())));}
+        return box('trak',...tk);
+      });
+      const movieDur=Math.max(...tracks.map(T=>T.movieDur||0));
+      const rest=kids(mv,8,mv.length).filter(k=>k.t!=='mvhd'&&k.t!=='trak'&&k.t!=='mvex').map(k=>sub(mv,k));
+      return box('moov',patchDur(sub(mv,mvhd).slice(),'mvhd',movieDur),...traks,...rest);
+    };
+    let moov=buildMoov(ftyp.length+2000);moov=buildMoov(ftyp.length+moov.length); // stco 값이 크기에 영향 없음 → 두 번이면 확정
+    const mh=W();if(big){mh.u32(1);mh.bytes(new TextEncoder().encode('mdat'));mh.u64(dataLen+16);}else{mh.u32(dataLen+8);mh.bytes(new TextEncoder().encode('mdat'));}
+    const out=[ftyp,moov,mh.out(),...order.map(c=>blob.slice(c.src,c.src+c.len))];
+    const secs=Math.max(...tracks.map(T=>T.movieDur/movieTs));
+    return {blob:new Blob(out,{type:'video/mp4'}),secs};
+  }
+
+  /* WebM: Segment>Info 안에 Duration(0x4489, float64) 넣기 */
+  async function webm(blob,secs){
+    const head=await rd(blob,0,Math.min(blob.size,65536));
+    const vint=(o,keep)=>{const f=head[o];let l=1;while(l<=8&&!(f&(0x80>>(l-1))))l++;if(l>8)return null;let v=keep?f:f&((0x80>>(l-1))-1);for(let i=1;i<l;i++)v=v*256+head[o+i];return{v,l};};
+    let o=0;const ebml=vint(o,1),es=vint(o+ebml.l);if(!ebml||ebml.v!==0x1a45dfa3)return null;o+=ebml.l+es.l+es.v;
+    const sid=vint(o,1);if(!sid||sid.v!==0x18538067)return null;const ss=vint(o+sid.l);o+=sid.l+ss.l;
+    const segUnknown=ss.v===Math.pow(2,7*ss.l)-1;if(!segUnknown)return null; // 크기가 정해진 파일은 MediaRecorder 출력이 아님
+    while(o<head.length-12){const id=vint(o,1),sz=vint(o+id.l);if(!id||!sz)return null;
+      if(id.v===0x1549a966){ // Info
+        const body=head.subarray(o+id.l+sz.l,o+id.l+sz.l+sz.v);let p=0,scale=1000000,has=false;
+        while(p<body.length){const f=body[p];let l=1;while(!(f&(0x80>>(l-1))))l++;let iv=f;for(let i=1;i<l;i++)iv=iv*256+body[p+i];
+          const g=body[p+l];let ll=1;while(!(g&(0x80>>(ll-1))))ll++;let sv=g&((0x80>>(ll-1))-1);for(let i=1;i<ll;i++)sv=sv*256+body[p+l+i];
+          if(iv===0x2ad7b1){scale=0;for(let i=0;i<sv;i++)scale=scale*256+body[p+l+ll+i];}if(iv===0x4489)has=true;p+=l+ll+sv;}
+        if(has)return null;
+        const dur=new Uint8Array(11);dur.set([0x44,0x89,0x88],0);new DataView(dur.buffer).setFloat64(3,secs*1e9/scale);
+        const nb=new Uint8Array(body.length+11);nb.set(body,0);nb.set(dur,body.length);
+        const hdr=[0x15,0x49,0xa9,0x66,0x01,0,0,0,0,0,0,0];let n=nb.length;for(let i=11;i>=5;i--){hdr[i]=n&255;n=Math.floor(n/256);}
+        return {blob:new Blob([blob.slice(0,o),Uint8Array.from(hdr),nb,blob.slice(o+id.l+sz.l+sz.v)],{type:'video/webm'}),secs};
+      }
+      if(id.v===0x1f43b675)return null;o+=id.l+sz.l+sz.v;}
+    return null;
+  }
+  return async function(blob,kind,secs){
+    try{const r=kind==='mp4'?await mp4(blob):await webm(blob,secs);return r?r.blob:blob;}
+    catch(e){console.warn('길이 보정 실패 — 원본을 그대로 저장합니다',e);return blob;}
+  };
+})();
 async function runExport(){
   const saveDir=await getSaveDir();const dirOK=saveDir?await ensureDirPerm(saveDir):false;
   const kind=$('#exKind').value,short=+$('#exRes').value,q=$('#exQ').value,fps=+$('#exFps').value;
@@ -2154,7 +2294,8 @@ async function runExport(){
     rec.stop();await stopped;
     if(E.exp.cancel){toast('내보내기를 취소했어요.');}
     else{
-      const blob=new Blob(chunks,{type:mime.split(';')[0]});
+      $('#exStatus').textContent='마무리 중…';
+      const blob=await FIXLEN(new Blob(chunks,{type:mime.split(';')[0]}),kind,E.total);
       $('#exBar').style.width='100%';
       const res=await saveExported(blob,name+'.'+kind,dirOK?saveDir:null);
       showExportDone(blob,res,{w:ew,h:eh});
