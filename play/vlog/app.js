@@ -1351,7 +1351,51 @@
     state.playerMode = mode;
   }
 
+  function updateKakaoShortcut() {
+    const shortcut = document.getElementById('vlog-kakao-shortcut');
+    const blob = state.lastVlogResult && state.lastVlogResult.blob;
+    shortcut.style.display = blob && blob.size > 0 && !state.vlogPreparing ? 'grid' : 'none';
+    const help = document.getElementById('vlog-album-help');
+    help.textContent = isIOSDevice()
+      ? '다음 창에서 ‘동영상 저장’을 누르면 사진 앱에 들어가요.'
+      : isAndroidDevice()
+        ? '누르면 바로 갤러리에 들어가요.'
+        : '누르면 이 기기에 영상 파일로 저장돼요.';
+    const dateStr = state.lastVlogResult && state.lastVlogResult.dateStr;
+    const done = Boolean(dateStr) && (state.settings.albumSavedDates || []).includes(dateStr);
+    document.getElementById('vlog-album-done').style.display = done ? 'block' : 'none';
+  }
+
+  // 사진첩 보관을 누른 날짜를 기억한다 (다음 날 '깜빡' 안내에 사용)
+  async function markAlbumSaved(dateStr) {
+    if (!dateStr) return;
+    const list = (state.settings.albumSavedDates || []).filter((d) => d !== dateStr);
+    list.push(dateStr);
+    state.settings = await window.HaruDB.saveSettings({ albumSavedDates: list.slice(-90) });
+    updateKakaoShortcut();
+  }
+
+  function previousDateStr(dateStr) {
+    const d = new Date(dateStr + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+
+  // 앱을 열었을 때 어제 영상이 있는데 사진첩에 보관하지 않았다면 하루 한 번 알려 준다
+  async function remindYesterdayAlbum() {
+    try {
+      const date = previousDateStr(state.todayDateStr);
+      if ((state.settings.albumSavedDates || []).includes(date)) return;
+      if (state.settings.albumReminderDate === date) return;
+      const saved = await window.HaruDB.getVlog(date, true);
+      if (!saved || !saved.blob || !saved.blob.size) return;
+      state.settings = await window.HaruDB.saveSettings({ albumReminderDate: date });
+      showToast(`📷 어제(${formatKoreanDateHeader(date)}) 브이로그를 아직 사진첩에 보관하지 않으셨어요. 달력에서 어제를 누르고 ‘내 사진첩에 보관하기’를 눌러 주세요.`, 9000);
+    } catch (_) {}
+  }
+
   function updateExportHint() {
+    updateKakaoShortcut();
     const hint = document.getElementById('export-save-hint');
     if (!hint) return;
     if (isIOSDevice()) {
@@ -1405,6 +1449,7 @@
     if (!record.normalized && window.HaruMediaFix) {
       const current = state.lastVlogResult;
       state.vlogPreparing = true;
+      updateKakaoShortcut();
       window.HaruMediaFix.toStandardMp4(record.blob)
         .then(async (fixed) => {
           if (!fixed) return;
@@ -1419,6 +1464,7 @@
         })
         .finally(() => {
           state.vlogPreparing = false;
+          updateKakaoShortcut();
         });
     }
   }
@@ -1473,6 +1519,7 @@
 
     // 지난 영상의 큰 데이터(소리·사진)를 먼저 놓아 준다 (새로 만들 때 메모리가 두 배가 되지 않게)
     state.lastVlogResult = null;
+    updateKakaoShortcut();
 
     let result;
     try {
@@ -1577,11 +1624,11 @@
 
     // E-1: 내보내기 버튼은 브이로그가 만들어진 뒤에만 나타난다
     exportToggleBtn.style.display = 'inline-flex';
-    showToast('🎬 브이로그가 완성되었어요! 아래 내보내기 버튼으로 가족에게 보내 보세요.');
+    showToast('브이로그가 완성되었어요. ‘📷 내 사진첩에 보관하기’를 눌러 꼭 보관해 두세요.', 6000);
   }
 
   // E-2: 내 폰에 저장
-  function handleExportSaveToPhone() {
+  function handleExportSaveToPhone(forceDownload = false) {
     if (!state.lastVlogResult) return;
     if (isVlogPreparing()) return;
     const { blob, mimeType, dateStr } = state.lastVlogResult;
@@ -1590,13 +1637,14 @@
 
     // 아이폰: "다운로드"는 파일 앱(드라이브)으로 가므로, 공유 창의 "동영상 저장"으로 사진 앱에 넣는다
     // (버튼을 누른 바로 그 순간에 열어야 하므로 기다리는 동작 없이 바로 부른다)
-    if (blob && blob.size > 0 && isIOSDevice() && ext === 'mp4' && navigator.share && navigator.canShare) {
+    if (!forceDownload && blob && blob.size > 0 && isIOSDevice() && ext === 'mp4' && navigator.share && navigator.canShare) {
       const file = new File([blob], fileName, { type: 'video/mp4' });
       if (navigator.canShare({ files: [file] })) {
         navigator
           .share({ files: [file] })
           .then(() => {
-            showToast('✅ "동영상 저장"을 누르셨다면 사진 앱의 최근 항목에 들어 있어요.');
+            void markAlbumSaved(dateStr);
+            showToast('✅ "동영상 저장"을 누르셨다면 사진 앱 맨 아래에 들어 있어요.');
           })
           .catch((err) => {
             if (err && err.name === 'AbortError') return; // 사용자가 창을 닫음
@@ -1615,6 +1663,7 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 10000);
+      if (!forceDownload) void markAlbumSaved(dateStr);
       showToast(
         isAndroidDevice()
           ? '💾 갤러리에 저장했어요! 갤러리 앱 맨 앞(최근 항목)이나 "Download" 앨범에서 바로 볼 수 있어요.'
@@ -1634,7 +1683,7 @@
   }
 
   // E-3: 보내기 (폰의 기본 공유 창 열어 카카오톡, 문자, 이메일 등으로 전송)
-  async function handleExportShare() {
+  async function handleExportShare(forKakao = false) {
     if (!state.lastVlogResult) return;
     if (isVlogPreparing()) return;
     const { blob, mimeType, dateStr } = state.lastVlogResult;
@@ -1649,19 +1698,29 @@
           const file = new File([blob], fileName, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file] });
-            showToast('💌 공유 창을 통해 브이로그를 보냈어요!');
+            if (!forKakao) showToast('공유할 영상 파일을 넘겼어요.');
             return;
           }
         }
-        await navigator.share({
-          title,
-          text: `${title} - 오늘 남긴 소중한 하루 기록입니다.`
-        });
-        showToast('💌 공유 창을 열었어요!');
-        return;
+        if (!forKakao) {
+          await navigator.share({
+            title,
+            text: `${title} - 오늘 남긴 소중한 하루 기록입니다.`
+          });
+          showToast('공유 창을 열었어요.');
+          return;
+        }
       } catch (err) {
         if (err && err.name === 'AbortError') return; // 사용자가 공유 창을 닫음
       }
+    }
+
+    // 카톡 보관 버튼에서는 영상 대신 글만 보내지 않는다.
+    if (forKakao) {
+      if (!blob || !blob.size) return;
+      handleExportSaveToPhone(true);
+      showToast('영상 파일을 내려받았어요. 카톡 ‘나와의 채팅’에서 파일을 첨부해 주세요.', 7000);
+      return;
     }
 
     // 데스크톱 등 Web Share API 미지원 시 파일 다운로드와 함께 안내
@@ -1670,7 +1729,7 @@
   }
 
   // =========================================================
-  // 7. 내 설정 화면 및 자정 이메일/알림 시뮬레이션 (S-1 ~ S-8, M-1 ~ M-7)
+  // 7. 내 설정 화면 및 알림 (S-1 ~ S-8, M-1 ~ M-7)
   // =========================================================
   async function renderSettingsScreen() {
     const s = state.settings;
@@ -1761,22 +1820,11 @@
       btn.classList.toggle('selected', isOn === Boolean(s.useLocalTimezone));
     });
 
-    // S-6 백업 이메일
-    document.getElementById('input-setting-email').value = s.backupEmail || '';
-    const emailStatusEl = document.getElementById('email-verify-status');
-    if (!s.backupEmail) {
-      emailStatusEl.textContent = '이메일 주소를 입력하면 확인 메일을 보냅니다.';
-      emailStatusEl.style.backgroundColor = '#FEF3C7';
-    } else if (s.backupEmailVerified) {
-      emailStatusEl.textContent = `✅ [${s.backupEmail}] 확인 메일 검증이 완료되었습니다. 자정마다 브이로그가 자동 전달됩니다.`;
-      emailStatusEl.style.backgroundColor = '#DCFCE7';
-    } else {
-      emailStatusEl.textContent = `⚠️ [${s.backupEmail}] 아직 주소 검증 전입니다. 아래 '확인 메일 보내기'를 눌러 주세요.`;
-      emailStatusEl.style.backgroundColor = '#FEE2E2';
-    }
-
-    // 이메일 발송 내역 로그 표시
-    await renderEmailLogs();
+    // 7. 영상 보관 안내: 내 폰 종류에 맞는 설명만 보여 준다 (모르면 둘 다)
+    const os = isIOSDevice() ? 'ios' : isAndroidDevice() ? 'android' : '';
+    document.querySelectorAll('#setting-backup-card .backup-guide').forEach((el) => {
+      el.hidden = Boolean(os) && el.getAttribute('data-os') !== os;
+    });
 
     // 10장 용량 관리 표시
     const storageInfo = await window.HaruDB.estimateStorage();
@@ -1849,105 +1897,6 @@
       });
       listEl.appendChild(row);
     });
-  }
-
-  async function renderEmailLogs() {
-    const container = document.getElementById('email-logs-container');
-    if (!container) return;
-    const logs = await window.HaruDB.getEmailLogs();
-    container.innerHTML = '';
-    logs.slice(0, 3).forEach((log) => {
-      const box = document.createElement('div');
-      box.className = 'email-log-item';
-      box.innerHTML = `
-        <div style="font-weight: 900;">📧 ${escapeHtml(log.subject)}</div>
-        <div>받는 곳: ${escapeHtml(log.to)}</div>
-        <div>본문 요약: ${escapeHtml(log.bodySummary)}</div>
-      `;
-      container.appendChild(box);
-    });
-  }
-
-  // M-1 ~ M-7: 자정 이메일 자동 전달 실행 (자동 점검 및 수동 시뮬레이션 공용)
-  async function executeMidnightEmailBackup(targetDateStr, isManualTest = false) {
-    const s = state.settings;
-    if (!s.backupEmail || !s.backupEmailVerified) {
-      if (isManualTest) {
-        showToast('먼저 백업용 이메일 주소를 입력하고 확인 메일 검증을 완료해 주세요.');
-      }
-      return false;
-    }
-
-    const cuts = await window.HaruDB.getCutsByDate(targetDateStr);
-    // M-6: 컷이 없는 날에는 메일을 보내지 않는다
-    if (cuts.length === 0) {
-      if (isManualTest) {
-        showToast('오늘 남긴 사진이 0장이어서 이메일을 보내지 않습니다. 먼저 사진을 한 컷 남겨 보세요.');
-      }
-      return false;
-    }
-
-    const [, m, d] = targetDateStr.split('-').map(Number);
-    const name = s.name || '사용자';
-    // M-3: 메일 제목은 날짜와 이름으로 쓴다. 예: "11월 11일 정구영의 하루 브이로그"
-    const subject = `${m}월 ${d}일 ${name}의 하루 브이로그`;
-    const captions = cuts
-      .map((c, idx) => (c.caption ? `(${idx + 1}) ${c.caption}` : null))
-      .filter(Boolean);
-    const bodySummary = `총 ${cuts.length}컷 · 넣은 글: ${captions.length > 0 ? captions.join(' / ') : '없음'} (20MB 이하 자동 맞춤 MP4 첨부)`;
-
-    await window.HaruDB.addEmailLog({
-      id: 'mail_' + Date.now(),
-      dateStr: targetDateStr,
-      to: s.backupEmail,
-      subject,
-      bodySummary,
-      sentAt: Date.now()
-    });
-
-    await window.HaruDB.saveSettings({
-      lastMidnightCheckDate: state.todayDateStr,
-      pendingMorningNotice: isManualTest
-        ? `📬 방금 "${subject}" 영상을 [${s.backupEmail}] 주소로 보냈어요!`
-        : '📬 어제 브이로그를 이메일로 보냈어요.' // M-7
-    });
-    state.settings = await window.HaruDB.getSettings();
-
-    if (isManualTest) {
-      await renderEmailLogs();
-      showTopBanner(state.settings.pendingMorningNotice);
-      await window.HaruDB.saveSettings({ pendingMorningNotice: null });
-    }
-    return true;
-  }
-
-  // 앱 실행 시 어제 자정 이메일 자동 발송 여부 확인 (M-1, M-5, M-7)
-  async function checkMidnightAutoEmailOnStartup() {
-    const nowParts = getNowDateParts();
-    state.todayDateStr = nowParts.dateStr;
-
-    // 어제 날짜 계산
-    const [y, m, d] = state.todayDateStr.split('-').map(Number);
-    const yesterday = new Date(y, m - 1, d - 1);
-    const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
-
-    if (
-      state.settings.backupEmail &&
-      state.settings.backupEmailVerified &&
-      state.settings.lastMidnightCheckDate !== state.todayDateStr
-    ) {
-      const sent = await executeMidnightEmailBackup(yStr, false);
-      if (!sent) {
-        await window.HaruDB.saveSettings({ lastMidnightCheckDate: state.todayDateStr });
-      }
-    }
-
-    const freshSettings = await window.HaruDB.getSettings();
-    state.settings = freshSettings;
-    if (freshSettings.pendingMorningNotice) {
-      showTopBanner(freshSettings.pendingMorningNotice);
-      await window.HaruDB.saveSettings({ pendingMorningNotice: null });
-    }
   }
 
   // S-4: 알림 세부 규칙 ("지금 보이는 것을 한 컷 남겨 보세요." -> 누르면 달력 거치지 않고 카메라 직행)
@@ -2295,6 +2244,14 @@
       await renderSettingsScreen();
     });
 
+    document.getElementById('btn-vlog-album').addEventListener('click', () => {
+      handleExportSaveToPhone();
+    });
+
+    document.getElementById('btn-vlog-kakao').addEventListener('click', () => {
+      void handleExportShare(true);
+    });
+
     document.getElementById('btn-vlog-export-toggle').addEventListener('click', () => {
       const box = document.getElementById('vlog-export-options');
       box.style.display = box.style.display === 'none' ? 'flex' : 'none';
@@ -2487,40 +2444,6 @@
       });
     });
 
-    // S-6 백업용 이메일 입력 및 확인 메일 검증
-    document.getElementById('input-setting-email').addEventListener('input', async (e) => {
-      const email = e.target.value.trim();
-      state.settings = await window.HaruDB.saveSettings({
-        backupEmail: email,
-        backupEmailVerified: false
-      });
-    });
-
-    document.getElementById('btn-verify-email').addEventListener('click', async () => {
-      const email = document.getElementById('input-setting-email').value.trim();
-      if (!email || !email.includes('@')) {
-        showToast('올바른 이메일 주소를 입력해 주세요. (예: family@example.com)');
-        return;
-      }
-      state.settings = await window.HaruDB.saveSettings({
-        backupEmail: email,
-        backupEmailVerified: true
-      });
-      await window.HaruDB.addEmailLog({
-        id: 'verify_' + Date.now(),
-        dateStr: state.todayDateStr,
-        to: email,
-        subject: '[하루 브이로그] 백업 이메일 주소 확인 메일',
-        bodySummary: '주소 확인이 완료되었습니다. 자정마다 브이로그가 전달됩니다.',
-        sentAt: Date.now()
-      });
-      await renderSettingsScreen();
-      showToast(`✉️ [${email}] 주소로 확인 메일을 보내 검증을 완료했어요!`);
-    });
-
-    document.getElementById('btn-simulate-midnight-email').addEventListener('click', async () => {
-      await executeMidnightEmailBackup(state.selectedDateStr || state.todayDateStr, true);
-    });
 
     document.getElementById('btn-open-guide-from-settings').addEventListener('click', () => {
       openGuideModal(0);
@@ -2569,7 +2492,7 @@
       await showScreen('calendar');
     }
 
-    await checkMidnightAutoEmailOnStartup();
+    void remindYesterdayAlbum();
 
     // 서비스 워커 등록 (비행기 모드 / 오프라인 작동 지원)
     if ('serviceWorker' in navigator) {

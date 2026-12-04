@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haru-vlog-v15';
+const CACHE_NAME = 'haru-vlog-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -37,6 +37,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
   // 배경음악은 한 번 들은 곡을 폰에 저장해 두고 인터넷 없이도 쓴다
   if (url.pathname.includes('/bgm/')) {
     event.respondWith(

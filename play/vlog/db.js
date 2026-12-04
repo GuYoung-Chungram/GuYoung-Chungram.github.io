@@ -115,7 +115,10 @@ const DEFAULT_SETTINGS = {
   useLocalTimezone: true, // S-5 기본값 켬
   fixedTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul',
   backupEmail: '',
-  backupEmailVerified: false,
+  backupEmailVerified: false, // 이전 시연 설정은 실제 백업을 활성화하지 않음
+  backupEnabled: false,
+  backupEndpoint: '',
+  backupToken: '',
   fontSize: 'larger', // 'large' (크게) | 'larger' (더 크게, 기본값 S-7) | 'largest' (가장 크게)
   isProfileSetupDone: false, // 처음 연결 시 내 설정 화면을 먼저 보여주고 완료 후 오늘의 브이로그 시작하기로 이동
   hasSeenGuide: true,
@@ -234,9 +237,9 @@ class HaruDB {
     });
   }
 
-  async getCutsByDate(dateStr) {
+  async getCutsByDate(dateStr, strict = false) {
     await this.init();
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const tx = this.db.transaction('cuts', 'readonly');
       const idx = tx.objectStore('cuts').index('dateStr');
       const req = idx.getAll(IDBKeyRange.only(dateStr));
@@ -246,7 +249,7 @@ class HaruDB {
         list.sort((a, b) => a.timestamp - b.timestamp);
         resolve(list);
       };
-      req.onerror = () => resolve([]);
+      req.onerror = () => strict ? reject(new Error('기록을 읽지 못했어요. 나중에 다시 확인해 주세요.')) : resolve([]);
     });
   }
 
@@ -317,13 +320,13 @@ class HaruDB {
     });
   }
 
-  async getVlog(dateStr) {
+  async getVlog(dateStr, strict = false) {
     await this.init();
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const tx = this.db.transaction('vlogs', 'readonly');
       const req = tx.objectStore('vlogs').get(dateStr);
       req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
+      req.onerror = () => strict ? reject(new Error('기록을 읽지 못했어요. 나중에 다시 확인해 주세요.')) : resolve(null);
     });
   }
 

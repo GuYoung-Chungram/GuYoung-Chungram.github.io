@@ -1719,3 +1719,41 @@ body[data-tone="light"] .profile-avatar-circle {
 
 .vlog-player-container.zoomed .btn-vlog-unzoom { display: inline-flex; }
 .vlog-player-container.zoomed { height: 100dvh; }
+
+/* 7. 영상 보관(백업) 안내 — 큰 글씨 단계 */
+.backup-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--notice-tint);
+  border: 2px solid var(--notice-line);
+}
+.backup-guide[hidden] { display: none; }
+.backup-guide-title {
+  margin: 0;
+  font-size: var(--font-subtitle);
+  font-weight: 800;
+  color: var(--ink);
+}
+.backup-steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--font-body);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.backup-once {
+  margin: 4px 0 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: calc(var(--font-body) - 2px);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
