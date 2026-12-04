@@ -3,10 +3,17 @@ class VlogEngine {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    // 그림 좌표는 1280x720 기준 그대로 두고, 실제 영상은 스마트폰 시청용 540p(960x540)로 만든다
+    // (화질을 바꾸려면 OUTPUT_HEIGHT만 바꾸면 된다: 360 / 540 / 720)
     this.width = 1280;
     this.height = 720;
-    this.canvas.width = this.width;
-    this.canvas.height = this.height;
+    const OUTPUT_HEIGHT = 540;
+    this.outScale = OUTPUT_HEIGHT / this.height;
+    this.canvas.width = Math.round(this.width * this.outScale);
+    this.canvas.height = OUTPUT_HEIGHT;
+    this.ctx.setTransform(this.outScale, 0, 0, this.outScale, 0, 0);
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
     this.animFrame = null;
     this.isPlaying = false;
     this.audioElements = [];
@@ -33,6 +40,35 @@ class VlogEngine {
       VlogEngine.audioCtx.resume().catch(() => {});
     }
     return VlogEngine.audioCtx;
+  }
+
+  // 오디오 시계가 진짜로 흐르는지 확인한다.
+  // 영상을 지우거나 완성본(동영상)을 재생한 뒤에는 폰이 오디오 재생기를 멈춰 두는 경우가 있는데,
+  // 이때 시계가 0초에 얼어붙어 '0%에서 멈춤'이 생겼다. 얼어 있으면 새 재생기로 바꾼다.
+  static async ensureAudioRunning() {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const isTicking = async (c) => {
+      if (!c || c.state === 'closed') return false;
+      if (c.state !== 'running') {
+        try {
+          await Promise.race([c.resume(), wait(700)]);
+        } catch (_) {}
+      }
+      if (c.state !== 'running') return false;
+      const t1 = c.currentTime;
+      await wait(160);
+      return c.currentTime > t1;
+    };
+    let ctx = VlogEngine.unlockAudio();
+    if (!ctx) return null;
+    if (await isTicking(ctx)) return ctx;
+    try {
+      ctx.close();
+    } catch (_) {}
+    VlogEngine.audioCtx = null;
+    ctx = VlogEngine.unlockAudio();
+    if (ctx && (await isTicking(ctx))) return ctx;
+    return null; // 소리 없이라도 영상은 끝까지 만든다
   }
 
   pickRandomBgm(excludeFile) {
@@ -175,15 +211,38 @@ class VlogEngine {
   // 오디오 시계가 돌고 있으면 그 시계로 화면을 맞춘다 (소리와 그림이 어긋나지 않게)
   makeClock(audio) {
     const ctx = VlogEngine.audioCtx;
-    if (audio && ctx && ctx.state === 'running') {
-      return () => Math.max(0, ctx.currentTime - audio.t0);
-    }
     const startPerf = performance.now();
-    return () => (performance.now() - startPerf) / 1000;
+    const perfSec = () => (performance.now() - startPerf) / 1000;
+    if (!(audio && ctx && ctx.state === 'running')) return perfSec;
+
+    let useAudio = true;
+    let lastAudio = null;
+    let lastAdvance = performance.now();
+    let offset = 0;
+    return () => {
+      if (useAudio) {
+        const a = ctx.currentTime - audio.t0;
+        const now = performance.now();
+        if (a !== lastAudio) {
+          lastAudio = a;
+          lastAdvance = now;
+        }
+        if (ctx.state === 'running' && now - lastAdvance < 500) return Math.max(0, a);
+        // 오디오 시계가 멈췄다 → 멈춘 지점부터 일반 시계로 계속 진행 (절대 0%에서 서지 않게)
+        useAudio = false;
+        offset = Math.max(0, lastAudio || 0) - perfSec();
+      }
+      return Math.max(0, perfSec() + offset);
+    };
   }
 
   stop() {
     this.isPlaying = false;
+    if (this._abortPending) {
+      const abort = this._abortPending;
+      this._abortPending = null;
+      abort();
+    }
     if (this.animFrame) {
       cancelAnimationFrame(this.animFrame);
       this.animFrame = null;
@@ -236,7 +295,7 @@ class VlogEngine {
 
   // 타임라인 구성 (V-4 첫 장면 2초 + 각 컷 2초/긴 글 3초 + V-8 0.3초 겹침)
   async buildTimeline(dateStr, cuts, settings) {
-    const overlap = 0.3; // V-8: 0.3초 부드러운 겹침
+    const overlap = 0.6; // V-8: 사진이 천천히 넘어가도록 0.6초 부드러운 겹침
     // 영상 속 글씨도 앱과 같은 Pretendard로 그리도록 글꼴을 먼저 불러 둔다
     try {
       if (document.fonts && document.fonts.load) {
@@ -270,9 +329,9 @@ class VlogEngine {
       const img = await this.loadImage(cut.imageDataUrl);
       const audioBuffer = cut.audioDataUrl ? await this.decodeDataUrlAudio(cut.audioDataUrl) : null;
       const text = (cut.caption || '').trim();
-      // V-6: 글이 긴 컷(18자 이상 또는 두 줄)은 3초로 늘린다
+      // 사진 한 장 4초 (기존 2초의 2배), 글이 긴 컷(18자 이상 또는 두 줄)은 6초
       const isLongText = text.length >= 18 || text.includes('\n');
-      const duration = isLongText ? 3.0 : 2.0;
+      const duration = isLongText ? 6.0 : 4.0;
       const startTime = Math.max(0, cursor - overlap);
       const endTime = startTime + duration;
       cursor = endTime;
@@ -526,7 +585,7 @@ class VlogEngine {
   // options.bgmTrack: 특정 곡을 쓰고 싶을 때 / 비우면 bgm 폴더에서 랜덤으로 고른다
   async generateVlog(dateStr, cuts, settings, onProgress, options = {}) {
     this.stop();
-    VlogEngine.unlockAudio();
+    const audioCtx = await VlogEngine.ensureAudioRunning();
     const timeline = await this.buildTimeline(dateStr, cuts, settings);
     const totalDuration = timeline.totalDuration;
 
@@ -539,7 +598,7 @@ class VlogEngine {
     // 첫 프레임 미리 그리기
     this.renderFrameAt(timeline, 0, false);
 
-    const audio = this.startAudioGraph(timeline, true);
+    const audio = audioCtx ? this.startAudioGraph(timeline, true) : null;
 
     // 영상 + 소리를 함께 녹화
     let mimeType = 'video/webm';
@@ -572,7 +631,17 @@ class VlogEngine {
     return new Promise((resolve) => {
       let recorder = null;
       const chunks = [];
-      const finish = (blob) => {
+      let finished = false;
+      const finish = (blob, aborted = false) => {
+        if (finished) return;
+        finished = true;
+        this._abortPending = null;
+        if (aborted) {
+          try {
+            if (recorder && recorder.state !== 'inactive') recorder.stop();
+          } catch (_) {}
+          this.stopAudioGraph();
+        }
         if (stream) {
           try {
             stream.getTracks().forEach((t) => t.stop());
@@ -584,6 +653,7 @@ class VlogEngine {
           } catch (_) {}
         }
         resolve({
+          aborted,
           blob,
           mimeType: mimeType.split(';')[0],
           timeline,
@@ -596,7 +666,7 @@ class VlogEngine {
         try {
           recorder = new MediaRecorder(stream, {
             mimeType,
-            videoBitsPerSecond: 2500000,
+            videoBitsPerSecond: 1500000, // 540p 사진 영상에 충분한 화질
             audioBitsPerSecond: 128000
           });
           recorder.ondataavailable = (e) => {
@@ -608,6 +678,7 @@ class VlogEngine {
         }
       }
 
+      this._abortPending = () => finish(null, true);
       this.isPlaying = true;
       const clock = this.makeClock(audio);
 
@@ -627,10 +698,13 @@ class VlogEngine {
         if (onProgress) onProgress(100, totalDuration, totalDuration);
 
         if (recorder && recorder.state !== 'inactive') {
-          recorder.onstop = () => {
+          const done = () => {
             this.stopAudioGraph();
             finish(new Blob(chunks, { type: mimeType.split(';')[0] }));
           };
+          recorder.onstop = done;
+          // 일부 갤럭시 폰은 녹화 종료 신호가 오지 않는다 → 3초 뒤 모은 데이터로 마무리
+          setTimeout(done, 3000);
           try {
             recorder.stop();
           } catch (_) {

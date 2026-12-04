@@ -476,6 +476,7 @@
   }
 
   async function openCameraScreen() {
+    startHoldSensor();
     state.cameraSessionCount = 0;
     state.sessionCapturedCutIds = [];
     updateCameraCloseButton();
@@ -741,6 +742,48 @@
     return 'data:audio/wav;base64,' + btoa(binary);
   }
 
+  // ---------------------------------------------------------
+  // 폰을 실제로 어떻게 들고 있는지 (기울기 센서)
+  // 갤럭시는 앱 화면이 세로로 고정되어(자동 회전 꺼짐 포함) 폰을 눕혀도 화면이 돌지 않는다.
+  // 그래서 가로로 찍어도 사진이 세로로 저장됐다. 센서로 '눕혀 든 것'을 알아내 사진을 바로 세운다.
+  // ---------------------------------------------------------
+  state.heldOrientation = 'portrait';
+  function startHoldSensor() {
+    if (state.holdSensorOn || typeof window.DeviceMotionEvent === 'undefined') return;
+    state.holdSensorOn = true;
+    const iosSign = isIOSDevice() ? -1 : 1; // 아이폰은 센서 부호가 반대
+    window.addEventListener('devicemotion', (e) => {
+      const g = e.accelerationIncludingGravity;
+      if (!g || g.x == null || g.y == null) return;
+      const x = g.x * iosSign;
+      const y = g.y * iosSign;
+      if (Math.hypot(x, y) < 4) return; // 책상에 눕혀 놓은 상태면 마지막 방향 유지
+      if (Math.abs(x) > Math.abs(y) + 1.5) {
+        // x > 0: 폰 윗부분이 왼쪽으로 (시계 반대 방향으로 눕힘)
+        state.heldOrientation = x > 0 ? 'landscape-ccw' : 'landscape-cw';
+      } else if (Math.abs(y) > Math.abs(x) + 1.5) {
+        state.heldOrientation = 'portrait';
+      }
+    });
+  }
+
+  // 캔버스를 90도 돌린 새 캔버스를 돌려준다
+  function rotateCanvas90(src, clockwise) {
+    const out = document.createElement('canvas');
+    out.width = src.height;
+    out.height = src.width;
+    const c = out.getContext('2d');
+    if (clockwise) {
+      c.translate(out.width, 0);
+      c.rotate(Math.PI / 2);
+    } else {
+      c.translate(0, out.height);
+      c.rotate(-Math.PI / 2);
+    }
+    c.drawImage(src, 0, 0);
+    return out;
+  }
+
   // 셔터 실행 (K-4 ~ K-6)
   async function handleShutterClick() {
     const existingCuts = await window.HaruDB.getCutsByDate(state.selectedDateStr || state.todayDateStr);
@@ -788,7 +831,10 @@
     const viewport = document.getElementById('camera-viewport');
     const viewW = viewport.clientWidth || window.innerWidth;
     const viewH = viewport.clientHeight || window.innerHeight;
-    const viewAspect = viewW / viewH;
+    const screenIsPortrait = viewH > viewW;
+    // 화면은 세로인데 폰은 가로로 들고 있으면: 가로 사진으로 바로 세워 저장한다
+    const heldSideways = screenIsPortrait && state.heldOrientation !== 'portrait';
+    const viewAspect = heldSideways ? 9 / 16 : viewW / viewH;
 
     const srcW = sourceEl.videoWidth || sourceEl.width || 1280;
     const srcH = sourceEl.videoHeight || sourceEl.height || 720;
@@ -818,7 +864,15 @@
     // 앞 카메라는 화면처럼 좌우가 뒤집혀 보이지 않게 그대로 저장
     cctx.drawImage(sourceEl, cropX, cropY, cropW, cropH, 0, 0, captureCanvas.width, captureCanvas.height);
 
-    const compressed = await window.resizeAndCompressImage(captureCanvas, 1280, 0.82);
+    let finalCanvas = captureCanvas;
+    if (heldSideways) {
+      // 앞 카메라는 좌우가 반대로 담기므로 돌리는 방향도 반대
+      let clockwise = state.heldOrientation === 'landscape-cw';
+      if (state.cameraFacing === 'user') clockwise = !clockwise;
+      finalCanvas = rotateCanvas90(captureCanvas, clockwise);
+    }
+
+    const compressed = await window.resizeAndCompressImage(finalCanvas, 1280, 0.82);
 
     // K-5: 마이크가 켜져 있으면 2초 동안 현장 소리 녹음
     let audioDataUrl = null;
@@ -1304,7 +1358,7 @@
       hint.textContent = '다음에 열리는 창에서 "동영상 저장"을 누르면 사진 앱에 저장됩니다.';
       hint.style.display = 'block';
     } else if (isAndroidDevice()) {
-      hint.textContent = '갤러리 앱의 "다운로드(Download)" 앨범에 저장됩니다.';
+      hint.textContent = '누르면 바로 갤러리에 저장돼요 (최근 항목 · "Download" 앨범).';
       hint.style.display = 'block';
     } else {
       hint.style.display = 'none';
@@ -1347,6 +1401,33 @@
     document.getElementById('btn-vlog-delete-ask').style.display = 'inline-flex';
     document.getElementById('btn-vlog-replay').textContent = '▶️ 처음부터 재생';
     updateExportHint();
+
+    if (!record.normalized && window.HaruMediaFix) {
+      const current = state.lastVlogResult;
+      state.vlogPreparing = true;
+      window.HaruMediaFix.toStandardMp4(record.blob)
+        .then(async (fixed) => {
+          if (!fixed) return;
+          const updated = { ...record, blob: fixed, mimeType: 'video/mp4', sizeBytes: fixed.size, normalized: true };
+          try {
+            await window.HaruDB.saveVlog(updated);
+          } catch (_) {}
+          if (state.lastVlogResult === current) {
+            current.blob = fixed;
+            current.mimeType = 'video/mp4';
+          }
+        })
+        .finally(() => {
+          state.vlogPreparing = false;
+        });
+    }
+  }
+
+  // 영상을 다듬는 중이면 잠깐 기다려 달라고 안내한다 (공유 창은 누른 순간에만 열 수 있다)
+  function isVlogPreparing() {
+    if (!state.vlogPreparing) return false;
+    showToast('⏳ 영상을 보내기 좋게 다듬는 중이에요. 2~3초 뒤에 한 번 더 눌러 주세요.', 4000);
+    return true;
   }
   async function startMakeVlog(options = {}) {
     // 버튼을 누른 바로 그 순간에 소리를 열어 둔다 (배경음악이 막히지 않도록)
@@ -1406,12 +1487,31 @@
       { bgmTrack: options.bgmTrack || null }
       );
     } catch (err) {
-      // 메모리 부족 등으로 실패해도 앱이 멈추지 않고 다시 시도할 수 있게 안내한다
+      // 메모리 부족 등으로 실패해도 앱이 멈추지 않고 바로 다시 시도할 수 있게 한다
       if (state.vlogEngine) state.vlogEngine.stop();
       statusHeading.textContent = '브이로그를 만들지 못했어요';
       progressBox.style.display = 'flex';
-      showToast('⚠️ 브이로그를 만들지 못했어요. 앱을 닫았다가 다시 열고 한 번 더 눌러 주세요.', 7000);
+      const retryBtn = document.getElementById('btn-vlog-bgm-shuffle');
+      if (retryBtn) retryBtn.style.display = 'inline-flex';
+      if (bgmBox) bgmBox.style.display = 'flex';
+      showToast('⚠️ 브이로그를 만들지 못했어요. [다른 음악으로 다시 만들기]를 눌러 한 번 더 해 보세요.', 7000);
       return;
+    }
+
+    // 다른 화면으로 나갔거나 새로 만들기를 다시 눌러 중단된 경우: 아무것도 하지 않는다
+    if (!result || result.aborted) return;
+
+    // 카카오톡·갤러리가 길이를 제대로 읽도록 표준 MP4로 다듬는다
+    if (result.blob && result.blob.size > 0 && window.HaruMediaFix) {
+      statusHeading.textContent = '보내기 좋게 마무리하고 있어요';
+      progressText.textContent = '마무리 중...';
+      const fixed = await window.HaruMediaFix.toStandardMp4(result.blob);
+      if (state.currentScreen !== 'vlog') return;
+      if (fixed) {
+        result.blob = fixed;
+        result.mimeType = 'video/mp4';
+        result.normalized = true;
+      }
     }
 
     // 이번 영상에 입힌 배경음악 이름 보여 주기
@@ -1452,6 +1552,7 @@
           bgmTitle: result.bgmTrack ? result.bgmTrack.title : '',
           cutCount: cuts.length,
           cutsSignature: cutsSignature(cuts),
+          normalized: !!result.normalized,
           createdAt: Date.now()
         });
         archived = true;
@@ -1482,6 +1583,7 @@
   // E-2: 내 폰에 저장
   function handleExportSaveToPhone() {
     if (!state.lastVlogResult) return;
+    if (isVlogPreparing()) return;
     const { blob, mimeType, dateStr } = state.lastVlogResult;
     const ext = mimeType && mimeType.includes('mp4') ? 'mp4' : 'webm';
     const fileName = `하루브이로그_${dateStr}_${state.settings.name || '기록'}.${ext}`;
@@ -1515,8 +1617,9 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       showToast(
         isAndroidDevice()
-          ? '💾 저장했어요! 갤러리 앱의 "다운로드(Download)" 앨범에서 볼 수 있어요.'
-          : `💾 내 폰에 "${fileName}" 영상을 저장했어요!`
+          ? '💾 갤러리에 저장했어요! 갤러리 앱 맨 앞(최근 항목)이나 "Download" 앨범에서 바로 볼 수 있어요.'
+          : `💾 내 폰에 "${fileName}" 영상을 저장했어요!`,
+        6000
       );
     } else {
       // MediaRecorder 미지원 환경에서는 캔버스 대표 장면을 이미지로 저장
@@ -1533,21 +1636,19 @@
   // E-3: 보내기 (폰의 기본 공유 창 열어 카카오톡, 문자, 이메일 등으로 전송)
   async function handleExportShare() {
     if (!state.lastVlogResult) return;
+    if (isVlogPreparing()) return;
     const { blob, mimeType, dateStr } = state.lastVlogResult;
     const ext = mimeType && mimeType.includes('mp4') ? 'mp4' : 'webm';
-    const fileName = `하루브이로그_${dateStr}.${ext}`;
+    // 파일 이름은 영문·숫자로: 카카오톡 등 일부 앱이 한글 파일 이름을 잘못 다룬다
+    const fileName = `haru_vlog_${dateStr}.${ext}`;
     const title = `${state.settings.name || '나'}의 하루 브이로그 (${dateStr})`;
 
     if (navigator.share) {
       try {
         if (blob && navigator.canShare) {
-          const file = new File([blob], fileName, { type: mimeType || 'video/webm' });
+          const file = new File([blob], fileName, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title,
-              text: `${title} 영상을 공유합니다.`,
-              files: [file]
-            });
+            await navigator.share({ files: [file] });
             showToast('💌 공유 창을 통해 브이로그를 보냈어요!');
             return;
           }
@@ -1558,7 +1659,9 @@
         });
         showToast('💌 공유 창을 열었어요!');
         return;
-      } catch (_) {}
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // 사용자가 공유 창을 닫음
+      }
     }
 
     // 데스크톱 등 Web Share API 미지원 시 파일 다운로드와 함께 안내
@@ -2153,7 +2256,7 @@
     const bgmShuffleBtn = document.getElementById('btn-vlog-bgm-shuffle');
     if (bgmShuffleBtn) {
       bgmShuffleBtn.addEventListener('click', () => {
-        if (state.vlogEngine && state.vlogEngine.isPlaying) return;
+        if (state.vlogEngine) state.vlogEngine.stop();
         startMakeVlog();
       });
     }
@@ -2167,6 +2270,7 @@
     });
     document.getElementById('btn-vlog-delete-confirm').addEventListener('click', async () => {
       const dateStr = (state.lastVlogResult && state.lastVlogResult.dateStr) || state.selectedDateStr;
+      if (state.vlogEngine) state.vlogEngine.stop();
       await window.HaruDB.deleteVlog(dateStr);
       setPlayerMode('canvas');
       state.lastVlogResult = null;

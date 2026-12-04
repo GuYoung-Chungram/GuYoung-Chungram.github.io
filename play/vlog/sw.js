@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haru-vlog-v13';
+const CACHE_NAME = 'haru-vlog-v15';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   './bgm-list.js',
   './db.js',
   './vlog-engine.js',
+  './media-fix.js',
+  './lib/mediabunny.min.js',
   './app.js',
   './manifest.json',
   './fonts/Pretendard-Light.woff2',

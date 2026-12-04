@@ -279,7 +279,7 @@
 
         <!-- 16:9 1280x720 플레이어: 만드는 동안은 캔버스, 완성·보관된 영상은 동영상으로 재생 -->
         <div id="vlog-player-container" class="vlog-player-container">
-          <canvas id="vlog-canvas" width="1280" height="720"></canvas>
+          <canvas id="vlog-canvas" width="960" height="540"></canvas>
           <video id="vlog-video" playsinline controls preload="metadata" style="display: none;"></video>
           <!-- 크게 보기 중에만 나타나는 큰 닫기 버튼 (영상이 화면을 덮어도 항상 빠져나갈 수 있게) -->
           <button type="button" id="btn-vlog-unzoom" class="btn-vlog-unzoom" aria-label="크게 보기 닫기">
@@ -672,6 +672,7 @@
   <script src="./bgm-list.js"></script>
   <script src="./db.js"></script>
   <script src="./vlog-engine.js"></script>
+  <script src="./media-fix.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
