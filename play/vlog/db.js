@@ -124,7 +124,9 @@ const DEFAULT_SETTINGS = {
   hasSeenGuide: true,
   cameraPermissionExplained: false,
   lastMidnightCheckDate: null,
-  pendingMorningNotice: null
+  pendingMorningNotice: null,
+  sharePin: '', // 함께 나누기 방 번호 (숫자 6자리, 비어 있으면 방에 안 들어간 상태)
+  logMode: 'personal' // 'personal' 내 로그(내 폰에만) | 'together' 함께 로그(찍으면 방에 작게 올라감)
 };
 
 class HaruDB {
@@ -196,6 +198,15 @@ class HaruDB {
       tx.objectStore('cuts').put(cut);
       tx.oncomplete = () => resolve(cut);
       tx.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async getCut(id) {
+    await this.init();
+    return new Promise((resolve) => {
+      const req = this.db.transaction('cuts', 'readonly').objectStore('cuts').get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
     });
   }
 

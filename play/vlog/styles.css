@@ -1757,3 +1757,367 @@ body[data-tone="light"] .profile-avatar-circle {
   line-height: 1.55;
   color: var(--ink-2);
 }
+
+/* 5. 촬영 알림: 달력 알림 넣기 */
+.notify-calendar-box { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.notify-calendar-box[hidden] { display: none; }
+.notify-step-label { margin: 0; font-size: var(--font-body); font-weight: 800; color: var(--theme-color); }
+.notify-calendar-btn { display: flex; align-items: center; justify-content: center; min-height: 64px; text-decoration: none; font-size: var(--font-subtitle); }
+.notify-off-guide { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--notice-tint); border: 2px solid var(--notice-line); }
+.notify-off-guide summary { cursor: pointer; font-size: var(--font-body); font-weight: 800; color: var(--ink); min-height: 44px; display: flex; align-items: center; }
+.notify-off-guide .backup-steps { margin-top: 10px; }
+
+/* =========================================================
+   함께 나누기 (PIN 방) — 설정 카드 · 함께 나눈 사진 화면
+   ========================================================= */
+#screen-share [hidden],
+#setting-share-card[hidden],
+#setting-share-card [hidden],
+#setting-cache-card [hidden],
+#btn-open-share[hidden],
+.cut-share-btn[hidden] {
+  display: none !important;
+}
+
+.share-join-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.share-pin-input {
+  text-align: center;
+  letter-spacing: 0.4em;
+  font-size: calc(var(--font-btn) + 4px);
+  font-variant-numeric: tabular-nums;
+}
+
+.share-pin-input::placeholder {
+  letter-spacing: 0.02em;
+  font-size: var(--font-body);
+}
+
+.share-joined-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.share-body {
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.share-status {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background-color: var(--info-tint);
+  border: 1px solid var(--info-line);
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: 700;
+  text-align: center;
+}
+
+.share-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.share-group-title {
+  margin: 10px 4px 0;
+  font-size: var(--font-subtitle);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.share-group-title small {
+  display: block;
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.share-card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.share-photo {
+  position: relative;
+  width: 100%;
+  background-color: var(--theme-deep);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.share-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 56vh;
+  object-fit: contain;
+  background-color: #000000;
+}
+
+.share-author {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: 60%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: calc(var(--font-body) - 4px);
+  font-weight: 800;
+  line-height: 1.3;
+  color: #FFFFFF;
+  background-color: rgba(15, 12, 8, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-author .share-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  flex: none;
+}
+
+/* 사진 위에 올라오는 이모지(오른쪽 위) */
+.share-emoji-overlay {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 46%;
+  line-height: 1.2;
+}
+
+.share-emoji-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: calc(var(--font-body) - 2px);
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 사진 위에 올라오는 한마디(왼쪽 아래) */
+.share-msg-overlay {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  line-height: 1.3;
+  max-height: 52%;
+  overflow: hidden;
+}
+
+.share-photo.expanded .share-msg-overlay {
+  overflow-y: auto;
+  max-height: 62%;
+}
+
+.share-bubble {
+  max-width: 88%;
+  padding: 4px 11px;
+  border-radius: 14px 14px 14px 5px;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  font-size: calc(var(--font-body) - 5px);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  word-break: break-all;
+}
+
+.share-bubble b {
+  font-weight: 900;
+  margin-right: 6px;
+  color: var(--theme-accent);
+}
+
+.share-bubble-more {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background-color: rgba(15, 12, 8, 0.72);
+  color: #FFFFFF;
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 800;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* 새 이모지가 올라올 때 떠오르는 효과 */
+.share-float {
+  position: absolute;
+  bottom: 18%;
+  font-size: 44px;
+  line-height: 1;
+  pointer-events: none;
+  animation: share-float-up 1.8s ease-out forwards;
+  z-index: 4;
+}
+
+@keyframes share-float-up {
+  0% { opacity: 0; transform: translateY(12px) scale(0.6); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-150px) scale(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-float { animation-duration: 0.01ms; }
+}
+
+.share-emoji-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  padding: 12px 10px 4px;
+}
+
+.share-emoji-btn {
+  min-height: 56px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background-color: var(--surface);
+  font-family: inherit;
+  font-size: 24px;
+  line-height: 1.1;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.share-emoji-btn small {
+  font-size: 15px;
+  font-weight: 800;
+  min-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-emoji-btn.mine {
+  border-color: var(--theme-accent);
+  background-color: var(--theme-tint-strong);
+  box-shadow: 0 0 0 2px var(--theme-line);
+}
+
+.share-msg-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+
+.share-msg-form .setting-input {
+  min-height: 56px;
+  font-size: var(--font-body);
+}
+
+.share-msg-form .btn-primary {
+  min-height: 56px;
+  padding: 0 20px;
+}
+
+.share-card-foot {
+  padding: 0 12px 14px;
+}
+
+.share-card-foot .btn-secondary {
+  width: 100%;
+  box-shadow: none;
+}
+
+/* 내 로그 / 함께 로그 선택 */
+.log-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 22px;
+  background-color: var(--theme-tint-strong);
+  border: 1px solid var(--theme-line);
+}
+
+.log-mode-switch[hidden],
+.log-mode-hint[hidden],
+.camera-share-badge[hidden] {
+  display: none !important;
+}
+
+.log-mode-btn {
+  min-height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background-color: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--font-btn);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+
+.log-mode-btn[aria-pressed="true"] {
+  background-color: var(--theme-color);
+  color: var(--on-theme);
+  box-shadow: var(--shadow-theme);
+}
+
+.log-mode-hint {
+  margin: 0;
+  text-align: center;
+  font-size: calc(var(--font-body) - 2px);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.camera-share-badge {
+  position: absolute;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-width: 92%;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background-color: rgba(194, 69, 43, 0.92);
+  color: #FFFFFF;
+  font-size: calc(var(--font-body) - 3px);
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}

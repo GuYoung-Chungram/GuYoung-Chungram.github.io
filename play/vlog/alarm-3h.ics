@@ -1,0 +1,92 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//ChungRam//HaruVlog//KO
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:하루 브이로그 알림
+BEGIN:VEVENT
+UID:haru-vlog-3h-09@chungram
+DTSTAMP:20261204T000000Z
+DTSTART:20261201T090000
+DTEND:20261201T090500
+RRULE:FREQ=DAILY
+SUMMARY:📷 하루 브이로그 한 컷!
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.\n폰 화면
+ 의 '하루 브이로그'를 눌러 찍으시면 됩니다.
+URL:https://guyoung-chungram.github.io/play/vlog/?go=camera
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:haru-vlog-3h-12@chungram
+DTSTAMP:20261204T000000Z
+DTSTART:20261201T120000
+DTEND:20261201T120500
+RRULE:FREQ=DAILY
+SUMMARY:📷 하루 브이로그 한 컷!
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.\n폰 화면
+ 의 '하루 브이로그'를 눌러 찍으시면 됩니다.
+URL:https://guyoung-chungram.github.io/play/vlog/?go=camera
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:haru-vlog-3h-15@chungram
+DTSTAMP:20261204T000000Z
+DTSTART:20261201T150000
+DTEND:20261201T150500
+RRULE:FREQ=DAILY
+SUMMARY:📷 하루 브이로그 한 컷!
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.\n폰 화면
+ 의 '하루 브이로그'를 눌러 찍으시면 됩니다.
+URL:https://guyoung-chungram.github.io/play/vlog/?go=camera
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:haru-vlog-3h-18@chungram
+DTSTAMP:20261204T000000Z
+DTSTART:20261201T180000
+DTEND:20261201T180500
+RRULE:FREQ=DAILY
+SUMMARY:📷 하루 브이로그 한 컷!
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.\n폰 화면
+ 의 '하루 브이로그'를 눌러 찍으시면 됩니다.
+URL:https://guyoung-chungram.github.io/play/vlog/?go=camera
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:haru-vlog-3h-21@chungram
+DTSTAMP:20261204T000000Z
+DTSTART:20261201T210000
+DTEND:20261201T210500
+RRULE:FREQ=DAILY
+SUMMARY:📷 하루 브이로그 한 컷!
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.\n폰 화면
+ 의 '하루 브이로그'를 눌러 찍으시면 됩니다.
+URL:https://guyoung-chungram.github.io/play/vlog/?go=camera
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:지금 보이는 것을 한 컷 남겨 보세요.
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

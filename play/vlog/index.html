@@ -82,6 +82,11 @@
         </p>
 
         <div class="action-stack">
+          <div class="log-mode-switch" role="group" aria-label="로그 종류 고르기" hidden>
+            <button type="button" class="log-mode-btn" data-log-mode="personal" aria-pressed="true">🙋 내 로그</button>
+            <button type="button" class="log-mode-btn" data-log-mode="together" aria-pressed="false">👥 함께 로그</button>
+          </div>
+          <p class="log-mode-hint" hidden></p>
           <!-- C-4: 첫 화면 가장 큰 메인 시작/촬영 버튼 -->
           <button type="button" id="btn-cal-shoot" class="btn-camera-giant">
             📷 오늘의 브이로그 시작하기 (촬영)
@@ -111,6 +116,11 @@
 
       <div class="day-screen-body">
         <div class="day-controls-card">
+          <div class="log-mode-switch" role="group" aria-label="로그 종류 고르기" hidden>
+            <button type="button" class="log-mode-btn" data-log-mode="personal" aria-pressed="true">🙋 내 로그</button>
+            <button type="button" class="log-mode-btn" data-log-mode="together" aria-pressed="false">👥 함께 로그</button>
+          </div>
+          <p class="log-mode-hint" hidden></p>
           <!-- C-4: 촬영하기 가장 큰 버튼 -->
           <button type="button" id="btn-day-shoot" class="btn-camera-giant">
             📷 촬영하기
@@ -135,6 +145,9 @@
             </button>
           </div>
           <input type="file" id="input-import-photos" accept="image/*" multiple style="display: none;" />
+          <button type="button" id="btn-open-share" class="btn-secondary" style="width: 100%;" hidden>
+            👥 함께 나눈 사진 보기
+          </button>
         </div>
 
         <div class="cuts-section-header" style="flex-wrap: wrap;">
@@ -173,6 +186,7 @@
 
         <!-- 위쪽 가운데 현재 시각 (투명도 40% 안팎) -->
         <div id="camera-clock" class="camera-clock-overlay">오전 10:00</div>
+        <div id="camera-share-badge" class="camera-share-badge" hidden>👥 함께 로그 · 찍으면 방에 작게 올라가요</div>
 
         <!-- 마이크 켜짐 상시 안내 (맹점 점검 302행) -->
         <div id="camera-mic-pill" class="camera-mic-status-pill" style="display: none;">
@@ -451,7 +465,7 @@
         <!-- S-4: 로그 알림 시간 (매 시간 / 3시간마다 / 끔) -->
         <div class="setting-card">
           <h2 class="setting-title">5. 촬영 알림 시간</h2>
-          <p class="setting-desc">오전 8시부터 오후 9시 사이에만 알림을 보냅니다. 알림을 누르면 카메라가 바로 열립니다.</p>
+          <p class="setting-desc">오전 8시부터 오후 9시 사이에만 알려 드려요. 앱을 닫아 두어도 <b>폰 달력이 알람처럼 울려</b> 드립니다.</p>
           <div class="radio-group-vertical">
             <button type="button" class="option-choice-btn" data-notify="1h">
               <span>매 시간 알리기</span>
@@ -466,6 +480,44 @@
               <span>🔕</span>
             </button>
           </div>
+          <!-- 자동 알림: 폰 달력에 매일 반복 알람 넣기 (서버 없이 갤럭시·아이폰 모두) -->
+          <div id="notify-calendar-box" class="notify-calendar-box">
+            <p class="notify-step-label">마지막 한 단계! 아래 버튼을 한 번만 눌러 주세요.</p>
+            <a id="link-calendar-alarm" class="btn-primary notify-calendar-btn" href="alarm-3h.ics">
+              📅 내 폰에 알림 넣기
+            </a>
+
+            <div class="backup-guide notify-guide" data-os="ios">
+              <p class="backup-guide-title">🍎 아이폰이세요?</p>
+              <ol class="backup-steps">
+                <li>위 <b>‘📅 내 폰에 알림 넣기’</b>를 누릅니다.</li>
+                <li>‘캘린더를 다운로드’ 창이 뜨면 <b>‘허용’</b>을 누릅니다.</li>
+                <li>오른쪽 위 <b>‘모두 추가’</b>를 누르면 끝!</li>
+              </ol>
+            </div>
+            <div class="backup-guide notify-guide" data-os="android">
+              <p class="backup-guide-title">🤖 갤럭시세요?</p>
+              <ol class="backup-steps">
+                <li>위 <b>‘📅 내 폰에 알림 넣기’</b>를 누릅니다.</li>
+                <li>화면 아래 <b>‘열기’</b>를 누릅니다. (안 보이면 화면 맨 위를 끌어내려 ‘다운로드 완료’를 누르세요)</li>
+                <li><b>‘캘린더’</b>를 고르고 <b>‘저장’</b>을 누르면 끝!</li>
+              </ol>
+            </div>
+            <p class="backup-once">💡 알림 시간이 되면 폰 달력이 ‘📷 하루 브이로그 한 컷!’ 하고 알려 드려요. 그때 <b>‘하루 브이로그’ 앱</b>을 눌러 한 컷 찍으시면 됩니다. 알림을 한 번 넣으면 매일 저절로 울려요. <b>다시 누르면 알림이 두 번씩 울리니 한 번만</b> 넣어 주세요.</p>
+          </div>
+
+          <!-- 알림 끄기·바꾸기 안내 -->
+          <details class="notify-off-guide">
+            <summary>🔕 알림을 끄거나 시간을 바꾸고 싶어요</summary>
+            <ol class="backup-steps">
+              <li>폰의 <b>달력(캘린더)</b> 앱을 엽니다.</li>
+              <li>‘📷 하루 브이로그 한 컷!’ 일정을 누릅니다.</li>
+              <li><b>삭제</b> → <b>‘이후 모든 일정(이벤트) 삭제’</b>를 누릅니다.</li>
+              <li>시간마다 일정이 하나씩 있으니, 하루치 일정을 모두 이렇게 지워 주세요. (3시간마다는 5개, 매 시간은 14개)</li>
+              <li>시간을 바꾸려면 지운 뒤 위에서 새 시간을 고르고 ‘📅 내 폰에 알림 넣기’를 다시 누릅니다.</li>
+            </ol>
+          </details>
+
           <button type="button" id="btn-test-notification" class="btn-secondary">
             🔔 지금 알림 테스트하기 (카메라 바로 열림 검증)
           </button>
@@ -546,12 +598,60 @@
           </div>
         </div>
 
+        <!-- 10. 함께 나누기: 같은 6자리 번호(PIN)를 아는 사람끼리 사진 나누기 -->
+        <div class="setting-card" id="setting-share-card">
+          <h2 class="setting-title">10. 👥 함께 나누기</h2>
+          <p class="setting-desc">같은 <b>방 번호(숫자 6자리)</b>를 아는 사람끼리만 사진을 나누고, 사진 위에 이모지와 한마디를 남깁니다. 영상은 나누지 않고 <b>작은 사진(360p)만</b> 올라가요. 올린 사진은 7일 뒤 자동으로 사라집니다.</p>
+          <p id="share-setting-status" class="setting-desc" style="font-weight: 900;"></p>
+          <div id="share-join-box" class="share-join-box">
+            <input type="text" id="input-share-pin" class="setting-input share-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="방 번호 6자리" aria-label="방 번호 6자리" />
+            <button type="button" id="btn-share-join" class="btn-primary">방에 들어가기</button>
+          </div>
+          <div id="share-joined-box" hidden>
+            <p class="setting-desc" style="font-weight: 800;">사진을 찍기 전에 달력·오늘 화면 위쪽에서 <b>‘🙋 내 로그’</b> 와 <b>‘👥 함께 로그’</b> 를 고르세요. <b>함께 로그</b>로 찍은 사진만 방에 작게 올라가고, <b>내 로그</b>는 내 폰에만 남습니다.</p>
+            <div class="share-joined-actions">
+              <button type="button" id="btn-share-open-from-settings" class="btn-primary">👥 함께 나눈 사진 보기</button>
+              <button type="button" id="btn-share-leave" class="btn-secondary">방에서 나가기</button>
+            </div>
+          </div>
+          <p class="setting-desc">💡 방 번호를 아는 사람은 누구나 들어올 수 있어요. 가까운 사람끼리만 알려 주세요.</p>
+        </div>
+
+        <!-- 11. 캐시 지우기: 앱이 임시로 담아 둔 파일만 비운다 (사진·영상·설정은 그대로) -->
+        <div class="setting-card" id="setting-cache-card">
+          <h2 class="setting-title">11. 🧹 앱 새로고침 (캐시 지우기)</h2>
+          <p class="setting-desc">앱이 이상하게 보이거나 새 버전이 안 열릴 때 눌러 주세요. 앱이 임시로 담아 둔 파일만 비우고 새로 불러옵니다.</p>
+          <p class="setting-desc" style="font-weight: 800;">✅ 내가 찍은 사진, 만든 영상, 내 설정, 방 번호는 <b>지워지지 않아요.</b> (배경음악은 다시 내려받아요)</p>
+          <button type="button" id="btn-clear-cache" class="btn-secondary">🧹 캐시 지우고 새로 열기</button>
+          <p id="cache-clear-result" class="setting-desc" style="font-weight: 800;" hidden></p>
+        </div>
+
         <!-- 내 설정 완료 후 '오늘의 브이로그 시작하기'로 이동하는 하단 대형 버튼 -->
         <div class="setting-card setting-card-highlight">
           <button type="button" id="btn-complete-settings-bottom" class="btn-camera-giant">
             🎬 내 설정 완료 · 오늘의 브이로그 시작하기
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         화면 6: 함께 나눈 사진 (같은 방 사람들의 사진 + 이모지·한마디를 사진 위에 표시)
+         ========================================================= -->
+    <section id="screen-share" class="screen" aria-label="함께 나눈 사진 화면">
+      <header class="top-bar">
+        <button type="button" id="btn-share-back" class="btn-back">
+          ◀ 뒤로
+        </button>
+        <h1 class="top-bar-title">👥 함께 나눈 사진</h1>
+      </header>
+      <div class="share-body">
+        <p id="share-screen-status" class="share-status" role="status"></p>
+        <div id="share-empty" class="setting-card" hidden>
+          <p style="margin: 0; font-weight: 900; text-align: center;">아직 나눈 사진이 없어요.</p>
+          <p style="margin: 0; text-align: center;">‘오늘 화면’에서 사진 아래의 <b>‘👥 함께 나누기’</b>를 눌러 보세요.</p>
+        </div>
+        <div id="share-feed" class="share-feed"></div>
       </div>
     </section>
 
@@ -606,6 +706,11 @@
         <div id="cut-viewer-stage" class="viewer-image-stage" title="두 번 두드리면 확대됩니다">
           <img id="cut-modal-img" src="" alt="선택한 사진" />
         </div>
+
+        <!-- 세로로 저장된 사진을 가로로 돌리기 -->
+        <button type="button" id="btn-cut-rotate" class="btn-secondary" style="width: 100%;">
+          ↻ 사진 돌리기 (가로·세로 바꾸기)
+        </button>
 
         <!-- 현장음 재생 버튼 (현장음이 있는 컷일 때 표시) -->
         <button type="button" id="btn-cut-play-audio" class="btn-secondary" style="display: none;">
@@ -690,6 +795,8 @@
   <script src="./db.js"></script>
   <script src="./vlog-engine.js"></script>
   <script src="./media-fix.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script src="./share.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

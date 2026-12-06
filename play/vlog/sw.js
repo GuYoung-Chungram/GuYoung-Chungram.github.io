@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haru-vlog-v18';
+const CACHE_NAME = 'haru-vlog-v21';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   './vlog-engine.js',
   './media-fix.js',
   './lib/mediabunny.min.js',
+  './firebase-config.js',
+  './share.js',
   './app.js',
   './manifest.json',
   './fonts/Pretendard-Light.woff2',
@@ -56,5 +58,21 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
+  );
+});
+
+// 폰 알림을 누르면 앱을 열고 카메라로 바로 간다
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || './index.html?go=camera', self.location.href).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ('navigate' in c && 'focus' in c) {
+          return c.navigate(target).then((w) => (w || c).focus()).catch(() => c.focus());
+        }
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });

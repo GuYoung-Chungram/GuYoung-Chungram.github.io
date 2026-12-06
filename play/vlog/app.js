@@ -184,6 +184,10 @@
       if (pc) pc.classList.remove('zoomed');
     }
 
+    if (state.currentScreen === 'share' && screenName !== 'share') {
+      leaveShareScreen();
+    }
+
     state.currentScreen = screenName;
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
     const target = document.getElementById(`screen-${screenName}`);
@@ -196,6 +200,8 @@
       await renderDayScreen();
     } else if (screenName === 'settings') {
       await renderSettingsScreen();
+    } else if (screenName === 'share') {
+      await renderShareScreen();
     }
   }
 
@@ -299,6 +305,7 @@
     document.getElementById('cal-selected-cut-count').textContent =
       `${selectedCuts.length}장 기록됨`;
 
+    syncLogModeUI();
     const shootBtn = document.getElementById('btn-cal-shoot');
     shootBtn.textContent = isSelToday
       ? '📷 오늘의 브이로그 시작하기 (촬영)'
@@ -354,6 +361,10 @@
       makeVlogBtn.classList.remove('btn-disabled');
     }
     await applySavedVlogButton(makeVlogBtn, state.selectedDateStr, isToday);
+
+    syncLogModeUI();
+    const openShareBtn = document.getElementById('btn-open-share');
+    if (openShareBtn) openShareBtn.hidden = !(shareEnabled() && state.settings.sharePin);
 
     document.getElementById('day-cuts-heading').textContent =
       `남긴 사진 (${cuts.length}장 / 최대 ${MAX_CUTS_PER_DAY}장)`;
@@ -413,6 +424,9 @@
           <button type="button" class="btn-secondary btn-cut-view">
             🔍 크게 보기
           </button>
+          <button type="button" class="btn-secondary cut-share-btn" style="grid-column: 1 / -1;" ${shareEnabled() && (isTogether() || isCutShared(cut)) ? '' : 'hidden'}>
+            👥 ${isCutShared(cut) ? '함께 나눔 취소하기' : '함께 나누기'}
+          </button>
           <button type="button" class="btn-danger btn-cut-direct-delete" style="grid-column: 1 / -1;">
             🗑️ 이 사진 삭제하기
           </button>
@@ -437,6 +451,14 @@
       card.querySelector('.btn-cut-edit').addEventListener('click', openDetail);
       card.querySelector('.btn-cut-view').addEventListener('click', openDetail);
 
+      card.querySelector('.cut-share-btn').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        if (isCutShared(cut)) await unshareCut(cut);
+        else await shareCutNow(cut, false);
+        if (state.currentScreen === 'day') await renderDayScreen();
+      });
+
       const inlineConfirmBox = card.querySelector('.cut-inline-delete-confirm');
       card.querySelector('.btn-cut-direct-delete').addEventListener('click', () => {
         inlineConfirmBox.style.display = 'flex';
@@ -445,7 +467,7 @@
         inlineConfirmBox.style.display = 'none';
       });
       card.querySelector('.btn-inline-del-confirm').addEventListener('click', async () => {
-        await window.HaruDB.deleteCut(cut.id);
+        await deleteCutAndUnshare(cut.id);
         await renderDayScreen();
         showToast('🗑️ 선택한 사진을 지웠어요.');
       });
@@ -467,6 +489,8 @@
   // =========================================================
   async function requestOpenCamera(fromScreen) {
     state.returnScreenFromCamera = fromScreen || state.currentScreen || 'calendar';
+    // 아이폰: 폰을 눕혀 든 것을 알아내려면 '버튼을 누른 순간'에 센서 허락을 받아야 한다
+    void requestHoldSensorPermission();
     // K-7: 카메라와 마이크 권한은 처음 쓸 때 한 번, 이유를 큰 글씨로 설명한 뒤 요청한다
     if (!state.settings.cameraPermissionExplained) {
       document.getElementById('modal-permission').classList.add('open');
@@ -476,6 +500,7 @@
   }
 
   async function openCameraScreen() {
+    syncLogModeUI();
     startHoldSensor();
     state.cameraSessionCount = 0;
     state.sessionCapturedCutIds = [];
@@ -748,6 +773,30 @@
   // 그래서 가로로 찍어도 사진이 세로로 저장됐다. 센서로 '눕혀 든 것'을 알아내 사진을 바로 세운다.
   // ---------------------------------------------------------
   state.heldOrientation = 'portrait';
+  state.holdSensorGotData = false;
+
+  // 아이폰(iOS 13+)은 기울기 센서를 쓰려면 사용자가 누른 순간에 허락을 받아야 한다.
+  // 허락을 안 받으면 센서가 영영 조용해서 '항상 세로'로 저장되던 문제가 있었다.
+  async function requestHoldSensorPermission() {
+    try {
+      const DME = window.DeviceMotionEvent;
+      if (DME && typeof DME.requestPermission === 'function') {
+        const res = await DME.requestPermission();
+        return res === 'granted';
+      }
+    } catch (_) {
+      return false;
+    }
+    return true;
+  }
+
+  // 센서가 없거나 조용할 때: 화면 자체가 돌아가 있으면 그 방향을 따른다
+  function screenAngle() {
+    if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+    if (typeof window.orientation === 'number') return window.orientation;
+    return 0;
+  }
+
   function startHoldSensor() {
     if (state.holdSensorOn || typeof window.DeviceMotionEvent === 'undefined') return;
     state.holdSensorOn = true;
@@ -755,6 +804,7 @@
     window.addEventListener('devicemotion', (e) => {
       const g = e.accelerationIncludingGravity;
       if (!g || g.x == null || g.y == null) return;
+      state.holdSensorGotData = true;
       const x = g.x * iosSign;
       const y = g.y * iosSign;
       if (Math.hypot(x, y) < 4) return; // 책상에 눕혀 놓은 상태면 마지막 방향 유지
@@ -897,6 +947,7 @@
     };
 
     await window.HaruDB.addCut(newCut);
+    void maybeAutoShare(newCut);
     state.sessionCapturedCutIds.push(newCut.id);
     state.cameraSessionCount = state.sessionCapturedCutIds.length;
     state.simSceneIndex += 1;
@@ -966,7 +1017,7 @@
       return;
     }
     const lastCutId = state.sessionCapturedCutIds.pop();
-    await window.HaruDB.deleteCut(lastCutId);
+    await deleteCutAndUnshare(lastCutId);
     state.cameraSessionCount = state.sessionCapturedCutIds.length;
     state.simSceneIndex = Math.max(0, state.simSceneIndex - 1);
     updateCameraCloseButton();
@@ -1390,7 +1441,7 @@
       const saved = await window.HaruDB.getVlog(date, true);
       if (!saved || !saved.blob || !saved.blob.size) return;
       state.settings = await window.HaruDB.saveSettings({ albumReminderDate: date });
-      showToast(`📷 어제(${formatKoreanDateHeader(date)}) 브이로그를 아직 사진첩에 보관하지 않으셨어요. 달력에서 어제를 누르고 ‘내 사진첩에 보관하기’를 눌러 주세요.`, 9000);
+      showToast(`📷 어제(${formatKoreanDateHeader(date)}) 브이로그를 아직 사진첩에 보관하지 않으셨어요. 달력에서 어제 날짜 → ‘이 날의 브이로그 보기’ → ‘내 사진첩에 보관하기’를 눌러 주세요.`, 9000);
     } catch (_) {}
   }
 
@@ -1822,9 +1873,23 @@
 
     // 7. 영상 보관 안내: 내 폰 종류에 맞는 설명만 보여 준다 (모르면 둘 다)
     const os = isIOSDevice() ? 'ios' : isAndroidDevice() ? 'android' : '';
+
+    // 5. 자동 알림: 고른 간격에 맞는 달력 알람 파일 연결, 내 폰 안내만 표시
+    const notifyBox = document.getElementById('notify-calendar-box');
+    const notifyOn = s.notifyInterval === '1h' || s.notifyInterval === '3h';
+    notifyBox.hidden = !notifyOn;
+    if (notifyOn) {
+      document.getElementById('link-calendar-alarm').setAttribute('href', `alarm-${s.notifyInterval}.ics`);
+    }
+    document.querySelectorAll('#notify-calendar-box .notify-guide').forEach((el) => {
+      el.hidden = Boolean(os) && el.getAttribute('data-os') !== os;
+    });
     document.querySelectorAll('#setting-backup-card .backup-guide').forEach((el) => {
       el.hidden = Boolean(os) && el.getAttribute('data-os') !== os;
     });
+
+    renderShareSettings();
+    syncLogModeUI();
 
     // 10장 용량 관리 표시
     const storageInfo = await window.HaruDB.estimateStorage();
@@ -1909,18 +1974,48 @@
       requestOpenCamera('calendar');
     });
 
+    // 폰 알림창에도 띄우기: 안드로이드 크롬은 new Notification()을 막으므로 서비스 워커로 보낸다
     if ('Notification' in window && Notification.permission === 'granted') {
-      try {
-        const n = new Notification('하루 브이로그', {
-          body: '지금 보이는 것을 한 컷 남겨 보세요.'
-        });
-        n.onclick = () => {
-          window.focus();
-          state.selectedDateStr = state.todayDateStr;
-          requestOpenCamera('calendar');
-        };
-      } catch (_) {}
+      const opts = {
+        body: '지금 보이는 것을 한 컷 남겨 보세요.',
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        tag: 'haru-capture',
+        data: { url: './index.html?go=camera' }
+      };
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) => reg.showNotification('하루 브이로그', opts))
+          .catch(() => {});
+      } else {
+        try {
+          const n = new Notification('하루 브이로그', opts);
+          n.onclick = () => {
+            window.focus();
+            state.selectedDateStr = state.todayDateStr;
+            requestOpenCamera('calendar');
+          };
+        } catch (_) {}
+      }
     }
+  }
+
+  // 달력 알림·폰 알림을 누르고 들어오면(?go=camera) 달력을 거치지 않고 카메라로 바로 간다
+  function handleDeepLink() {
+    let go = null;
+    try {
+      const params = new URLSearchParams(location.search);
+      go = params.get('go');
+      if (go || params.has('fresh')) history.replaceState(null, '', location.pathname);
+    } catch (_) {}
+    if (go !== 'camera') return;
+    if (!state.settings.isProfileSetupDone) {
+      // 아이폰: 홈 화면 앱과 사파리는 저장 공간이 따로라 설정이 비어 보일 수 있다
+      showTopBanner('📱 폰 화면에 있는 ‘하루 브이로그’ 아이콘을 눌러서 들어가 주세요. 그래야 찍은 사진이 한곳에 모여요.');
+      return;
+    }
+    state.selectedDateStr = state.todayDateStr;
+    requestOpenCamera('calendar');
   }
 
   // =========================================================
@@ -1959,7 +2054,496 @@
   // =========================================================
   // 이벤트 바인딩 및 초기화
   // =========================================================
+  // =========================================================
+  // 함께 나누기 (PIN 방): 같은 방 번호를 아는 사람끼리 사진만 나누고, 이모지·한마디를 사진 위에 남긴다
+  // =========================================================
+  const share = { off: [], cards: new Map(), returnScreen: 'day' };
+
+  function shareEnabled() {
+    return Boolean(window.HaruShare && window.HaruShare.isConfigured());
+  }
+
+  // 함께 로그 모드인가: 서버가 연결되어 있고, 방에 들어가 있고, '함께 로그'를 골랐을 때만
+  function isTogether() {
+    return Boolean(shareEnabled() && state.settings.sharePin && state.settings.logMode === 'together');
+  }
+
+  // 달력·오늘 화면의 '내 로그 / 함께 로그' 선택 칸과 카메라 안내 표시를 맞춘다
+  function syncLogModeUI() {
+    const canChoose = Boolean(shareEnabled() && state.settings.sharePin);
+    const together = isTogether();
+    document.querySelectorAll('.log-mode-switch').forEach((el) => {
+      el.hidden = !canChoose;
+    });
+    document.querySelectorAll('.log-mode-btn').forEach((btn) => {
+      btn.setAttribute('aria-pressed', (btn.getAttribute('data-log-mode') === 'together') === together ? 'true' : 'false');
+    });
+    document.querySelectorAll('.log-mode-hint').forEach((el) => {
+      el.hidden = !canChoose;
+      el.textContent = together
+        ? '찍은 사진이 방 사람들과 작게 나눠져요. (내 폰에도 그대로 남아요)'
+        : '찍은 사진은 내 폰에만 남아요.';
+    });
+    const badge = document.getElementById('camera-share-badge');
+    if (badge) badge.hidden = !together;
+  }
+
+  function shareName() {
+    return String(state.settings.name || '나').slice(0, 10);
+  }
+
+  function withTimeout(promise, ms) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('network timeout')), ms))
+    ]);
+  }
+
+  // 방에 연결되어 있지 않으면 저장된 방 번호로 다시 연결한다
+  async function ensureShareConnected(silent) {
+    const S = window.HaruShare;
+    if (!shareEnabled() || !state.settings.sharePin) return false;
+    if (S.isJoined()) return true;
+    try {
+      await withTimeout(S.connect(state.settings.sharePin), 15000);
+      return true;
+    } catch (e) {
+      if (!silent) showToast(S.explainError(e));
+      return false;
+    }
+  }
+
+  function isCutShared(cut) {
+    if (!cut || !cut.sharedPostId) return false;
+    const room = window.HaruShare && window.HaruShare.getRoomId();
+    return !room || cut.sharedRoomId === room;
+  }
+
+  async function shareCutNow(cut, quiet) {
+    const S = window.HaruShare;
+    if (!shareEnabled()) return false;
+    if (!state.settings.sharePin) {
+      if (!quiet) {
+        showToast('먼저 ‘내 설정’ 10번에서 방 번호를 넣어 주세요.');
+        await showScreen('settings');
+      }
+      return false;
+    }
+    if (!(await ensureShareConnected(quiet))) return false;
+    try {
+      const id = await withTimeout(
+        S.publishPhoto(cut.imageDataUrl, {
+          name: shareName(),
+          color: state.settings.themeColor,
+          ts: cut.timestamp
+        }),
+        25000
+      );
+      await window.HaruDB.updateCut(cut.id, { sharedPostId: id, sharedRoomId: S.getRoomId() });
+      showToast('👥 함께 나눴어요.');
+      return true;
+    } catch (e) {
+      showToast(
+        String(e && e.message).includes('timeout')
+          ? '인터넷이 약해요. 연결이 좋은 곳에서 다시 눌러 주세요.'
+          : S.explainError(e)
+      );
+      return false;
+    }
+  }
+
+  // 서버에 올린 사진을 거둔다 (조용히 실패해도 폰 안 사진에는 영향 없음)
+  async function unshareCutOnServer(cut) {
+    const S = window.HaruShare;
+    if (!cut || !cut.sharedPostId || !shareEnabled()) return false;
+    try {
+      if (!(await ensureShareConnected(true))) return false;
+      if (cut.sharedRoomId && cut.sharedRoomId !== S.getRoomId()) return false;
+      await withTimeout(S.deletePost(cut.sharedPostId), 8000);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function unshareCut(cut) {
+    const ok = await unshareCutOnServer(cut);
+    await window.HaruDB.updateCut(cut.id, { sharedPostId: null, sharedRoomId: null });
+    showToast(ok ? '나눔을 취소했어요.' : '나눔 표시를 껐어요. (인터넷이 되면 방에서도 사라져요)');
+  }
+
+  async function deleteCutAndUnshare(id) {
+    try {
+      const cut = await window.HaruDB.getCut(id);
+      if (cut && cut.sharedPostId) await unshareCutOnServer(cut);
+    } catch (_) {}
+    return window.HaruDB.deleteCut(id);
+  }
+
+  async function maybeAutoShare(cut) {
+    if (!isTogether()) return;
+    await shareCutNow(cut, true);
+  }
+
+  function slotLabel(ts) {
+    const h = new Date(ts).getHours();
+    const step = state.settings.notifyInterval === '3h' ? 3 : 1;
+    const start = Math.floor(h / step) * step;
+    const fmt = (x) => {
+      const hh = x % 24;
+      return `${hh < 12 ? '오전' : '오후'} ${hh % 12 === 0 ? 12 : hh % 12}시`;
+    };
+    return step === 1 ? fmt(start) : `${fmt(start)} ~ ${fmt(start + step)}`;
+  }
+
+  function localDateKey(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function buildShareCard(p) {
+    const S = window.HaruShare;
+    const mine = p.authorId === S.getUid();
+    const card = document.createElement('article');
+    card.className = 'share-card';
+    card.dataset.id = p.id;
+    card.innerHTML = `
+      <div class="share-photo">
+        <img alt="${escapeHtml(p.name || '')}님이 나눈 사진" />
+        <span class="share-author"><i class="share-dot"></i>${escapeHtml(p.name || '이름 없음')} · ${formatCutTime(p.ts)}</span>
+        <div class="share-emoji-overlay"></div>
+        <div class="share-msg-overlay"></div>
+      </div>
+      <div class="share-emoji-row">
+        ${S.EMOJIS.map(
+          (e) =>
+            `<button type="button" class="share-emoji-btn" data-emoji="${e}" aria-label="${e} 보내기" aria-pressed="false"><span>${e}</span><small></small></button>`
+        ).join('')}
+      </div>
+      <form class="share-msg-form">
+        <input type="text" class="setting-input" maxlength="${S.MAX_MSG}" placeholder="한마디 남기기" aria-label="한마디 남기기" autocomplete="off" />
+        <button type="submit" class="btn-primary">보내기</button>
+      </form>
+      ${mine ? '<div class="share-card-foot"><button type="button" class="btn-secondary share-unshare">🗑️ 내 사진 나눔 취소</button></div>' : ''}
+    `;
+    card.querySelector('img').src = p.img;
+    card.querySelector('.share-dot').style.backgroundColor = p.color || '#2E4560';
+
+    const photo = card.querySelector('.share-photo');
+    photo.addEventListener('click', () => photo.classList.toggle('expanded'));
+
+    card.querySelectorAll('.share-emoji-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await S.toggleEmoji(p.id, btn.dataset.emoji, shareName());
+        } catch (e) {
+          showToast(S.explainError(e));
+        }
+      });
+    });
+
+    const form = card.querySelector('.share-msg-form');
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const input = form.querySelector('input');
+      const text = input.value;
+      if (!text.trim()) return;
+      input.value = '';
+      try {
+        await S.sendMessage(p.id, text, shareName());
+      } catch (e) {
+        input.value = text;
+        showToast(S.explainError(e));
+      }
+    });
+
+    const unBtn = card.querySelector('.share-unshare');
+    if (unBtn) {
+      let armed = null;
+      unBtn.addEventListener('click', async () => {
+        if (!armed) {
+          unBtn.textContent = '정말 취소할까요? 한 번 더 누르세요';
+          armed = setTimeout(() => {
+            armed = null;
+            unBtn.textContent = '🗑️ 내 사진 나눔 취소';
+          }, 4000);
+          return;
+        }
+        clearTimeout(armed);
+        armed = null;
+        try {
+          await S.deletePost(p.id);
+          const cut = (await window.HaruDB.getCutsByDate(localDateKey(p.ts))).find((c) => c.sharedPostId === p.id);
+          if (cut) await window.HaruDB.updateCut(cut.id, { sharedPostId: null, sharedRoomId: null });
+          showToast('나눔을 취소했어요.');
+        } catch (e) {
+          showToast(S.explainError(e));
+        }
+      });
+    }
+    return card;
+  }
+
+  function paintAllShareCards() {
+    const S = window.HaruShare;
+    const uid = S.getUid();
+    const byPost = new Map();
+    S.getReacts().forEach((r) => {
+      if (!byPost.has(r.postId)) byPost.set(r.postId, []);
+      byPost.get(r.postId).push(r);
+    });
+    share.cards.forEach((card, postId) => {
+      const list = byPost.get(postId) || [];
+      const counts = {};
+      const mine = new Set();
+      list.forEach((r) => {
+        if (r.kind !== 'emoji') return;
+        counts[r.emoji] = (counts[r.emoji] || 0) + 1;
+        if (r.authorId === uid) mine.add(r.emoji);
+      });
+      card.querySelectorAll('.share-emoji-btn').forEach((btn) => {
+        const e = btn.dataset.emoji;
+        btn.querySelector('small').textContent = counts[e] ? String(counts[e]) : '';
+        btn.classList.toggle('mine', mine.has(e));
+        btn.setAttribute('aria-pressed', mine.has(e) ? 'true' : 'false');
+      });
+      // 사진 위 이모지 (오른쪽 위)
+      card.querySelector('.share-emoji-overlay').innerHTML = S.EMOJIS.filter((e) => counts[e])
+        .map((e) => `<span class="share-emoji-chip">${e} ${counts[e]}</span>`)
+        .join('');
+      // 사진 위 한마디 (왼쪽 아래): 평소엔 최근 2개, 사진을 누르면 모두
+      const photo = card.querySelector('.share-photo');
+      const msgs = list.filter((r) => r.kind === 'msg').sort((a, b) => a.ts - b.ts);
+      const expanded = photo.classList.contains('expanded');
+      const shown = expanded ? msgs : msgs.slice(-2);
+      const box = card.querySelector('.share-msg-overlay');
+      box.innerHTML = '';
+      if (msgs.length > shown.length) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'share-bubble-more';
+        more.textContent = `앞의 ${msgs.length - shown.length}개 더 보기`;
+        more.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          photo.classList.add('expanded');
+          paintAllShareCards();
+        });
+        box.appendChild(more);
+      }
+      shown.forEach((m) => {
+        const b = document.createElement('div');
+        b.className = 'share-bubble';
+        const who = document.createElement('b');
+        who.textContent = m.name || '';
+        b.appendChild(who);
+        b.appendChild(document.createTextNode(m.text || ''));
+        box.appendChild(b);
+      });
+    });
+  }
+
+  function floatFreshEmojis(fresh) {
+    if (state.currentScreen !== 'share') return;
+    (fresh || []).forEach((r, i) => {
+      if (r.kind !== 'emoji') return;
+      const card = share.cards.get(r.postId);
+      if (!card) return;
+      const el = document.createElement('span');
+      el.className = 'share-float';
+      el.textContent = r.emoji;
+      el.style.left = 12 + Math.random() * 70 + '%';
+      el.style.animationDelay = i * 0.12 + 's';
+      card.querySelector('.share-photo').appendChild(el);
+      setTimeout(() => el.remove(), 2200 + i * 120);
+    });
+  }
+
+  function renderShareFeed() {
+    const S = window.HaruShare;
+    const feed = document.getElementById('share-feed');
+    const cutoff = Date.now() - S.KEEP_DAYS * 24 * 3600 * 1000;
+    const posts = S.getPosts().filter((p) => p.ts >= cutoff && p.img);
+    document.getElementById('share-empty').hidden = posts.length > 0;
+    const keep = new Set();
+    const frag = document.createDocumentFragment();
+    let lastKey = '';
+    posts.forEach((p) => {
+      const key = localDateKey(p.ts) + '|' + slotLabel(p.ts);
+      if (key !== lastKey) {
+        lastKey = key;
+        const title = document.createElement('h2');
+        title.className = 'share-group-title';
+        title.innerHTML = `${escapeHtml(slotLabel(p.ts))}<small>${escapeHtml(formatKoreanDateHeader(localDateKey(p.ts)))}</small>`;
+        frag.appendChild(title);
+      }
+      let card = share.cards.get(p.id);
+      if (!card) {
+        card = buildShareCard(p);
+        share.cards.set(p.id, card);
+      }
+      keep.add(p.id);
+      frag.appendChild(card);
+    });
+    Array.from(share.cards.keys()).forEach((id) => {
+      if (!keep.has(id)) share.cards.delete(id);
+    });
+    feed.innerHTML = '';
+    feed.appendChild(frag);
+    paintAllShareCards();
+  }
+
+  function leaveShareScreen() {
+    share.off.forEach((f) => f());
+    share.off = [];
+  }
+
+  async function renderShareScreen() {
+    const S = window.HaruShare;
+    const status = document.getElementById('share-screen-status');
+    leaveShareScreen();
+    document.getElementById('share-feed').innerHTML = '';
+    share.cards.clear();
+    document.getElementById('share-empty').hidden = true;
+    if (!shareEnabled()) {
+      status.textContent = '함께 나누기는 아직 준비 중이에요.';
+      return;
+    }
+    if (!state.settings.sharePin) {
+      status.textContent = '먼저 ‘내 설정’ 10번에서 방 번호를 넣어 주세요.';
+      return;
+    }
+    status.textContent = '방에 연결하는 중이에요…';
+    if (!(await ensureShareConnected(false))) {
+      status.textContent = '연결하지 못했어요. 인터넷을 확인하고 다시 들어와 주세요.';
+      return;
+    }
+    status.textContent = `방 번호 ${state.settings.sharePin} · 사진은 ${S.KEEP_DAYS}일 뒤 사라져요 · 사진을 누르면 한마디가 모두 보여요`;
+    share.off.push(
+      S.on('posts', renderShareFeed),
+      S.on('reacts', (fresh) => {
+        paintAllShareCards();
+        floatFreshEmojis(fresh);
+      }),
+      S.on('error', (e) => {
+        status.textContent = S.explainError(e);
+      })
+    );
+    renderShareFeed();
+  }
+
+  // 설정 10번 카드: 방 번호 입장·나가기·자동 나누기
+  function renderShareSettings() {
+    const S = window.HaruShare;
+    const card = document.getElementById('setting-share-card');
+    if (!card) return;
+    // 서버가 연결되지 않은 폰에는 카드를 아예 보이지 않는다 (어르신 화면을 어지럽히지 않기)
+    card.hidden = !shareEnabled();
+    if (!shareEnabled()) return;
+    const pin = state.settings.sharePin;
+    document.getElementById('share-join-box').hidden = Boolean(pin);
+    document.getElementById('share-joined-box').hidden = !pin;
+    document.getElementById('share-setting-status').textContent = pin
+      ? `✅ 방 번호 ${pin} 에 들어가 있어요.`
+      : '방 번호 6자리를 넣고 ‘방에 들어가기’를 눌러 주세요.';
+  }
+
+  // 캐시 지우기: 앱이 임시로 담아 둔 파일(오프라인 사본)과 서비스 워커만 비운다.
+  // 사진·영상·설정이 든 저장소(IndexedDB)와 로그인 정보는 건드리지 않는다.
+  async function clearAppCache() {
+    const btn = document.getElementById('btn-clear-cache');
+    const result = document.getElementById('cache-clear-result');
+    btn.disabled = true;
+    result.hidden = false;
+    result.textContent = '비우는 중이에요…';
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      try {
+        sessionStorage.clear();
+      } catch (_) {}
+      result.textContent = '✅ 비웠어요. 잠시 뒤 앱을 새로 불러옵니다. (사진·영상·설정은 그대로예요)';
+      showToast('🧹 임시 파일을 비웠어요. 새로 불러옵니다.');
+      setTimeout(() => {
+        location.replace(location.pathname + '?fresh=' + Date.now());
+      }, 1800);
+    } catch (e) {
+      btn.disabled = false;
+      result.textContent = '지우지 못했어요. 앱을 완전히 닫았다가 다시 열어 주세요.';
+    }
+  }
+
+  function bindShareEvents() {
+    const S = window.HaruShare;
+    document.getElementById('btn-clear-cache').addEventListener('click', clearAppCache);
+    if (!S) return;
+
+    const openShare = (from) => {
+      share.returnScreen = from;
+      showScreen('share');
+    };
+    document.getElementById('btn-open-share').addEventListener('click', () => openShare('day'));
+    document.getElementById('btn-share-open-from-settings').addEventListener('click', () => openShare('settings'));
+    document.getElementById('btn-share-back').addEventListener('click', () => showScreen(share.returnScreen || 'day'));
+
+    const pinInput = document.getElementById('input-share-pin');
+    pinInput.addEventListener('input', () => {
+      pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6);
+    });
+    document.getElementById('btn-share-join').addEventListener('click', async () => {
+      const pin = pinInput.value.trim();
+      if (!/^\d{6}$/.test(pin)) {
+        showToast('방 번호는 숫자 6자리예요.');
+        return;
+      }
+      const btn = document.getElementById('btn-share-join');
+      btn.disabled = true;
+      document.getElementById('share-setting-status').textContent = '방에 들어가는 중이에요…';
+      try {
+        await withTimeout(S.connect(pin), 15000);
+        state.settings = await window.HaruDB.saveSettings({ sharePin: pin });
+        pinInput.value = '';
+        showToast('✅ 방에 들어왔어요.');
+      } catch (e) {
+        showToast(S.explainError(e));
+      } finally {
+        btn.disabled = false;
+        renderShareSettings();
+      }
+    });
+
+    document.getElementById('btn-share-leave').addEventListener('click', async () => {
+      S.disconnect();
+      state.settings = await window.HaruDB.saveSettings({ sharePin: '', logMode: 'personal' });
+      renderShareSettings();
+      syncLogModeUI();
+      showToast(`방에서 나왔어요. 올린 사진은 ${S.KEEP_DAYS}일 뒤 사라져요.`);
+    });
+
+    document.querySelectorAll('[data-log-mode]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const mode = btn.getAttribute('data-log-mode') === 'together' ? 'together' : 'personal';
+        if (state.settings.logMode === mode) return;
+        state.settings = await window.HaruDB.saveSettings({ logMode: mode });
+        syncLogModeUI();
+        if (mode === 'together') void ensureShareConnected(true);
+        showToast(
+          mode === 'together'
+            ? '👥 함께 로그예요. 지금부터 찍는 사진이 방에 작게 올라가요.'
+            : '🙋 내 로그예요. 사진은 내 폰에만 남아요.'
+        );
+        if (state.currentScreen === 'day') await renderDayScreen();
+      });
+    });
+  }
+
   function bindEvents() {
+    bindShareEvents();
     // 달력 화면 이벤트
     document.getElementById('btn-open-settings').addEventListener('click', () => {
       showScreen('settings');
@@ -2042,6 +2626,9 @@
     if (delAllConfirmBtn && delAllConfirmBox) {
       delAllConfirmBtn.addEventListener('click', async () => {
         const targetDate = state.selectedDateStr || state.todayDateStr;
+        for (const c of await window.HaruDB.getCutsByDate(targetDate)) {
+          if (c.sharedPostId) await unshareCutOnServer(c);
+        }
         const deletedCount = await window.HaruDB.deleteCutsByDate(targetDate);
         delAllConfirmBox.style.display = 'none';
         await renderDayScreen();
@@ -2270,6 +2857,48 @@
       closeCutDetailModal();
     });
 
+    // 이미 세로로 저장된 사진을 가로로 바로 세운다 (눌러 돌릴 때마다 시계 방향 90도)
+    const rotateBtn = document.getElementById('btn-cut-rotate');
+    if (rotateBtn) {
+      rotateBtn.addEventListener('click', async () => {
+        const cut = state.activeCut;
+        if (!cut || !cut.imageDataUrl) return;
+        rotateBtn.disabled = true;
+        try {
+          const img = await new Promise((resolve) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = () => resolve(null);
+            im.src = cut.imageDataUrl;
+          });
+          if (!img) {
+            showToast('사진을 돌리지 못했어요.');
+            return;
+          }
+          const c = document.createElement('canvas');
+          c.width = img.naturalHeight || img.height;
+          c.height = img.naturalWidth || img.width;
+          const cx = c.getContext('2d');
+          cx.translate(c.width, 0);
+          cx.rotate(Math.PI / 2);
+          cx.drawImage(img, 0, 0);
+          const compressed = await window.resizeAndCompressImage(c, 1280, 0.85);
+          const updated = await window.HaruDB.updateCut(cut.id, {
+            imageDataUrl: compressed.dataUrl,
+            orientation: compressed.orientation
+          });
+          if (updated) {
+            state.activeCut = updated;
+            document.getElementById('cut-modal-img').src = updated.imageDataUrl;
+            await renderDayScreen();
+            showToast('↻ 사진을 돌렸어요.');
+          }
+        } finally {
+          rotateBtn.disabled = false;
+        }
+      });
+    }
+
     document.getElementById('btn-cut-zoom-toggle').addEventListener('click', () => {
       const stage = document.getElementById('cut-viewer-stage');
       const zoomed = stage.classList.toggle('is-zoomed');
@@ -2329,7 +2958,7 @@
 
     document.getElementById('btn-cut-delete-confirm').addEventListener('click', async () => {
       if (!state.activeCut) return;
-      await window.HaruDB.deleteCut(state.activeCut.id);
+      await deleteCutAndUnshare(state.activeCut.id);
       closeCutDetailModal();
       await renderDayScreen();
       showToast('🗑️ 사진을 지웠어요.');
@@ -2418,8 +3047,21 @@
           } catch (_) {}
         }
         await renderSettingsScreen();
-        const labelMap = { '1h': '매 시간', '3h': '3시간마다', off: '알림 끔' };
-        showToast(`✅ 촬영 알림을 '${labelMap[interval]}'로 설정했어요.`);
+        if (interval === 'off') {
+          showToast('🔕 알림을 껐어요. 이미 넣은 달력 알림은 아래 ‘알림을 끄거나…’ 안내대로 지워 주세요.');
+        } else {
+          const labelMap = { '1h': '매 시간', '3h': '3시간마다' };
+          showToast(`✅ '${labelMap[interval]}'로 골랐어요. 이제 ‘📅 내 폰에 알림 넣기’를 눌러 주세요.`);
+          const box = document.getElementById('notify-calendar-box');
+          if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    });
+
+    document.getElementById('link-calendar-alarm').addEventListener('click', async () => {
+      state.settings = await window.HaruDB.saveSettings({
+        calendarAlarmAddedAt: new Date().toISOString(),
+        calendarAlarmInterval: state.settings.notifyInterval
       });
     });
 
@@ -2493,6 +3135,7 @@
     }
 
     void remindYesterdayAlbum();
+    handleDeepLink();
 
     // 서비스 워커 등록 (비행기 모드 / 오프라인 작동 지원)
     if ('serviceWorker' in navigator) {
