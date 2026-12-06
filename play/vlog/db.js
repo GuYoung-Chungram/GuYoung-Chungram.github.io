@@ -109,7 +109,7 @@ const GUIDE_CARDS = [
 const DEFAULT_SETTINGS = {
   id: 'user_settings',
   profilePhoto: null, // DataURL
-  name: '정구영',
+  name: '홍길동',
   themeColor: '#2E4560',
   notifyInterval: '3h', // '1h' | '3h' | 'off' (기본값 3시간마다, S-4)
   useLocalTimezone: true, // S-5 기본값 켬

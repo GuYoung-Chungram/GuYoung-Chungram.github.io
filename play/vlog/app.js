@@ -2969,7 +2969,7 @@
       const enteredName = nameInput ? nameInput.value.trim().slice(0, 10) : '';
       const wasFirstSetup = !state.settings.isProfileSetupDone;
       state.settings = await window.HaruDB.saveSettings({
-        name: enteredName || state.settings.name || '정구영',
+        name: enteredName || state.settings.name || '홍길동',
         isProfileSetupDone: true
       });
       state.selectedDateStr = state.todayDateStr;
