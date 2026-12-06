@@ -2361,9 +2361,8 @@
   function renderShareFeed() {
     const S = window.HaruShare;
     const feed = document.getElementById('share-feed');
-    const cutoff = Date.now() - S.KEEP_DAYS * 24 * 3600 * 1000;
-    const posts = S.getPosts().filter((p) => p.ts >= cutoff && p.img);
-    document.getElementById('share-empty').hidden = posts.length > 0;
+    const posts = S.getPosts().filter((p) => p.img);
+    document.getElementById('share-empty').hidden = S.getPosts().length > 0;
     const keep = new Set();
     const frag = document.createDocumentFragment();
     let lastKey = '';
@@ -2417,7 +2416,7 @@
       status.textContent = '연결하지 못했어요. 인터넷을 확인하고 다시 들어와 주세요.';
       return;
     }
-    status.textContent = `방 번호 ${state.settings.sharePin} · 사진은 ${S.KEEP_DAYS}일 뒤 사라져요 · 사진을 누르면 한마디가 모두 보여요`;
+    status.textContent = `방 번호 ${state.settings.sharePin} · 오늘 로그만 나눠요 · 사진을 누르면 한마디가 모두 보여요`;
     share.off.push(
       S.on('posts', renderShareFeed),
       S.on('reacts', (fresh) => {
@@ -2522,7 +2521,7 @@
       state.settings = await window.HaruDB.saveSettings({ sharePin: '', logMode: 'personal' });
       renderShareSettings();
       syncLogModeUI();
-      showToast(`방에서 나왔어요. 올린 사진은 ${S.KEEP_DAYS}일 뒤 사라져요.`);
+      showToast('방에서 나왔어요. 올린 사진은 곧 사라져요.');
     });
 
     document.querySelectorAll('[data-log-mode]').forEach((btn) => {

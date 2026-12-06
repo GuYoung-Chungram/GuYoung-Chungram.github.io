@@ -601,7 +601,7 @@
         <!-- 10. 함께 나누기: 같은 6자리 번호(PIN)를 아는 사람끼리 사진 나누기 -->
         <div class="setting-card" id="setting-share-card">
           <h2 class="setting-title">10. 👥 함께 나누기</h2>
-          <p class="setting-desc">같은 <b>방 번호(숫자 6자리)</b>를 아는 사람끼리만 사진을 나누고, 사진 위에 이모지와 한마디를 남깁니다. 영상은 나누지 않고 <b>작은 사진(360p)만</b> 올라가요. 올린 사진은 7일 뒤 자동으로 사라집니다.</p>
+          <p class="setting-desc">같은 <b>방 번호(숫자 6자리)</b>를 아는 사람끼리만 사진을 나누고, 사진 위에 이모지와 한마디를 남깁니다. 영상은 나누지 않고 <b>작은 사진(360p)만</b> 올라가요. <b>그날(오늘) 로그만</b> 나누고, 다시 접속하면 바뀐 것만 받아요. 올린 사진은 이틀 안에 자동으로 사라집니다.</p>
           <p id="share-setting-status" class="setting-desc" style="font-weight: 900;"></p>
           <div id="share-join-box" class="share-join-box">
             <input type="text" id="input-share-pin" class="setting-input share-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="방 번호 6자리" aria-label="방 번호 6자리" />
@@ -795,7 +795,7 @@
   <script src="./db.js"></script>
   <script src="./vlog-engine.js"></script>
   <script src="./media-fix.js"></script>
-  <script src="./firebase-config.js"></script>
+  <script src="./supabase-config.js"></script>
   <script src="./share.js"></script>
   <script src="./app.js"></script>
 </body>
