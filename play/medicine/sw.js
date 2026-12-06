@@ -1,6 +1,6 @@
 /* 약 알림 도우미 — 설치형 앱용 서비스워커
    화면은 늘 새로 받아 오고(최신 수업본), 인터넷이 끊기면 저장해 둔 것을 씁니다. */
-const CACHE = 'yakalim-v1';
+const CACHE = 'yakalim-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
