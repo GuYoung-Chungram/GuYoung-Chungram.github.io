@@ -5,6 +5,72 @@
   },
   "items": [
     {
+      "id": "f-629751396015",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-05",
+      "title": "What it really takes to get value from AI: Highlights from McKinsey Media Day",
+      "url": "https://www.mckinsey.com/featured-insights/what-it-really-takes-to-get-value-from-ai-highlights-from-mckinsey-media-day",
+      "summaryAi": "AI에 돈을 쓰고도 성과를 내는 조직은 드문데, 그 차이를 과제 선정부터 역할 재설계까지 영상으로 풀었습니다.",
+      "stageGuess": [
+        5,
+        10
+      ],
+      "collectedAt": "2026-12-07T01:36:21.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-547007b03fb4",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-04",
+      "title": "Re:Inventing how work gets done in the age of AI",
+      "url": "https://www.mckinsey.com/featured-insights/themes/reinventing-how-work-gets-done-in-the-age-of-ai",
+      "summaryAi": "AWS의 에이전트 도입 경험을 바탕으로 업무 재설계·데이터 기반·변화관리로 AI 성과를 내는 법을 모았습니다.",
+      "stageGuess": [
+        2,
+        4,
+        6
+      ],
+      "collectedAt": "2026-12-07T01:36:21.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-7d007c9d641e",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-03",
+      "title": "Rewiring GCC countries for AI: Realizing value in government",
+      "url": "https://www.mckinsey.com/capabilities/quantumblack/our-insights/rewiring-gcc-countries-for-ai-realizing-value-in-government",
+      "summaryAi": "걸프 국가 정부는 AI 사용은 널리 퍼졌지만 성과가 더디다며, 실행력과 데이터 주권을 함께 챙기라고 조언합니다.",
+      "stageGuess": [
+        1,
+        9,
+        10
+      ],
+      "collectedAt": "2026-12-07T01:36:21.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-3e78be502e44",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-02",
+      "title": "AI economics in action: What four companies have done and learned",
+      "url": "https://www.mckinsey.com/capabilities/quantumblack/our-insights/ai-economics-in-action-what-four-companies-have-done-and-learned",
+      "summaryAi": "AI 비용이 커지는 가운데 네 기업이 비용은 줄이고 성과는 높인 실제 방법과 교훈을 정리했습니다.",
+      "stageGuess": [
+        4,
+        10
+      ],
+      "collectedAt": "2026-12-07T01:36:21.000Z",
+      "promoted": false
+    },
+    {
       "id": "f-3aa73ab28213",
       "sourceId": "mois",
       "sourceType": "gov",
