@@ -50,8 +50,10 @@ dialog{border:1px solid var(--cyan);border-radius:20px;background:#0c1424;color:
 <div class="mapBox"><svg id="map" viewBox="0 0 360 152" preserveAspectRatio="xMidYMid meet" role="img" aria-label="세계 시장 지도"></svg><div class="mapCap">TARGET MARKETS · 2026</div></div>
 <div class="reg" id="reg"></div>
 <div class="tick"><div id="tk"></div></div>
-<div class="cta"><a class="enter" id="goS" href="#"><span>🎮 학습자 입장</span><small>세션 코드와 조 PIN을 입력하면 바로 시작</small></a><a class="enter alt" id="goH" href="#"><span>🎛 강사 콘솔</span><small>세션 만들기 · 타이머 · 시나리오 · 디브리핑</small></a></div>
-<p class="note" id="stat"></p>
+<div class="cta"><div class="enter" id="goS"><span>🎮 학습자 입장</span><small>강사가 알려 준 접속 주소를 입력하세요 (같은 와이파이)</small>
+<form id="af" onsubmit="return go(event)" style="display:flex;gap:8px;margin-top:12px"><input id="ad" placeholder="예: 192.168.0.12:3000" inputmode="url" autocapitalize="off" autocomplete="off" style="flex:1;min-width:0;background:#0a1220;border:1px solid #1f3a63;border-radius:10px;padding:11px 12px;color:var(--text);font:inherit"><button style="background:var(--cyan);color:#04202a;border:0;border-radius:10px;padding:0 18px;font-weight:800;font:inherit;font-weight:800;cursor:pointer">입장</button></form></div>
+<a class="enter alt" id="goH" href="http://localhost:3000/host"><span>🎛 강사 콘솔</span><small>강사 노트북에서 서버를 켠 뒤 누르세요</small></a></div>
+<p class="note">학습자는 강사 노트북과 <b>같은 와이파이</b>에 연결해야 입장할 수 있습니다.</p>
 </div></header>
 <main class="w">
 <section class="sec"><h2>Your Mission</h2><div class="mission"><h3>당신은 이제 막 신흥 시장에 진출한 CEO입니다.</h3>
@@ -75,12 +77,12 @@ dialog{border:1px solid var(--cyan);border-radius:20px;background:#0c1424;color:
 <dialog id="dLesson"><div class="dh"><b>💡 원포인트 경영전략 레슨</b><button class="x" onclick="this.closest('dialog').close()">닫기</button></div><div class="db"><div class="ls" id="ls"></div><div class="ln"><button onclick="showL(-1,true)">← 이전</button><button onclick="showL(1,true)">다음 레슨 →</button></div></div></dialog>
 
 <dialog id="dWarn"><div class="dh"><b>⚠️ 게임 설정 주의사항</b><button class="x" onclick="this.closest('dialog').close()">닫기</button></div><div class="db">
-<h4>강사님</h4><div class="warn">수업 10분 전에 <b>강사 콘솔을 한 번 열어 서버를 깨워 두세요.</b> 무료 서버는 한동안 쓰지 않으면 잠들어, 첫 접속이 30~60초 걸립니다.</div>
-<ul><li><b>지역·AI 조·조 수</b>는 대기실에서만 바꿀 수 있습니다. 분기를 시작하면 고정됩니다.</li><li>시나리오·속보는 <b>분기가 시작되기 전에</b> 해당 분기로 지정해 두면, 학습자 의사결정과 정산에 모두 반영됩니다.</li><li><b>비공개</b>로 건 변수는 학습자에게 보이지 않습니다. 디브리핑에서 공개할 시점을 정해 두세요.</li><li>이미 정산에 반영된 이벤트는 삭제할 수 없습니다.</li><li>세션 코드와 조별 PIN을 학습자에게 알려 주세요. 강사 PIN은 외부에 알리지 마세요.</li><li>서버가 재시작되면 진행 중인 세션이 사라질 수 있습니다. 중요한 수업에서는 분기마다 결과를 확인해 두세요.</li></ul>
-<h4>학습자</h4><ul><li>팀당 하나의 PIN을 씁니다. 다시 접속해도 같은 조 PIN으로 이어서 들어옵니다.</li><li>제한 시간 안에 입력을 마치세요. 화면의 <b>미리보기</b>는 경쟁사가 평소대로 움직인다는 가정이며, 비공개 변수는 반영되지 않습니다.</li><li>스마트폰에서도 되지만 입력 항목이 많아 <b>노트북·태블릿을 권장</b>합니다.</li></ul>
+<h4>강사님 · 수업 전 준비</h4><div class="warn">노트북에서 서버를 켜고(<b>Market X 시작.command</b> 더블클릭), <b>터미널 창은 수업이 끝날 때까지 닫지 마세요.</b> 창에 나온 학생 접속 주소를 화면이나 칠판으로 알려 주세요.</div>
+<ul><li>노트북과 학습자 기기가 <b>같은 와이파이</b>여야 합니다. 게스트·공용 와이파이는 기기끼리 접속을 막는 경우가 있어 <b>사전 테스트</b>를 권합니다. 막혀 있으면 휴대폰 핫스팟을 쓰세요.</li><li>노트북은 <b>전원을 연결</b>하고 절전·덮개 닫기로 꺼지지 않게 하세요. 서버가 멈추면 수업이 멈춥니다.</li><li>처음 실행할 때 맥에서 네트워크 연결 허용 창이 뜨면 <b>허용</b>을 눌러야 학습자가 들어올 수 있습니다.</li><li><b>지역·AI 조·조 수</b>는 대기실에서만 바꿀 수 있습니다. 분기를 시작하면 고정됩니다.</li><li>시나리오·속보는 <b>분기가 시작되기 전에</b> 해당 분기로 지정해 두면, 학습자 의사결정과 정산에 모두 반영됩니다.</li><li><b>비공개</b>로 건 변수는 학습자에게 보이지 않습니다. 디브리핑에서 공개할 시점을 정해 두세요.</li><li>이미 정산에 반영된 이벤트는 삭제할 수 없습니다.</li><li>세션 코드와 조별 PIN은 학습자에게만 알려 주세요. 강사 PIN은 외부에 알리지 마세요.</li></ul>
+<h4>학습자</h4><ul><li>휴대폰 데이터가 아니라 <b>강사와 같은 와이파이</b>에 연결한 상태에서 입장하세요.</li><li>팀당 하나의 PIN을 씁니다. 같은 PIN으로 여러 기기에서 들어올 수 있습니다.</li><li>제한 시간 안에 입력을 마치세요. 화면의 <b>미리보기</b>는 경쟁사가 평소대로 움직인다는 가정이며, 비공개 변수는 반영되지 않습니다.</li><li>스마트폰에서도 되지만 입력 항목이 많아 <b>노트북·태블릿을 권장</b>합니다.</li></ul>
 </div></dialog>
 
-<script src="world.js"></script><script src="game-config.js"></script>
+<script src="world.js"></script>
 <script>
 var R=[{id:'sea',n:'동남아시아',en:'SOUTHEAST ASIA',lon:105,lat:5,sz:'$2.9B',g:'연 +18%',c:'가성비·속도',t:'가격 민감도가 높고 신제품 채택이 빠릅니다. 물량 확보가 곧 점유율입니다.'},
 {id:'eu',n:'유럽연합',en:'EUROPEAN UNION',lon:15,lat:50,sz:'$4.1B',g:'연 +6%',c:'프리미엄·친환경',t:'친환경 인증과 공급망 투명성이 구매 조건입니다. ESG 미달은 곧 리스크입니다.'},
@@ -107,7 +109,6 @@ var L=[['가격은 점유율과 마진의 교환입니다','10%를 내리면 팔
 var li=0;function showL(d,rel){li=rel?(li+d+L.length)%L.length:0;var o=L[li];document.getElementById('ls').innerHTML='<div class="n">LESSON '+(li+1)+' / '+L.length+'</div><h5>'+o[0]+'</h5><p>'+o[1]+'</p><div class="q">🤔 토론 질문: '+o[2]+'</div>';}
 function openD(id){var d=document.getElementById(id);if(d.showModal)d.showModal();else d.setAttribute('open','')}
 document.querySelectorAll('dialog').forEach(function(d){d.addEventListener('click',function(e){if(e.target===d)d.close()})});
-(function(){var u=(window.GAME_URL||'').replace(/\/$/,''),s=document.getElementById('goS'),h=document.getElementById('goH'),t=document.getElementById('stat');
-if(u){s.href=u+'/';h.href=u+'/host';t.textContent='첫 접속은 서버가 깨어나느라 30~60초 걸릴 수 있습니다. 잠시 기다려 주세요.';}
-else{[s,h].forEach(function(a){a.classList.add('off');a.removeAttribute('href')});t.textContent='게임 서버를 준비하는 중입니다. 강사님이 서버를 연결하면 입장 버튼이 활성화됩니다.';}})();
+try{document.getElementById('ad').value=localStorage.getItem('mx_addr')||''}catch(e){}
+function go(e){e.preventDefault();var v=document.getElementById('ad').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!v)return false;try{localStorage.setItem('mx_addr',v)}catch(x){}location.href='http://'+v+'/';return false}
 </script></body></html>
