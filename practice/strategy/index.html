@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MARKET X · 경영 시뮬레이션</title>
+<meta name="description" content="조별로 회사를 운영하며 4분기 동안 투자 의사결정을 겨루는 경영 시뮬레이션 게임">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1652D8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Market X">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+:root{
+  --blue:#1652D8; --blue-d:#0B2F8F; --blue-l:#E8EFFF; --gold:#C58B2E; --gold-l:#FFF3CD;
+  --ink:#10162B; --muted:#5B6479; --line:#DCE3F2; --bg:#F3F6FC; --card:#fff;
+  --good:#12805C; --bad:#C92A2A;
+  --c-marketing:#E8590C; --c-production:#1971C2; --c-fx:#2F9E44; --c-sales:#9C36B5; --c-newbiz:#D6336C; --c-cash:#ADB5BD;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.5}
+body{min-height:100vh;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font:inherit;color:inherit}
+.top{background:linear-gradient(135deg,#2E6BFF,var(--blue) 55%,var(--blue-d));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px}
+.top .row{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}
+.logo{width:40px;height:40px;border-radius:10px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.top h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.3px}
+.top .sub{font-size:13px;opacity:.85}
+.top .right{margin-left:auto;text-align:right;font-size:13px}
+.top .right b{font-size:18px;display:block}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,22,43,.04)}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h3{margin:14px 0 6px;font-size:15px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:13px 18px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;min-height:48px}
+.btn:active{transform:scale(.98)} .btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.block{display:flex;width:100%}
+.btn.ghost{background:var(--blue-l);color:var(--blue)}
+.btn.gold{background:linear-gradient(135deg,#E6B450,var(--gold));color:#3a2600}
+.btn.danger{background:#FDECEC;color:var(--bad)}
+.btn.sm{padding:8px 12px;min-height:38px;font-size:14px;border-radius:10px}
+.field{display:block;margin:10px 0}
+.field span{display:block;font-size:13px;font-weight:700;margin-bottom:5px;color:var(--muted)}
+.input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(22,82,216,.15)}
+.tabs{display:flex;background:var(--blue-l);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-weight:700;color:var(--blue);cursor:pointer}
+.tabs button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.hero{text-align:center;padding:30px 10px 10px}
+.hero img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgba(22,82,216,.35)}
+.hero h2{margin:14px 0 4px;font-size:28px;letter-spacing:.5px}
+.err{background:#FDECEC;color:var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;font-weight:600}
+.ok{background:#E6F6EF;color:var(--good);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;font-weight:600}
+.banner{border-radius:14px;padding:14px 16px;margin-bottom:14px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.open{background:#E6F6EF;color:var(--good)} .banner.locked{background:#FFF4E0;color:#B35C00}
+.banner.revealed,.banner.finished{background:var(--gold-l);color:#7A5200} .banner.lobby{background:var(--blue-l);color:var(--blue)}
+.banner .timer{margin-left:auto;font-variant-numeric:tabular-nums;font-size:20px}
+.news{background:linear-gradient(135deg,#F7FAFF,#EDF3FF);border:1px solid #CFE0FF}
+.news .hl{font-size:18px;font-weight:800;color:var(--blue-d);margin:2px 0 8px}
+.news ul{margin:0;padding-left:20px} .news li{margin:3px 0}
+.cat{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.cat .hd{display:flex;align-items:center;gap:8px;font-weight:800}
+.cat .hd .dot{width:12px;height:12px;border-radius:50%}
+.cat .desc{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.cat .ctl{display:flex;align-items:center;gap:10px}
+.cat input[type=range]{flex:1;accent-color:var(--blue);height:32px}
+.cat .num{width:84px;text-align:right;font-weight:700;padding:8px 10px}
+.sumbar{position:sticky;bottom:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 -4px 16px rgba(16,22,43,.08);margin-top:8px}
+.stack{display:flex;height:14px;border-radius:8px;overflow:hidden;background:#EEF1F7}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right} th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:700}
+.pos{color:var(--good);font-weight:700} .neg{color:var(--bad);font-weight:700}
+.rank{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.rank:last-child{border:0} .rank .n{width:28px;text-align:center;font-weight:800;font-size:18px}
+.rank .nm{flex:1;min-width:0} .rank .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank.me{background:var(--blue-l);border-radius:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:#F1F4FB;border-radius:20px;padding:5px 10px;font-size:13px;font-weight:600}
+.chip.up{background:#E6F6EF;color:var(--good)} .chip.down{background:#FDECEC;color:var(--bad)}
+.big{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.code{font-size:44px;font-weight:900;letter-spacing:8px;color:var(--blue);text-align:center;background:var(--blue-l);border-radius:14px;padding:10px;margin:8px 0;user-select:all}
+.sl{display:flex;align-items:center;gap:10px;margin:8px 0} .sl label{width:120px;font-size:13px;font-weight:700} .sl input{flex:1;accent-color:var(--blue)} .sl output{width:30px;text-align:center;font-weight:800}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700}
+.pill.y{background:#E6F6EF;color:var(--good)} .pill.n{background:#F1F3F5;color:var(--muted)}
+.flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+a.link{color:var(--blue);font-weight:700;cursor:pointer;text-decoration:underline}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="row">
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <div><h1>MARKET X</h1><div class="sub" id="sub">경영 시뮬레이션</div></div>
+  <div class="right" id="topRight"></div>
+</div></div>
+<div class="wrap" id="app"></div>
+
+<script>
+"use strict";
+/* ============ 설정 ============ */
+const SB_URL = "https://zjnucqeoyoixofwufnyx.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpqbnVjcWVveW9peG9md3Vmbnl4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTUwOTgsImV4cCI6MjExMjEzMTA5OH0.E-9SO6iy20cowk9FLdw07rTbeI5I5VXOdrvYgO4euSU";
+const POLL_MS = 2500;
+const CATS = [
+  {k:"marketing", n:"마케팅", e:"📣", d:"브랜드·광고. 수요가 살아날 때 효과가 크고, 경쟁이 심하면 약해집니다."},
+  {k:"production", n:"생산", e:"🏭", d:"설비·공급망. 원가 환경이 좋을 때 유리하고, 수요가 받쳐 주면 더 좋습니다."},
+  {k:"fx", n:"환율 대응", e:"💱", d:"헤지·수출입 거래. 환율이 크게 흔들릴 때 빛납니다."},
+  {k:"sales", n:"영업", e:"🤝", d:"거래처·판매망. 수요를 곧바로 매출로 바꾸지만 경쟁에 민감합니다."},
+  {k:"newbiz", n:"현지 신사업", e:"🌏", d:"해외 현지 진출. 시장이 열리면 크게 벌지만 닫혀 있으면 위험합니다."}
+];
+const COLORS = {marketing:"var(--c-marketing)", production:"var(--c-production)", fx:"var(--c-fx)", sales:"var(--c-sales)", newbiz:"var(--c-newbiz)", cash:"var(--c-cash)"};
+const FACT = [
+  {k:"demand", n:"국내 수요", up:"수요 증가", down:"수요 감소"},
+  {k:"cost", n:"원가 환경", up:"원가 하락", down:"원가 상승"},
+  {k:"fx", n:"환율 변동", up:"변동 확대", down:"변동 축소"},
+  {k:"comp", n:"경쟁 강도", up:"경쟁 심화", down:"경쟁 완화"},
+  {k:"newbiz", n:"현지 시장 개방", up:"개방 확대", down:"규제 강화"}
+];
+
+/* ============ 유틸 ============ */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1 = n => (Math.round(Number(n)*10)/10).toFixed(1);
+const f2 = n => Number(n).toFixed(2);
+const sign = n => (n>0?"+":"") + f2(n);
+const cls = n => n>0 ? "pos" : n<0 ? "neg" : "";
+function store(k, v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||"null"); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
+async function rpc(fn, args){
+  const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    headers:{ "apikey":SB_KEY, "Authorization":"Bearer " + SB_KEY, "Content-Type":"application/json" },
+    body: JSON.stringify(args || {})
+  });
+  const t = await r.text(); let d = null; try{ d = t ? JSON.parse(t) : null; }catch(e){}
+  if(!r.ok) throw new Error((d && d.message) || "요청에 실패했습니다 (" + r.status + ")");
+  return d;
+}
+const medal = i => ["🥇","🥈","🥉"][i] || (i+1);
+
+/* ============ 상태 ============ */
+let ROLE = null;      // 'team' | 'admin' | null
+let SESS = null;      // team: {code, team_id, token, name} / admin: {code, pin}
+let S = null;         // 서버 상태
+let offset = 0;       // 서버시간 - 내 시간
+let pollTimer = null, tickTimer = null, lastSig = "", busy = false;
+let draft = {};       // 조 화면 임시 배분
+let scnDraft = {};    // 강사 화면 임시 시나리오
+let scnQ = 1;         // 강사 편집 중인 분기
+let adminSigPanel = "";
+
+const app = $("#app");
+
+/* ============ 홈 ============ */
+function showHome(msg){
+  stopPoll(); ROLE=null; SESS=null; S=null; lastSig="";
+  $("#sub").textContent = "경영 시뮬레이션"; $("#topRight").innerHTML = "";
+  const savedTeam = store("mx_team"), savedAdmin = store("mx_admin");
+  app.innerHTML = `
+  <div class="hero"><img src="icons/icon-512.png" alt="Market X"><h2>MARKET X</h2>
+    <div class="muted">같은 자본, 다른 선택. 4분기 동안 회사를 키워 보세요.</div></div>
+  ${msg ? `<div class="err">${esc(msg)}</div>` : ""}
+  ${savedTeam ? `<div class="card"><h2>진행 중이던 조</h2><div class="muted small">게임 ${esc(savedTeam.code)} · ${esc(savedTeam.name)}</div>
+    <button class="btn block" style="margin-top:10px" id="resumeTeam">이어서 참가하기</button></div>` : ""}
+  ${savedAdmin ? `<div class="card"><h2>진행 중이던 강사 화면</h2><div class="muted small">게임 ${esc(savedAdmin.code)}</div>
+    <button class="btn block ghost" style="margin-top:10px" id="resumeAdmin">강사 화면으로 돌아가기</button></div>` : ""}
+  <div class="card">
+    <div class="tabs"><button class="on" data-t="join">조로 참가</button><button data-t="rejoin">다시 입장</button><button data-t="admin">강사</button></div>
+    <div id="homeForm"></div>
+    <div id="homeErr"></div>
+  </div>
+  <div class="small muted" style="text-align:center">스마트폰 브라우저의 <b>홈 화면에 추가</b>를 하면 앱처럼 쓸 수 있습니다.</div>`;
+  const tabs = app.querySelectorAll(".tabs button");
+  const setTab = t => { tabs.forEach(b => b.classList.toggle("on", b.dataset.t===t)); renderHomeForm(t); };
+  tabs.forEach(b => b.onclick = () => setTab(b.dataset.t));
+  setTab("join");
+  if(savedTeam) $("#resumeTeam").onclick = () => startTeam(savedTeam);
+  if(savedAdmin) $("#resumeAdmin").onclick = () => startAdmin(savedAdmin);
+}
+function homeErr(m){ $("#homeErr").innerHTML = m ? `<div class="err">${esc(m)}</div>` : ""; }
+function renderHomeForm(t){
+  const box = $("#homeForm"); homeErr("");
+  if(t==="join" || t==="rejoin"){
+    box.innerHTML = `
+      <label class="field"><span>게임 코드 (강사가 알려 줍니다)</span><input class="input" id="fCode" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="예: K7M2Q"></label>
+      <label class="field"><span>조 이름 (12자 이내)</span><input class="input" id="fName" maxlength="12" autocomplete="off" placeholder="예: 1조 청람상사"></label>
+      <label class="field"><span>조 비밀번호 (숫자 4자리 · ${t==="join"?"다시 입장할 때 필요합니다":"처음 정한 번호"})</span><input class="input" id="fPin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label>
+      <button class="btn block" id="fGo">${t==="join"?"참가하기":"다시 입장하기"}</button>`;
+    $("#fGo").onclick = async () => {
+      const code = $("#fCode").value.trim().toUpperCase(), name = $("#fName").value.trim(), pin = $("#fPin").value.trim();
+      if(!code || !name || !pin) return homeErr("게임 코드, 조 이름, 비밀번호를 모두 입력해 주세요");
+      const b = $("#fGo"); b.disabled = true; homeErr("");
+      try{
+        const r = await rpc(t==="join" ? "mx_join" : "mx_rejoin", {p_code:code, p_name:name, p_pin4:pin});
+        const s = {code, team_id:r.team_id, token:r.token, name:r.name};
+        store("mx_team", s); startTeam(s);
+      }catch(e){ homeErr(e.message); b.disabled = false; }
+    };
+  } else {
+    box.innerHTML = `
+      <div class="muted small" style="margin-bottom:6px">새 게임을 만들거나, 만들어 둔 게임에 다시 들어갑니다.</div>
+      <label class="field"><span>강사 비밀번호 (4자 이상)</span><input class="input" id="aPin" type="password" autocomplete="off"></label>
+      <button class="btn block" id="aNew">새 게임 만들기</button>
+      <div style="height:14px"></div>
+      <label class="field"><span>기존 게임 코드</span><input class="input" id="aCode" maxlength="5" autocapitalize="characters" autocomplete="off"></label>
+      <button class="btn block ghost" id="aOld">기존 게임 열기 (위 비밀번호 사용)</button>`;
+    $("#aNew").onclick = async () => {
+      const pin = $("#aPin").value; if(!pin) return homeErr("강사 비밀번호를 입력해 주세요");
+      const b = $("#aNew"); b.disabled = true; homeErr("");
+      try{ const r = await rpc("mx_create_game", {p_pin:pin}); const s = {code:r.code, pin}; store("mx_admin", s); startAdmin(s); }
+      catch(e){ homeErr(e.message); b.disabled = false; }
+    };
+    $("#aOld").onclick = async () => {
+      const pin = $("#aPin").value, code = $("#aCode").value.trim().toUpperCase();
+      if(!pin || !code) return homeErr("게임 코드와 강사 비밀번호를 입력해 주세요");
+      const b = $("#aOld"); b.disabled = true; homeErr("");
+      try{ await rpc("mx_admin_state", {p_code:code, p_pin:pin}); const s = {code, pin}; store("mx_admin", s); startAdmin(s); }
+      catch(e){ homeErr(e.message); b.disabled = false; }
+    };
+  }
+}
+
+/* ============ 폴링 공통 ============ */
+function stopPoll(){ clearInterval(pollTimer); clearInterval(tickTimer); pollTimer = tickTimer = null; }
+function startPoll(fn){
+  stopPoll(); fn();
+  pollTimer = setInterval(fn, POLL_MS);
+  tickTimer = setInterval(tick, 500);
+}
+function serverNow(){ return Date.now() + offset; }
+function remainMs(){ const d = S && S.game && S.game.deadline; return d ? new Date(d).getTime() - serverNow() : null; }
+function fmtTime(ms){ ms = Math.max(0, ms); const s = Math.ceil(ms/1000); return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); }
+function tick(){
+  const el = $("#timer"); if(!el || !S) return;
+  const r = remainMs();
+  if(r===null){ el.textContent = ""; return; }
+  el.textContent = r>0 ? "⏱ " + fmtTime(r) : "⏱ 시간 종료";
+  if(ROLE==="team" && S.game.phase==="open" && r<=0 && !timedOut){ timedOut = true; renderTeam(true); }
+}
+let timedOut = false;
+
+/* ============ 조(학습자) ============ */
+function startTeam(s){
+  ROLE = "team"; SESS = s; S = null; lastSig = ""; draft = {}; timedOut = false;
+  app.innerHTML = `<div class="card muted">불러오는 중…</div>`;
+  startPoll(pollTeam);
+}
+async function pollTeam(){
+  if(busy) return;
+  try{
+    const d = await rpc("mx_state", {p_code:SESS.code, p_team:SESS.team_id, p_token:SESS.token});
+    if(d.error){ store("mx_team", null); return showHome(d.error); }
+    offset = new Date(d.now).getTime() - Date.now();
+    const q0 = S && S.game.quarter, p0 = S && S.game.phase;
+    S = d;
+    if(q0 !== d.game.quarter || p0 !== d.game.phase) timedOut = false;
+    renderTeam(false);
+  }catch(e){ const el = $("#netErr"); if(el) el.textContent = "연결이 불안정합니다. 다시 시도 중…"; }
+}
+function teamSig(){
+  const g = S.game;
+  return [g.phase, g.quarter, S.team.capital, S.submitted, S.history.length, S.teams, timedOut, S.ranking.length].join("|");
+}
+function renderTeam(force){
+  if(!S) return;
+  const sig = teamSig(); const g = S.game;
+  $("#sub").textContent = "게임 " + g.code + " · " + S.team.name;
+  $("#topRight").innerHTML = `자본<b>${f1(S.team.capital)}억</b>`;
+  if(!force && sig === lastSig){ const sc = $("#subCount"); if(sc) sc.textContent = `${S.submitted_count}/${S.teams}개 조 제출`; return; }
+  lastSig = sig;
+  const cap = Number(S.team.capital);
+  let html = `<div id="netErr" class="small muted" style="text-align:center"></div>`;
+  const phaseLabel = {lobby:"참가자를 모으는 중입니다", open:`${g.quarter}분기 의사결정 진행 중`, locked:`${g.quarter}분기 마감 · 결과 공개를 기다립니다`, revealed:`${g.quarter}분기 결과 공개`, finished:"게임 종료 · 최종 결과"}[g.phase];
+  html += `<div class="banner ${g.phase}"><span>${phaseLabel}</span><span class="timer" id="timer"></span></div>`;
+
+  if(g.phase==="lobby"){
+    html += `<div class="card"><h2>대기실</h2><div class="muted">강사가 1분기를 시작하면 화면이 자동으로 바뀝니다. 이 화면을 켜 둔 채로 기다려 주세요.</div>
+      <h3>참가한 조 (${S.ranking.length})</h3><div class="chips">${S.ranking.map(r => `<span class="chip">${esc(r.name)}</span>`).join("")}</div>
+      <div class="muted small" style="margin-top:8px">모든 조의 시작 자본은 <b>100억 원</b>으로 같습니다.</div></div>`;
+  }
+
+  if(g.phase==="open" || g.phase==="locked"){
+    const sc = S.scenario[S.scenario.length-1];
+    if(sc) html += newsCard(sc);
+    const canEdit = g.phase==="open" && !(remainMs()!==null && remainMs()<=0);
+    if(!draft.__q || draft.__q !== g.quarter){
+      draft = {__q:g.quarter}; CATS.forEach(c => draft[c.k] = Number((S.my_alloc||{})[c.k] || 0));
+    }
+    html += `<div class="card"><h2>${g.quarter}분기 투자 배분</h2>
+      <div class="muted small">가진 자본 <b>${f1(cap)}억 원</b> 안에서 자유롭게 나누세요. 쓰지 않은 돈은 현금으로 남고 수익이 없습니다. 한 곳에 몰수록 효율이 떨어집니다.</div>
+      <div style="height:10px"></div>
+      ${CATS.map(c => `<div class="cat"><div class="hd"><span class="dot" style="background:${COLORS[c.k]}"></span>${c.e} ${c.n}</div><div class="desc">${c.d}</div>
+        <div class="ctl"><input type="range" min="0" max="${Math.floor(cap)}" step="1" value="${draft[c.k]}" data-k="${c.k}" ${canEdit?"":"disabled"}>
+        <input class="input num" type="number" min="0" max="${f1(cap)}" step="0.5" inputmode="decimal" value="${draft[c.k]}" data-n="${c.k}" ${canEdit?"":"disabled"}></div></div>`).join("")}
+      <div class="sumbar"><div class="stack" id="stack"></div><div class="legend" id="legend"></div>
+        <div class="flex" style="margin-top:8px;justify-content:space-between"><div>투자 <b id="sumInv">0</b>억 · 현금 <b id="sumCash">0</b>억</div><span class="small muted" id="subCount">${S.submitted_count}/${S.teams}개 조 제출</span></div>
+        <div id="subMsg"></div>
+        ${canEdit ? `<div class="flex" style="margin-top:8px"><button class="btn ghost" id="evenBtn">균등 배분</button><button class="btn gold" style="flex:1" id="subBtn">${S.submitted?"수정해서 다시 제출":"제출하기"}</button></div>`
+          : `<div class="muted small" style="margin-top:8px">${g.phase==="locked"||timedOut?"마감되었습니다.":""} ${S.submitted?"제출한 내용이 그대로 반영됩니다.":"제출하지 않으면 전액 현금으로 처리됩니다."}</div>`}
+      </div></div>`;
+  }
+
+  if(g.phase==="revealed" || g.phase==="finished"){
+    const sc = S.scenario[S.scenario.length-1]; const h = S.history[S.history.length-1];
+    if(h){
+      html += `<div class="card"><h2>${g.quarter}분기 우리 조 성적</h2>
+        <div class="flex" style="justify-content:space-between;align-items:flex-end"><div><div class="muted small">이번 분기 손익</div><div class="big ${cls(h.profit)}">${sign(h.profit)}억</div></div>
+          <div style="text-align:right"><div class="muted small">보유 자본</div><div class="big">${f1(h.capital_end)}억</div></div></div>
+        ${resultTable(h.detail)}
+      </div>`;
+    }
+    if(sc) html += `<div class="card news"><h2>이번 분기의 실제 시장 변수</h2><div class="hl">${esc(sc.title)}</div>${factChips(sc.f)}
+      <div class="muted small">변수가 각 투자처에 어떻게 작용했는지 위 표의 수익률과 비교해 보세요.</div></div>`;
+    html += rankingCard(g.phase==="finished" ? "최종 순위" : "현재 순위");
+    html += compareCard();
+    if(g.phase==="revealed") html += `<div class="card muted" style="text-align:center">다음 분기는 강사가 시작합니다. 우수 조의 접근을 보고 새 전략을 세워 보세요.</div>`;
+    if(g.phase==="finished") html += `<div class="card" style="text-align:center"><h2>수고하셨습니다 🎉</h2><div class="muted">분기별 선택이 결과에 어떤 차이를 만들었는지 돌아보세요.</div></div>`;
+  }
+
+  if(S.history.length > 1 && (g.phase==="open"||g.phase==="locked")){
+    html += `<div class="card"><h2>지난 분기 기록</h2><table><tr><th>분기</th><th>손익</th><th>자본</th></tr>${S.history.map(h => `<tr><td>${h.q}분기</td><td class="${cls(h.profit)}">${sign(h.profit)}</td><td>${f1(h.capital_end)}억</td></tr>`).join("")}</table></div>`;
+  }
+  if((g.phase==="open"||g.phase==="locked") && S.last.length){
+    html += rankingCard("지난 분기까지 순위") + compareCard();
+  }
+  html += `<div style="text-align:center;margin-top:14px"><a class="link small" id="leave">게임에서 나가기</a></div>`;
+  app.innerHTML = html;
+  $("#leave").onclick = () => { if(confirm("이 기기에서 나갑니다. 같은 조 이름과 비밀번호로 다시 입장할 수 있습니다.")){ store("mx_team", null); showHome(); } };
+  if(g.phase==="open" || g.phase==="locked") bindForm(cap, g.phase==="open" && !(remainMs()!==null && remainMs()<=0));
+  tick();
+}
+function newsCard(sc){
+  return `<div class="card news"><div class="muted small">${esc(sc.title)}</div><div class="hl">${esc(sc.headline)}</div>
+    <ul>${(sc.news||[]).map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+    <div class="muted small" style="margin-top:8px">뉴스를 읽고 어떤 투자처가 유리할지 조원들과 토론해 보세요.</div></div>`;
+}
+function factChips(f){
+  return `<div class="chips">${FACT.map(x => { const v = Number((f||{})[x.k]||0); const c = v>0?"up":v<0?"down":""; const t = v>0?x.up:v<0?x.down:"변화 없음";
+    return `<span class="chip ${c}">${x.n}: ${t}${v?` (${v>0?"+":""}${v})`:""}</span>`; }).join("")}</div>`;
+}
+function resultTable(detail){
+  const rows = CATS.map(c => { const d = (detail||{})[c.k] || {amt:0,rate:0,profit:0};
+    return `<tr><td>${c.e} ${c.n}</td><td>${f1(d.amt)}</td><td class="${cls(d.rate)}">${d.rate>0?"+":""}${f2(d.rate)}%</td><td class="${cls(d.profit)}">${sign(d.profit)}</td></tr>`; }).join("");
+  return `<table style="margin-top:10px"><tr><th>투자처</th><th>투자(억)</th><th>시장 수익률</th><th>손익(억)</th></tr>${rows}</table>
+    <div class="muted small" style="margin-top:6px">시장 수익률은 한 곳에 많이 몰릴수록 실제 손익이 그보다 낮아집니다(과열 비용).</div>`;
+}
+function rankingCard(title){
+  const me = S.team.name;
+  return `<div class="card"><h2>${title}</h2>${S.ranking.map((r,i) => { const diff = r.capital - 100;
+    return `<div class="rank ${r.name===me?"me":""}"><div class="n">${medal(i)}</div><div class="nm"><b>${esc(r.name)}</b><span class="small muted">누적 ${diff>=0?"+":""}${f1(diff)}억</span></div><div><b>${f1(r.capital)}억</b></div></div>`; }).join("")}</div>`;
+}
+function stackHtml(alloc, capBefore){
+  const tot = CATS.reduce((a,c) => a + Number((alloc||{})[c.k]||0), 0);
+  const base = Math.max(capBefore || tot, tot, 0.0001);
+  let h = CATS.map(c => { const v = Number((alloc||{})[c.k]||0); return v>0 ? `<i style="width:${v/base*100}%;background:${COLORS[c.k]}" title="${c.n} ${f1(v)}"></i>` : ""; }).join("");
+  const cash = Math.max(0, base - tot); if(cash>0.05) h += `<i style="width:${cash/base*100}%;background:${COLORS.cash}"></i>`;
+  return `<div class="stack">${h}</div>`;
+}
+function legendHtml(){ return `<div class="legend">${CATS.map(c => `<span><b style="background:${COLORS[c.k]}"></b>${c.n}</span>`).join("")}<span><b style="background:${COLORS.cash}"></b>현금</span></div>`; }
+function compareCard(){
+  if(!S.last.length) return "";
+  return `<div class="card"><h2>${S.lq}분기 조별 선택 비교</h2><div class="muted small">다른 조는 어떻게 나눴을까요? 수익이 높은 조의 막대를 살펴보세요.</div>
+    ${S.last.map(r => `<div style="margin-top:12px"><div class="flex" style="justify-content:space-between"><b>${esc(r.name)}</b><span class="${cls(r.profit)}">${sign(r.profit)}억</span></div>${stackHtml(r.alloc, Number(r.capital_end) - Number(r.profit))}</div>`).join("")}${legendHtml()}</div>`;
+}
+function bindForm(cap, canEdit){
+  const sync = () => {
+    const tot = CATS.reduce((a,c) => a + draft[c.k], 0);
+    $("#sumInv").textContent = f1(tot); $("#sumCash").textContent = f1(cap - tot);
+    $("#stack").outerHTML = stackHtml(draft, cap).replace('class="stack"', 'class="stack" id="stack"');
+    $("#legend").innerHTML = legendHtml().replace(/^<div class="legend">|<\/div>$/g, "");
+    const over = tot > cap + 0.001; const sb = $("#subBtn"); if(sb) sb.disabled = over;
+    $("#subMsg").innerHTML = over ? `<div class="err">가진 자본보다 ${f1(tot-cap)}억 많습니다</div>` : "";
+  };
+  const set = (k, v, from) => {
+    v = Math.max(0, Math.min(cap, Math.round(Number(v||0)*10)/10)); draft[k] = v;
+    if(from!=="r") app.querySelector(`[data-k="${k}"]`).value = v;
+    if(from!=="n") app.querySelector(`[data-n="${k}"]`).value = v;
+    sync();
+  };
+  app.querySelectorAll("[data-k]").forEach(el => el.oninput = () => set(el.dataset.k, el.value, "r"));
+  app.querySelectorAll("[data-n]").forEach(el => el.oninput = () => { const v = Math.max(0, Math.round(Number(el.value||0)*10)/10); draft[el.dataset.n] = v; app.querySelector(`[data-k="${el.dataset.n}"]`).value = Math.min(v, cap); sync(); });
+  sync();
+  if(!canEdit) return;
+  $("#evenBtn").onclick = () => { const each = Math.floor(cap/5*10)/10; CATS.forEach(c => set(c.k, each)); };
+  $("#subBtn").onclick = async () => {
+    const b = $("#subBtn"); b.disabled = true; busy = true;
+    try{
+      await rpc("mx_submit", {p_code:SESS.code, p_team:SESS.team_id, p_token:SESS.token, p_alloc:Object.fromEntries(CATS.map(c => [c.k, draft[c.k]]))});
+      busy = false; $("#subMsg").innerHTML = `<div class="ok">제출했습니다. 마감 전에는 다시 수정할 수 있어요.</div>`;
+      S.submitted = true; S.my_alloc = {...draft}; lastSig = teamSig(); b.textContent = "수정해서 다시 제출"; b.disabled = false;
+    }catch(e){ busy = false; $("#subMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; b.disabled = false; }
+  };
+}
+
+/* ============ 강사 ============ */
+function startAdmin(s){
+  ROLE = "admin"; SESS = s; S = null; lastSig = ""; scnDraft = {}; adminSigPanel = "";
+  app.innerHTML = `<div class="card muted">불러오는 중…</div>`;
+  startPoll(pollAdmin);
+}
+async function pollAdmin(){
+  if(busy) return;
+  try{
+    const d = await rpc("mx_admin_state", {p_code:SESS.code, p_pin:SESS.pin});
+    offset = new Date(d.now).getTime() - Date.now();
+    S = d; renderAdmin();
+  }catch(e){
+    if(/비밀번호|찾을 수/.test(e.message)){ store("mx_admin", null); return showHome(e.message); }
+    const el = $("#netErr"); if(el) el.textContent = "연결이 불안정합니다. 다시 시도 중…";
+  }
+}
+function nextEditable(){ const g = S.game; return (g.phase==="lobby"||g.phase==="revealed") ? g.quarter+1 : g.quarter; }
+function adminSig(){ const g = S.game; return [g.phase, g.quarter, g.deadline, S.teams.length, S.results.length].join("|"); }
+function renderAdmin(){
+  const g = S.game;
+  $("#sub").textContent = "강사 화면 · 게임 " + g.code;
+  $("#topRight").innerHTML = `${g.quarter?g.quarter+"/4 분기":"대기"}<b>${S.teams.length}개 조</b>`;
+  if(!app.querySelector("#adminRoot")){
+    app.innerHTML = `<div id="adminRoot"><div id="netErr" class="small muted" style="text-align:center"></div>
+      <div id="aBanner"></div><div id="aCtl"></div><div id="aTeams"></div><div id="aScn"></div><div id="aRes"></div>
+      <div style="text-align:center;margin-top:14px"><a class="link small" id="aLeave">이 화면 닫기 (게임은 유지됩니다)</a></div></div>`;
+    $("#aLeave").onclick = () => showHome();
+    scnQ = nextEditable(); if(scnQ>4) scnQ = 4;
+    lastSig = "";
+  }
+  const sig = adminSig();
+  const phaseLabel = {lobby:"참가자 모집 중", open:`${g.quarter}분기 진행 중`, locked:`${g.quarter}분기 마감됨`, revealed:`${g.quarter}분기 결과 공개됨`, finished:"게임 종료"}[g.phase];
+  $("#aBanner").innerHTML = `<div class="banner ${g.phase}"><span>${phaseLabel}</span><span class="timer" id="timer"></span></div>`;
+  renderTeamsPanel();
+  if(sig !== lastSig){
+    lastSig = sig;
+    renderCtl(); renderResults();
+    if(scnQ < nextEditable() && g.phase!=="finished") scnQ = nextEditable();
+    renderScn();
+  }
+  tick();
+}
+function renderCtl(){
+  const g = S.game; const joinUrl = location.origin + location.pathname;
+  let h = `<div class="card"><div class="muted small">학습자에게 이 코드를 알려 주세요</div><div class="code">${esc(g.code)}</div>
+    <div class="small muted" style="text-align:center;word-break:break-all">입장 주소: ${esc(joinUrl)}</div></div>`;
+  h += `<div class="card"><h2>진행</h2>`;
+  if(g.phase==="lobby" || (g.phase==="revealed" && g.quarter<4)){
+    const nq = g.quarter+1;
+    h += `<label class="field"><span>제한 시간 (분 · 0이면 시간 제한 없음)</span><input class="input" id="minIn" type="number" min="0" max="60" value="${store("mx_min")??5}"></label>
+      <button class="btn block" id="openBtn">${nq}분기 시작하기</button>
+      ${g.phase==="lobby"?`<div class="muted small" style="margin-top:6px">시작 전에 아래에서 ${nq}분기 외부 변수와 뉴스를 확인·수정하세요. 시작 후에는 새 조가 참가할 수 없습니다(1분기 중에는 가능).</div>`:`<div class="muted small" style="margin-top:6px">시작 전에 아래에서 ${nq}분기 외부 변수와 뉴스를 바꿀 수 있습니다.</div>`}`;
+  } else if(g.phase==="open"){
+    h += `<div class="flex"><button class="btn gold" style="flex:1" id="revealBtn">결과 공개</button><button class="btn ghost" id="lockBtn">지금 마감</button></div>
+      <div class="flex" style="margin-top:10px"><input class="input" id="extIn" type="number" min="0" max="60" value="2" style="width:90px"><button class="btn ghost sm" id="extBtn">분 뒤로 시간 재설정</button></div>
+      <div class="muted small" style="margin-top:6px">마감 시간이 지나도 결과는 직접 '결과 공개'를 눌러야 나옵니다. 미제출 조는 전액 현금 처리됩니다.</div>`;
+  } else if(g.phase==="locked"){
+    h += `<button class="btn gold block" id="revealBtn">결과 공개</button><div class="muted small" style="margin-top:6px">모든 조의 결과가 동시에 공개됩니다.</div>`;
+  } else {
+    h += `<div class="muted">게임이 끝났습니다. 아래 최종 결과와 분기별 기록을 확인하세요.</div>`;
+  }
+  h += `</div>`;
+  $("#aCtl").innerHTML = h;
+  const act = async (fn, args, confirmMsg) => {
+    if(confirmMsg && !confirm(confirmMsg)) return; busy = true;
+    try{ await rpc(fn, {p_code:SESS.code, p_pin:SESS.pin, ...args}); }catch(e){ alert(e.message); }
+    busy = false; lastSig = ""; await pollAdmin();
+  };
+  const ob = $("#openBtn"); if(ob) ob.onclick = async () => {
+    const m = Math.max(0, parseInt($("#minIn").value||"0",10)); store("mx_min", m);
+    await saveScn(true); act("mx_admin_open", {p_minutes:m});
+  };
+  const rb = $("#revealBtn"); if(rb) rb.onclick = () => {
+    const miss = S.teams.filter(t => !t.submitted).length;
+    act("mx_admin_reveal", {}, miss ? `${miss}개 조가 아직 제출하지 않았습니다. 그래도 결과를 공개할까요?` : "결과를 공개할까요? 되돌릴 수 없습니다.");
+  };
+  const lb = $("#lockBtn"); if(lb) lb.onclick = () => act("mx_admin_lock", {});
+  const eb = $("#extBtn"); if(eb) eb.onclick = () => act("mx_admin_deadline", {p_minutes: Math.max(0, parseInt($("#extIn").value||"0",10))});
+}
+function renderTeamsPanel(){
+  const g = S.game; const showSub = g.phase==="open" || g.phase==="locked";
+  const done = S.teams.filter(t => t.submitted).length;
+  $("#aTeams").innerHTML = `<div class="card"><h2>참가 조 ${S.teams.length}${showSub?` · 제출 ${done}/${S.teams.length}`:""}</h2>
+    ${S.teams.length ? S.teams.map(t => `<div class="rank"><div class="nm"><b>${esc(t.name)}</b><span class="small muted">자본 ${f1(t.capital)}억</span></div>${showSub?`<span class="pill ${t.submitted?"y":"n"}">${t.submitted?"제출함":"대기"}</span>`:""}</div>
+      ${showSub && t.alloc ? `<div style="padding:0 4px 8px">${stackHtml(t.alloc, Number(t.capital))}</div>` : ""}`).join("") : `<div class="muted">아직 참가한 조가 없습니다.</div>`}
+    ${showSub?legendHtml():""}</div>`;
+}
+function scnOf(q){
+  if(scnDraft[q]) return scnDraft[q];
+  const s = S.scenario[q-1]; return JSON.parse(JSON.stringify(s));
+}
+function renderScn(){
+  const g = S.game; const first = (g.phase==="lobby"||g.phase==="revealed") ? g.quarter+1 : g.quarter;
+  const el = $("#aScn");
+  if(g.phase==="finished"){ el.innerHTML = ""; return; }
+  const editable = []; for(let q=first; q<=4; q++) editable.push(q);
+  if(!editable.includes(scnQ)) scnQ = first;
+  const sc = scnOf(scnQ);
+  el.innerHTML = `<div class="card"><h2>외부 변수 · 뉴스 설정</h2>
+    <div class="muted small">학습자에게는 제목·뉴스만 보이고, 숫자 변수는 결과 공개 때 알려집니다. 값은 −2(불리)~+2(유리)입니다.</div>
+    <div class="tabs" style="margin-top:10px">${editable.map(q => `<button data-q="${q}" class="${q===scnQ?"on":""}">${q}분기</button>`).join("")}</div>
+    <label class="field"><span>제목</span><input class="input" id="sTitle" maxlength="60" value="${esc(sc.title)}"></label>
+    <label class="field"><span>한 줄 헤드라인</span><input class="input" id="sHead" maxlength="120" value="${esc(sc.headline)}"></label>
+    <label class="field"><span>뉴스 (한 줄에 하나)</span><textarea class="input" id="sNews" rows="4">${esc((sc.news||[]).join("\n"))}</textarea></label>
+    <h3>시장 변수</h3>
+    ${FACT.map(x => `<div class="sl"><label>${x.n}${x.k==="cost"?"<br><span class='small muted'>+ = 원가 하락</span>":""}</label><input type="range" min="-2" max="2" step="1" data-f="${x.k}" value="${Number((sc.f||{})[x.k]||0)}"><output>${Number((sc.f||{})[x.k]||0)}</output></div>`).join("")}
+    <div class="flex" style="margin-top:10px"><button class="btn" id="sSave">저장</button><span id="sMsg" class="small"></span></div></div>`;
+  el.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { collectScn(); scnQ = Number(b.dataset.q); renderScn(); });
+  el.querySelectorAll("[data-f]").forEach(i => i.oninput = () => { i.nextElementSibling.textContent = i.value; collectScn(); });
+  ["sTitle","sHead","sNews"].forEach(id => $("#"+id).oninput = collectScn);
+  $("#sSave").onclick = async () => { const ok = await saveScn(false); $("#sMsg").innerHTML = ok ? `<span class="pos">저장했습니다</span>` : ""; };
+}
+function collectScn(){
+  if(!$("#sTitle")) return;
+  scnDraft[scnQ] = { title:$("#sTitle").value, headline:$("#sHead").value, news:$("#sNews").value.split("\n").map(s => s.trim()).filter(Boolean),
+    f:Object.fromEntries(FACT.map(x => [x.k, Number(document.querySelector(`[data-f="${x.k}"]`).value)])) };
+}
+async function saveScn(silent){
+  collectScn(); const g = S.game; busy = true; let ok = true;
+  for(const key of Object.keys(scnDraft)){
+    const q = Number(key); const d = scnDraft[q];
+    if(q < g.quarter || (q===g.quarter && (g.phase==="revealed"||g.phase==="finished"))){ delete scnDraft[q]; continue; }
+    try{ await rpc("mx_admin_set_scenario", {p_code:SESS.code, p_pin:SESS.pin, p_q:q, p_scn:d}); delete scnDraft[q]; }
+    catch(e){ ok = false; if(!silent) alert(e.message); }
+  }
+  busy = false; return ok;
+}
+function renderResults(){
+  const g = S.game; const el = $("#aRes");
+  const qs = [...new Set(S.results.map(r => r.q))];
+  if(!qs.length){ el.innerHTML = ""; return; }
+  const fin = S.teams.slice().sort((a,b) => b.capital - a.capital);
+  let h = `<div class="card"><h2>${g.phase==="finished"?"최종 순위":"현재 순위"}</h2>${fin.map((t,i) => `<div class="rank"><div class="n">${medal(i)}</div><div class="nm"><b>${esc(t.name)}</b><span class="small muted">누적 ${t.capital-100>=0?"+":""}${f1(t.capital-100)}억</span></div><b>${f1(t.capital)}억</b></div>`).join("")}</div>`;
+  h += qs.slice().reverse().map(q => {
+    const rows = S.results.filter(r => r.q===q); const sc = S.scenario[q-1];
+    return `<div class="card"><h2>${q}분기 결과 · ${esc(sc.title)}</h2>${factChips(sc.f)}
+      ${rows.map(r => `<div style="margin-top:12px"><div class="flex" style="justify-content:space-between"><b>${esc(r.name)}</b><span><span class="${cls(r.profit)}">${sign(r.profit)}억</span> <span class="muted small">→ ${f1(r.capital_end)}억</span></span></div>${stackHtml(r.alloc, Number(r.capital_end)-Number(r.profit))}</div>`).join("")}${legendHtml()}</div>`;
+  }).join("");
+  el.innerHTML = h;
+}
+
+/* ============ 시작 ============ */
+(function init(){
+  const sp = new URLSearchParams(location.search); const code = (sp.get("code")||"").toUpperCase();
+  showHome();
+  if(code){ const t = document.querySelector('.tabs button[data-t="join"]'); if(t) t.click(); const c = $("#fCode"); if(c) c.value = code; }
+})();
+</script>
+</body>
+</html>
