@@ -184,7 +184,7 @@
       if (pc) pc.classList.remove('zoomed');
     }
 
-    if (state.currentScreen === 'share' && screenName !== 'share') {
+    if ((state.currentScreen === 'share' && screenName !== 'share') || (state.currentScreen === 'day' && screenName !== 'day')) {
       leaveShareScreen();
     }
 
@@ -384,6 +384,19 @@
 
     const listEl = document.getElementById('day-cuts-list');
     listEl.innerHTML = '';
+
+    // 함께 로그(오늘)이면 '남긴 사진' 대신 이 방에서 나눈 사진을 보여 준다
+    const showShared = Boolean(isToday && isTogether());
+    document.getElementById('day-cuts-header').hidden = showShared;
+    listEl.hidden = showShared;
+    if (deleteAllConfirmBox) deleteAllConfirmBox.style.display = 'none';
+    document.getElementById('day-share-section').hidden = !showShared;
+    if (openShareBtn) openShareBtn.hidden = showShared || !(shareEnabled() && state.settings.sharePin);
+    if (showShared) {
+      void mountDayShare();
+      return;
+    }
+    leaveShareScreen();
 
     if (cuts.length === 0) {
       const emptyCard = document.createElement('div');
@@ -2003,11 +2016,17 @@
   // 달력 알림·폰 알림을 누르고 들어오면(?go=camera) 달력을 거치지 않고 카메라로 바로 간다
   function handleDeepLink() {
     let go = null;
+    let room = null;
     try {
       const params = new URLSearchParams(location.search);
       go = params.get('go');
-      if (go || params.has('fresh')) history.replaceState(null, '', location.pathname);
+      room = params.get('room');
+      if (go || room || params.has('fresh')) history.replaceState(null, '', location.pathname);
     } catch (_) {}
+    if (room && /^\d{6}$/.test(room)) {
+      offerInvite(room);
+      return;
+    }
     if (go !== 'camera') return;
     if (!state.settings.isProfileSetupDone) {
       // 아이폰: 홈 화면 앱과 사파리는 저장 공간이 따로라 설정이 비어 보일 수 있다
@@ -2081,7 +2100,7 @@
     document.querySelectorAll('.log-mode-hint').forEach((el) => {
       el.hidden = !canChoose;
       el.textContent = together
-        ? '찍은 사진이 방 사람들과 작게 나눠져요. (내 폰에도 그대로 남아요)'
+        ? '찍은 사진이 방 사람들과 작게 나눠져요. 나눈 사진은 오늘 하루만 남아요. (내 폰에는 그대로 남아요)'
         : '찍은 사진은 내 폰에만 남아요.';
     });
     const badge = document.getElementById('camera-share-badge');
@@ -2343,7 +2362,7 @@
   }
 
   function floatFreshEmojis(fresh) {
-    if (state.currentScreen !== 'share') return;
+    if (state.currentScreen !== 'share' && state.currentScreen !== 'day') return;
     (fresh || []).forEach((r, i) => {
       if (r.kind !== 'emoji') return;
       const card = share.cards.get(r.postId);
@@ -2358,11 +2377,48 @@
     });
   }
 
+  // 같은 사진 카드를 '함께 나눈 사진' 화면과 오늘 화면(함께 로그) 두 곳에서 쓴다
+  function shareFeedEls() {
+    return state.currentScreen === 'day'
+      ? { feed: document.getElementById('day-share-feed'), empty: document.getElementById('day-share-empty'), status: document.getElementById('day-share-status') }
+      : { feed: document.getElementById('share-feed'), empty: document.getElementById('share-empty'), status: document.getElementById('share-screen-status') };
+  }
+
+  async function mountDayShare() {
+    const S = window.HaruShare;
+    const els = shareFeedEls();
+    leaveShareScreen();
+    els.feed.innerHTML = '';
+    share.cards.clear();
+    els.empty.hidden = true;
+    els.status.textContent = '방에 연결하는 중이에요…';
+    const ok = await ensureShareConnected(true);
+    // 기다리는 사이 내 로그로 바꾸었거나 다른 화면으로 갔으면 그만둔다
+    if (state.currentScreen !== 'day' || !isTogether()) return;
+    if (!ok) {
+      els.status.textContent = '방에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+      return;
+    }
+    els.status.textContent = `방 번호 ${state.settings.sharePin} · 사진을 누르면 한마디가 모두 보여요`;
+    share.off.push(
+      S.on('posts', renderShareFeed),
+      S.on('reacts', (fresh) => {
+        paintAllShareCards();
+        floatFreshEmojis(fresh);
+      }),
+      S.on('error', (e) => {
+        els.status.textContent = S.explainError(e);
+      })
+    );
+    renderShareFeed();
+  }
+
   function renderShareFeed() {
     const S = window.HaruShare;
-    const feed = document.getElementById('share-feed');
+    const els = shareFeedEls();
+    const feed = els.feed;
     const posts = S.getPosts().filter((p) => p.img);
-    document.getElementById('share-empty').hidden = S.getPosts().length > 0;
+    els.empty.hidden = S.getPosts().length > 0;
     const keep = new Set();
     const frag = document.createDocumentFragment();
     let lastKey = '';
@@ -2441,9 +2497,10 @@
     const pin = state.settings.sharePin;
     document.getElementById('share-join-box').hidden = Boolean(pin);
     document.getElementById('share-joined-box').hidden = !pin;
+    document.getElementById('share-room-number').textContent = pin || '';
     document.getElementById('share-setting-status').textContent = pin
-      ? `✅ 방 번호 ${pin} 에 들어가 있어요.`
-      : '방 번호 6자리를 넣고 ‘방에 들어가기’를 눌러 주세요.';
+      ? '✅ 방에 들어가 있어요.'
+      : '새 방을 만들거나, 친구의 QR을 찍거나, 받은 번호를 넣어 주세요.';
   }
 
   // 캐시 지우기: 앱이 임시로 담아 둔 파일(오프라인 사본)과 서비스 워커만 비운다.
@@ -2477,6 +2534,162 @@
     }
   }
 
+  // =========================================================
+  // 함께 로그 방 입장: 새 방 만들기(번호 자동) · 번호로 들어가기 · QR 보여주기/찍기 · 링크(?room=)로 들어오기
+  // =========================================================
+  function inviteUrl(pin) {
+    return location.origin + location.pathname + '?room=' + pin;
+  }
+
+  // QR 안의 글(링크 또는 숫자 6자리)에서 방 번호를 꺼낸다
+  function pinFromText(text) {
+    const t = String(text || '').trim();
+    if (/^\d{6}$/.test(t)) return t;
+    try {
+      const pin = new URL(t).searchParams.get('room');
+      if (pin && /^\d{6}$/.test(pin)) return pin;
+    } catch (_) {}
+    return null;
+  }
+
+  const scriptLoads = new Map();
+  function loadScriptOnce(src) {
+    if (!scriptLoads.has(src)) {
+      scriptLoads.set(src, new Promise((resolve, reject) => {
+        const el = document.createElement('script');
+        el.src = src;
+        el.onload = resolve;
+        el.onerror = () => { scriptLoads.delete(src); reject(new Error('network script load')); };
+        document.head.appendChild(el);
+      }));
+    }
+    return scriptLoads.get(src);
+  }
+
+  // 방에 들어가고(mode: create/join), 성공하면 번호를 이 폰에 저장한다
+  async function enterShareRoom(pin, mode) {
+    const S = window.HaruShare;
+    document.getElementById('share-setting-status').textContent = mode === 'create' ? '새 방을 만드는 중이에요…' : '방에 들어가는 중이에요…';
+    try {
+      let finalPin = pin;
+      if (mode === 'create') finalPin = await withTimeout(S.createRoom(), 20000);
+      else await withTimeout(S.connect(pin, 'join'), 15000);
+      state.settings = await window.HaruDB.saveSettings({ sharePin: finalPin });
+      showToast(mode === 'create' ? '✅ 새 방을 만들었어요. 친구에게 QR을 보여 주세요.' : '✅ 방에 들어왔어요.');
+      return finalPin;
+    } catch (e) {
+      showToast(S.explainError(e));
+      return null;
+    } finally {
+      renderShareSettings();
+      syncLogModeUI();
+    }
+  }
+
+  async function showMyQr() {
+    const pin = state.settings.sharePin;
+    if (!pin) return;
+    document.getElementById('share-qr-number').textContent = pin;
+    document.getElementById('modal-share-qr').classList.add('open');
+    try {
+      await loadScriptOnce('./lib/qrcode-generator.js');
+      const qr = window.qrcode(0, 'M');
+      qr.addData(inviteUrl(pin));
+      qr.make();
+      const canvas = document.getElementById('share-qr-canvas');
+      const n = qr.getModuleCount();
+      const quiet = 2;
+      const cell = Math.floor(canvas.width / (n + quiet * 2));
+      const size = cell * (n + quiet * 2);
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#000';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+        }
+      }
+    } catch (_) {
+      showToast('QR을 만들지 못했어요. 인터넷을 확인해 주세요. (방 번호로도 들어갈 수 있어요)');
+    }
+  }
+
+  const scan = { stream: null, timer: null, busy: false };
+
+  function stopScan() {
+    if (scan.timer) clearInterval(scan.timer);
+    scan.timer = null;
+    scan.busy = false;
+    if (scan.stream) scan.stream.getTracks().forEach((t) => t.stop());
+    scan.stream = null;
+    const video = document.getElementById('share-scan-video');
+    if (video) video.srcObject = null;
+    document.getElementById('modal-share-scan').classList.remove('open');
+  }
+
+  async function startScan() {
+    const status = document.getElementById('share-scan-status');
+    status.textContent = 'QR이 화면 가운데 오게 해 주세요.';
+    document.getElementById('modal-share-scan').classList.add('open');
+    try {
+      await loadScriptOnce('./lib/jsQR.js');
+      scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    } catch (e) {
+      stopScan();
+      showToast('카메라를 열지 못했어요. 폰 카메라 앱으로 QR을 찍거나, 방 번호를 직접 넣어 주세요.');
+      return;
+    }
+    const video = document.getElementById('share-scan-video');
+    video.srcObject = scan.stream;
+    try { await video.play(); } catch (_) {}
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    scan.timer = setInterval(async () => {
+      if (scan.busy || !video.videoWidth) return;
+      const scale = Math.min(1, 480 / video.videoWidth);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const hit = window.jsQR && window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      if (!hit) return;
+      const pin = pinFromText(hit.data);
+      if (!pin) {
+        status.textContent = '하루 브이로그 방 QR이 아니에요. 다른 QR을 비춰 주세요.';
+        return;
+      }
+      scan.busy = true;
+      stopScan();
+      await enterShareRoom(pin, 'join');
+    }, 250);
+  }
+
+  // 링크(?room=번호)로 들어오면 "이 방에 들어갈까요?"를 물어본다
+  function offerInvite(pin) {
+    if (!shareEnabled()) return;
+    if (state.settings.sharePin === pin) {
+      showToast('이미 이 방에 들어와 있어요.');
+      return;
+    }
+    if (!state.settings.isProfileSetupDone) {
+      // 아이폰: 사파리와 홈 화면 앱은 저장 공간이 따로다. 번호를 크게 알려 주고 앱 안에서 넣게 한다.
+      showTopBanner(`📱 방 번호는 ${pin} 예요. 먼저 ‘내 설정’을 마친 뒤, 10번 ‘번호로 들어가기’에 이 번호를 넣어 주세요.`);
+      return;
+    }
+    document.getElementById('share-invite-number').textContent = pin;
+    const modal = document.getElementById('modal-share-invite');
+    modal.classList.add('open');
+    document.getElementById('btn-share-invite-no').onclick = () => modal.classList.remove('open');
+    document.getElementById('btn-share-invite-yes').onclick = async () => {
+      modal.classList.remove('open');
+      await showScreen('settings');
+      await enterShareRoom(pin, 'join');
+    };
+  }
+
   function bindShareEvents() {
     const S = window.HaruShare;
     document.getElementById('btn-clear-cache').addEventListener('click', clearAppCache);
@@ -2502,18 +2715,35 @@
       }
       const btn = document.getElementById('btn-share-join');
       btn.disabled = true;
-      document.getElementById('share-setting-status').textContent = '방에 들어가는 중이에요…';
+      if (await enterShareRoom(pin, 'join')) pinInput.value = '';
+      btn.disabled = false;
+    });
+
+    document.getElementById('btn-share-create').addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      const pin = await enterShareRoom(null, 'create');
+      btn.disabled = false;
+      if (pin) await showMyQr();
+    });
+    document.getElementById('btn-share-scan').addEventListener('click', startScan);
+    document.getElementById('btn-share-scan-close').addEventListener('click', stopScan);
+    document.getElementById('btn-share-show-qr').addEventListener('click', showMyQr);
+    document.getElementById('btn-share-qr-close').addEventListener('click', () => {
+      document.getElementById('modal-share-qr').classList.remove('open');
+    });
+    document.getElementById('btn-share-qr-send').addEventListener('click', async () => {
+      const pin = state.settings.sharePin;
+      if (!pin) return;
+      const url = inviteUrl(pin);
+      const text = `하루 브이로그 함께 로그 방이에요. 이 링크를 누르면 들어와요. (방 번호 ${pin})`;
       try {
-        await withTimeout(S.connect(pin), 15000);
-        state.settings = await window.HaruDB.saveSettings({ sharePin: pin });
-        pinInput.value = '';
-        showToast('✅ 방에 들어왔어요.');
-      } catch (e) {
-        showToast(S.explainError(e));
-      } finally {
-        btn.disabled = false;
-        renderShareSettings();
-      }
+        if (navigator.share) await navigator.share({ title: '하루 브이로그 함께 로그', text, url });
+        else {
+          await navigator.clipboard.writeText(`${text}\n${url}`);
+          showToast('링크를 복사했어요. 카톡에 붙여 넣어 보내 주세요.');
+        }
+      } catch (_) {}
     });
 
     document.getElementById('btn-share-leave').addEventListener('click', async () => {

@@ -150,7 +150,7 @@
           </button>
         </div>
 
-        <div class="cuts-section-header" style="flex-wrap: wrap;">
+        <div class="cuts-section-header" id="day-cuts-header" style="flex-wrap: wrap;">
           <h2 id="day-cuts-heading">남긴 사진 (0장 / 최대 60장)</h2>
           <button type="button" id="btn-delete-all-day-cuts" class="btn-danger" style="display: none; padding: 10px 16px; min-height: 56px;">
             🗑️ 전체 삭제
@@ -173,6 +173,20 @@
         </div>
 
         <div id="day-cuts-list" class="cuts-list"></div>
+
+        <!-- 함께 로그를 고르면 위의 '남긴 사진' 대신 이 방 사람들이 나눈 사진이 보인다 -->
+        <div id="day-share-section" hidden>
+          <div class="cuts-section-header">
+            <h2>👥 함께 나눈 사진</h2>
+          </div>
+          <p class="share-today-note">📅 함께 나눈 사진은 <b>오늘 하루만</b> 남아요. 내일이면 사라져요. (내가 찍은 사진은 ‘내 로그’에 그대로 있어요)</p>
+          <p id="day-share-status" class="share-status" role="status"></p>
+          <div id="day-share-empty" class="setting-card" hidden>
+            <p style="margin: 0; text-align: center; font-weight: 900;">아직 나눈 사진이 없어요.</p>
+            <p style="margin: 0; text-align: center;">위의 <strong>“촬영하기”</strong>로 찍으면 이곳에 바로 올라와요.</p>
+          </div>
+          <div id="day-share-feed" class="share-feed"></div>
+        </div>
       </div>
     </section>
 
@@ -604,10 +618,18 @@
           <p class="setting-desc">같은 <b>방 번호(숫자 6자리)</b>를 아는 사람끼리만 사진을 나누고, 사진 위에 이모지와 한마디를 남깁니다. 영상은 나누지 않고 <b>작은 사진(360p)만</b> 올라가요. <b>그날(오늘) 로그만</b> 나누고, 다시 접속하면 바뀐 것만 받아요. 올린 사진은 이틀 안에 자동으로 사라집니다.</p>
           <p id="share-setting-status" class="setting-desc" style="font-weight: 900;"></p>
           <div id="share-join-box" class="share-join-box">
+            <button type="button" id="btn-share-create" class="btn-camera-giant">🆕 새 방 만들기 (번호는 자동으로)</button>
+            <button type="button" id="btn-share-scan" class="btn-primary">📷 친구의 QR 찍어서 들어가기</button>
+            <p class="setting-desc share-or">번호를 받았다면 여기에 넣어 주세요</p>
             <input type="text" id="input-share-pin" class="setting-input share-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="방 번호 6자리" aria-label="방 번호 6자리" />
-            <button type="button" id="btn-share-join" class="btn-primary">방에 들어가기</button>
+            <button type="button" id="btn-share-join" class="btn-secondary">번호로 들어가기</button>
           </div>
           <div id="share-joined-box" hidden>
+            <div class="share-room-card">
+              <div class="share-room-label">우리 방 번호</div>
+              <div id="share-room-number" class="share-room-number" aria-live="polite"></div>
+              <button type="button" id="btn-share-show-qr" class="btn-primary">📱 내 QR 보여주기 (친구가 찍으면 입장)</button>
+            </div>
             <p class="setting-desc" style="font-weight: 800;">사진을 찍기 전에 달력·오늘 화면 위쪽에서 <b>‘🙋 내 로그’</b> 와 <b>‘👥 함께 로그’</b> 를 고르세요. <b>함께 로그</b>로 찍은 사진만 방에 작게 올라가고, <b>내 로그</b>는 내 폰에만 남습니다.</p>
             <div class="share-joined-actions">
               <button type="button" id="btn-share-open-from-settings" class="btn-primary">👥 함께 나눈 사진 보기</button>
@@ -782,6 +804,44 @@
         <button type="button" id="btn-permission-confirm" class="btn-camera-giant">
           ✅ 확인하고 카메라 열기
         </button>
+      </div>
+    </div>
+
+
+    <!-- 모달: 내 QR 보여주기 (친구가 폰 카메라로 찍으면 이 방에 들어온다) -->
+    <div id="modal-share-qr" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="내 방 QR">
+      <div class="modal-sheet" style="align-items: center; text-align: center;">
+        <h2 class="guide-card-title">📱 이 QR을 보여 주세요</h2>
+        <p class="guide-card-desc">친구가 <b>폰 카메라</b>로 찍으면 이 방에 들어와요.</p>
+        <canvas id="share-qr-canvas" class="share-qr-canvas" width="300" height="300" aria-label="방 입장 QR 코드"></canvas>
+        <div class="share-room-label">방 번호</div>
+        <div id="share-qr-number" class="share-room-number"></div>
+        <div class="share-joined-actions" style="width: 100%;">
+          <button type="button" id="btn-share-qr-send" class="btn-primary">💬 카톡 등으로 입장 링크 보내기</button>
+          <button type="button" id="btn-share-qr-close" class="btn-secondary">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 모달: 친구의 QR 찍기 -->
+    <div id="modal-share-scan" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="QR 찍어서 입장">
+      <div class="modal-sheet" style="align-items: center; text-align: center;">
+        <h2 class="guide-card-title">📷 친구의 QR을 비춰 주세요</h2>
+        <div class="share-scan-stage"><video id="share-scan-video" playsinline muted></video></div>
+        <p id="share-scan-status" class="guide-card-desc">QR이 화면 가운데 오게 해 주세요.</p>
+        <button type="button" id="btn-share-scan-close" class="btn-secondary" style="width: 100%;">취소</button>
+      </div>
+    </div>
+
+    <!-- 모달: 링크(QR)로 들어왔을 때 입장 확인 -->
+    <div id="modal-share-invite" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="방 입장 확인">
+      <div class="modal-sheet" style="align-items: center; text-align: center;">
+        <h2 class="guide-card-title">👥 이 방에 들어갈까요?</h2>
+        <div id="share-invite-number" class="share-room-number"></div>
+        <div class="share-joined-actions" style="width: 100%;">
+          <button type="button" id="btn-share-invite-yes" class="btn-camera-giant">✅ 네, 들어갈게요</button>
+          <button type="button" id="btn-share-invite-no" class="btn-secondary">아니요</button>
+        </div>
       </div>
     </div>
 

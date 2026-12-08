@@ -280,7 +280,22 @@
     S.imgPending.clear();
   }
 
-  async function connect(pin) {
+  // 방 입장 확인: 'create'(새 방) / 'join'(있는 방에만) / 'rejoin'(저장된 번호로 다시 연결)
+  // 서버에 방 확인 함수가 아직 없으면(SQL 미실행) 다시 연결(rejoin)만 그대로 통과시켜 기존 방이 끊기지 않게 한다
+  async function enterRoom(roomId, mode) {
+    try {
+      const r = await rpc('haru_enter_room', { p_room: roomId, p_mode: mode });
+      if (r === 'none') throw new Error('ROOM_NONE');
+      if (r === 'taken') throw new Error('ROOM_TAKEN');
+      return r;
+    } catch (e) {
+      const m = String((e && (e.code || '')) + ' ' + (e && e.message || ''));
+      if (mode === 'rejoin' && (m.includes('PGRST202') || /could not find the function/i.test(m))) return 'joined';
+      throw e;
+    }
+  }
+
+  async function connect(pin, mode) {
     if (!isConfigured()) throw new Error('NOT_CONFIGURED');
     if (!/^\d{6}$/.test(String(pin))) throw new Error('BAD_PIN');
     const roomId = await roomIdFromPin(String(pin));
@@ -288,6 +303,7 @@
     stopListening();
     resetState();
     await ensureSignedIn();
+    await enterRoom(roomId, mode || 'rejoin');
     S.roomId = roomId;
     S.day = dayKey(Date.now());
     cacheClean();
@@ -317,6 +333,35 @@
       });
     }
     return roomId;
+  }
+
+  // 방 번호 자동 추천: 쉬운 번호(000000, 123456, 같은 숫자 반복, 연속 숫자)는 빼고 무작위로 뽑는다
+  function randomPin() {
+    for (let i = 0; i < 50; i++) {
+      const a = new Uint32Array(1);
+      crypto.getRandomValues(a);
+      const pin = String(100000 + (a[0] % 900000));
+      if (/^(\d)\1{5}$/.test(pin)) continue;
+      if ('0123456789'.includes(pin) || '9876543210'.includes(pin)) continue;
+      return pin;
+    }
+    return '480213';
+  }
+
+  // 새 방 만들기: 비어 있는 번호를 서버에서 확인하며 뽑는다(겹치면 다시). 만들어진 번호를 돌려준다.
+  async function createRoom() {
+    if (!isConfigured()) throw new Error('NOT_CONFIGURED');
+    for (let i = 0; i < 8; i++) {
+      const pin = randomPin();
+      try {
+        await connect(pin, 'create');
+        return pin;
+      } catch (e) {
+        if (String(e && e.message).includes('ROOM_TAKEN')) continue;
+        throw e;
+      }
+    }
+    throw new Error('ROOM_TAKEN');
   }
 
   function disconnect() {
@@ -441,6 +486,8 @@
     const all = code + ' ' + msg;
     if (all.includes('NOT_CONFIGURED')) return '함께 로그가 아직 연결되지 않았어요. 강사님께 알려 주세요.';
     if (all.includes('BAD_PIN')) return '방 번호는 숫자 6자리예요.';
+    if (all.includes('ROOM_NONE')) return '없는 방 번호예요. 번호를 다시 확인하거나, 번호를 알려 준 분께 물어보세요.';
+    if (all.includes('ROOM_TAKEN')) return '번호를 만들지 못했어요. 한 번 더 눌러 주세요.';
     if (all.includes('NO_CRYPTO')) return '이 주소(https)에서만 쓸 수 있어요.';
     if (all.includes('anonymous_provider_disabled') || /anonymous sign-ins are disabled/i.test(msg)) {
       return '서버에서 익명 로그인이 꺼져 있어요. 강사님께 알려 주세요.';
@@ -461,7 +508,7 @@
 
   window.HaruShare = {
     EMOJIS, MAX_MSG, KEEP_DAYS,
-    isConfigured, connect, disconnect, on, explainError,
+    isConfigured, connect, createRoom, disconnect, on, explainError,
     publishPhoto, deletePost, toggleEmoji, sendMessage, deleteReact,
     getUid: () => S.uid,
     getRoomId: () => S.roomId,

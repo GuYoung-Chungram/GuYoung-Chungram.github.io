@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haru-vlog-v23';
+const CACHE_NAME = 'haru-vlog-v25';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   './vlog-engine.js',
   './media-fix.js',
   './lib/mediabunny.min.js',
+  './lib/qrcode-generator.js',
+  './lib/jsQR.js',
   './supabase-config.js',
   './share.js',
   './app.js',
