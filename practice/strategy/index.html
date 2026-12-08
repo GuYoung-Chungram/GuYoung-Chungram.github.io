@@ -41,7 +41,7 @@ dialog{border:1px solid var(--cyan);border-radius:20px;background:#0c1424;color:
 .ls{background:linear-gradient(135deg,#0e2a40,#111a2c);border:1px solid #1f3a63;border-radius:16px;padding:20px}.ls .n{font:700 11px var(--mono);letter-spacing:.14em;color:var(--cyan)}.ls h5{margin:6px 0 8px;font-size:21px;line-height:1.35}.ls p{margin:0 0 10px}.ls .q{border-left:3px solid var(--gold);padding-left:12px;color:#ffe9b0;font-size:14px}
 .ln{display:flex;gap:10px;margin-top:14px}.ln button{flex:1;background:#0b1830;border:1px solid #1f3a63;color:var(--text);border-radius:12px;padding:11px;font:inherit;cursor:pointer}.ln button:hover{border-color:var(--cyan)}
 .warn{background:rgba(245,196,81,.08);border:1px solid rgba(245,196,81,.35);border-radius:12px;padding:10px 14px;margin:8px 0}
-</style></head><body>
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(34,211,238,.12);border:1px solid var(--cyan);color:#bff3ff;border-radius:999px;padding:8px 16px;font:600 15px var(--mono)}.badge b{font-weight:800;color:#fff}.badgeIn{flex:1;min-width:0;background:rgba(34,211,238,.08);border:1px solid var(--cyan);border-radius:999px;padding:11px 18px;color:#fff;font:600 15px var(--mono);outline:none}.badgeIn::placeholder{color:#5f87a3}.goBtn{background:var(--cyan);color:#04202a;border:0;border-radius:999px;padding:10px 22px;font:800 15px inherit;font-family:inherit;cursor:pointer}.chg{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}</style></head><body>
 <header class="hero"><div class="w">
 <div class="brand"><img src="icons/icon-192.png" alt=""><b>MARKET X</b></div>
 <div class="k">BUSINESS STRATEGY SIMULATOR · 2026</div>
@@ -51,7 +51,9 @@ dialog{border:1px solid var(--cyan);border-radius:20px;background:#0c1424;color:
 <div class="reg" id="reg"></div>
 <div class="tick"><div id="tk"></div></div>
 <div class="cta"><div class="enter" id="goS"><span>🎮 학습자 입장</span><small>강사가 알려 준 접속 주소를 입력하세요 (같은 와이파이)</small>
-<form id="af" onsubmit="return go(event)" style="display:flex;gap:8px;margin-top:12px"><input id="ad" placeholder="예: 192.168.0.12:3000" inputmode="url" autocapitalize="off" autocomplete="off" style="flex:1;min-width:0;background:#0a1220;border:1px solid #1f3a63;border-radius:10px;padding:11px 12px;color:var(--text);font:inherit"><button style="background:var(--cyan);color:#04202a;border:0;border-radius:10px;padding:0 18px;font-weight:800;font:inherit;font-weight:800;cursor:pointer">입장</button></form></div>
+<form id="af" onsubmit="return go(event)" style="margin-top:14px">
+<div id="adBadge" style="display:none;align-items:center;gap:8px;flex-wrap:wrap"><span class="badge">📡 <b id="adTxt"></b></span><button type="button" class="chg" onclick="editAddr()">변경</button><button class="goBtn">입장 →</button></div>
+<div id="adEdit" style="display:flex;gap:8px"><input id="ad" class="badgeIn" placeholder="📡 접속 주소  예: 192.168.0.12:3000" inputmode="url" autocapitalize="off" autocomplete="off"><button class="goBtn">입장</button></div></form></div>
 <a class="enter alt" id="goH" href="http://localhost:3000/host"><span>🎛 강사 콘솔</span><small>강사 노트북에서 서버를 켠 뒤 누르세요</small></a></div>
 <p class="note">학습자는 강사 노트북과 <b>같은 와이파이</b>에 연결해야 입장할 수 있습니다.</p>
 </div></header>
@@ -109,7 +111,8 @@ var L=[['가격은 점유율과 마진의 교환입니다','10%를 내리면 팔
 var li=0;function showL(d,rel){li=rel?(li+d+L.length)%L.length:0;var o=L[li];document.getElementById('ls').innerHTML='<div class="n">LESSON '+(li+1)+' / '+L.length+'</div><h5>'+o[0]+'</h5><p>'+o[1]+'</p><div class="q">🤔 토론 질문: '+o[2]+'</div>';}
 function openD(id){var d=document.getElementById(id);if(d.showModal)d.showModal();else d.setAttribute('open','')}
 document.querySelectorAll('dialog').forEach(function(d){d.addEventListener('click',function(e){if(e.target===d)d.close()})});
-try{document.getElementById('ad').value=localStorage.getItem('mx_addr')||''}catch(e){}
-(function(){var m=location.hash.match(/addr=([^&]+)/);if(m){var v=decodeURIComponent(m[1]);document.getElementById('ad').value=v;try{localStorage.setItem('mx_addr',v)}catch(e){}document.getElementById('goS').scrollIntoView({block:'center'})}})();
+function showAddr(v){var ad=document.getElementById('ad');ad.value=v||'';var has=!!v;document.getElementById('adBadge').style.display=has?'flex':'none';document.getElementById('adEdit').style.display=has?'none':'flex';document.getElementById('adTxt').textContent=v||''}
+function editAddr(){showAddr('');document.getElementById('ad').focus()}
+(function(){var v='';try{v=localStorage.getItem('mx_addr')||''}catch(e){}var m=location.hash.match(/addr=([^&]+)/);if(m){v=decodeURIComponent(m[1]);try{localStorage.setItem('mx_addr',v)}catch(e){}document.getElementById('goS').scrollIntoView({block:'center'})}showAddr(v)})();
 function go(e){e.preventDefault();var v=document.getElementById('ad').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!v)return false;try{localStorage.setItem('mx_addr',v)}catch(x){}location.href='http://'+v+'/';return false}
 </script></body></html>
