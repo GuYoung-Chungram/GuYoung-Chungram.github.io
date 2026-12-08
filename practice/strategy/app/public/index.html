@@ -1,0 +1,261 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MARKET X</title>
+<meta name="theme-color" content="#1652D8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Market X">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="base.css"><link rel="stylesheet" href="app.css"><style>.chip.timer{font-size:12px;font-weight:700;font-family:var(--mono)}.chip.timer #chipTimer{font-size:14px}.hdrR{flex-wrap:nowrap;overflow:hidden}</style></head>
+<body><div class="app" id="app">
+<div class="topStack"><header class="hdr"><div class="brand"><span class="brandDot"></span><span class="brandTxt">MARKET X</span><span class="brandSub">경영 전략 시뮬레이션</span></div><div class="hdrR" id="hdrStats"></div><button class="iconBtn" id="leaveBtn" title="나가기" onclick="leave()" style="display:none">⎋</button></header>
+<div class="tickerWrap" id="tickerWrap" style="display:none"><div class="tickerLabel">🔴 속보</div><div class="tickerVp"><div class="tickerTrack" id="tickerTrack"></div></div></div></div>
+<main class="main" id="root"></main><div class="foot">CHUNGRAM M&amp;C · LEADERSHIP SIM LAB</div></div>
+<script src="engine.js"></script><script src="market-scenarios.js"></script><script src="common.js"></script><script src="immersive.js"></script>
+<script>
+const LS = 'mx2_sess';
+let SES = null, V = null, DRAFT = null, dirty = {}, saveT = null, lastRev = 0, es = null, pv = null, pvT = null, pvSeq = 0;
+try { SES = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
+const root = $('#root');
+const AI_TAG = ['VALUE', 'PREMIUM', 'GREEN', 'AGGRESSIVE'];
+
+/* ---------- 입장 ---------- */
+function joinView(err) {
+  const q = new URLSearchParams(location.search);
+  setChrome(false);
+  root.innerHTML = `<div class="hero"><div class="kicker">BUSINESS STRATEGY SIMULATOR · LIVE CLASS</div><h1 class="heroTitle">초기 자본금 $10,000,000,<br>당신의 회사는 <em>1년 뒤</em> 어디에 있을까</h1><p class="heroSub">같은 시장에서 다른 조와 동시에 겨룹니다. 판가·생산·채용·마케팅·R&amp;D·ESG·차입, 모든 결정이 손익계산서로 되돌아옵니다.</p></div>
+  <section class="panel" style="max-width:460px;margin:0 auto"><div class="panelHead"><div class="secTitle">🏢 MARKET ENTRY</div><span class="qtag">JOIN</span></div>
+  <div class="field"><label>세션 코드</label><input class="inp" id="jc" value="${esc(q.get('code') || '')}" maxlength="5" style="text-transform:uppercase"></div>
+  <div class="row" style="flex-wrap:nowrap;gap:10px"><div class="field" style="width:96px"><label>조 번호</label><input class="inp" id="jt" type="number" min="1"></div><div class="field" style="flex:1"><label>조 PIN (4자리)</label><input class="inp" id="jp" inputmode="numeric" maxlength="4"></div></div>
+  <div class="field"><label>내 이름 (선택)</label><input class="inp" id="jm" maxlength="16"></div>
+  <p class="neg" id="je" style="min-height:18px;margin:0 0 8px">${esc(err || '')}</p><button class="btn primary cta" onclick="doJoin()">입장하기 →</button>
+  <p class="note" style="margin-top:10px">코드와 PIN은 강사가 알려드립니다. 같은 조원은 각자 기기로 입장해 한 입력창을 함께 편집합니다.</p></section>`;
+}
+async function doJoin() {
+  try {
+    const code = $('#jc').value.trim().toUpperCase();
+    const r = await api('POST', '/api/join', { code, team: +$('#jt').value, pin: $('#jp').value.trim(), member: $('#jm').value });
+    SES = { code, token: r.token, teamId: r.teamId }; localStorage.setItem(LS, JSON.stringify(SES)); start();
+  } catch (e) { joinView(e.message); }
+}
+function leave() { localStorage.removeItem(LS); SES = null; V = null; if (es) es.close(); joinView(); }
+
+/* ---------- 동기화 ---------- */
+async function refresh(force) {
+  try {
+    const v = await api('GET', '/api/state?code=' + SES.code + '&token=' + SES.token);
+    syncClock(v.now); const phaseChanged = !V || V.phase !== v.phase || V.quarter !== v.quarter;
+    V = v;
+    if (v.draft) { const editing = Object.keys(dirty).length; if (!DRAFT || phaseChanged || (!editing && v.draft.rev !== lastRev)) { DRAFT = Object.assign({}, v.draft.choice); lastRev = v.draft.rev; schedulePreview(0); } }
+    else DRAFT = null;
+    if (phaseChanged) { pv = null; window.scrollTo(0, 0); }
+    const ae = document.activeElement;
+    if (force || phaseChanged || !ae || ae.tagName !== 'INPUT') render();
+    else { paintHeader(); paintTicker(); }
+  } catch (e) { if (e.status === 401 || e.status === 404) leave(); }
+}
+function start() {
+  if (es) es.close();
+  es = sse('/api/events?code=' + SES.code + '&token=' + SES.token, { state: () => refresh(), draft: () => refresh(), roster: () => {}, hello: d => syncClock(d.now) });
+  refresh(true);
+}
+setInterval(() => { if (SES) refresh(); }, 4000);
+setInterval(tickTimer, 250);
+function remMs() { const t = V && V.timer; return t ? (t.running ? t.deadlineAt - nowS() : t.remainingMs) : 0; }
+function tickTimer() {
+  if (!V || !V.timer) return; const rem = remMs(), s = mmss(rem) + (V.timer.running ? '' : ' ⏸');
+  document.querySelectorAll('#tm,#chipTimer').forEach(el => { el.textContent = s; });
+  const chip = $('#chipTimer'); if (chip) chip.closest('.chip').classList.toggle('hot', rem < 180000);
+}
+
+/* ---------- 크롬(헤더·티커) ---------- */
+function setChrome(on) { $('#leaveBtn').style.display = on ? '' : 'none'; if (!on) { $('#hdrStats').innerHTML = '<span class="chip"><span class="k">MARKET X</span> LIVE</span>'; $('#tickerWrap').style.display = 'none'; $('#app').classList.remove('hasBar'); } }
+function paintHeader() {
+  if (!V) return; const m = V.me, p = V.phase, parts = [];
+  parts.push(`<span class="chip"><span class="k">${esc(V.code)}</span><span style="color:${esc(m.color)}">● </span>${esc(m.name)}</span>`);
+  if (V.quarter) parts.push(`<span class="chip q"><span class="k">분기</span>Q${V.quarter} / ${V.maxQuarter}</span>`);
+  if (p === 'play') parts.push(`<span class="chip timer ${remMs() < 180000 ? 'hot' : ''}"><span class="k">남은 시간</span><span id="chipTimer">--:--</span></span>`);
+  parts.push(`<span class="chip cash"><span class="k">현금</span>${usdS(m.cash)}</span>`);
+  if (p !== 'lobby' && p !== 'briefing') parts.push(`<span class="chip debt"><span class="k">차입금</span>${usdS(m.debtTotal)}</span>`);
+  $('#hdrStats').innerHTML = parts.join(''); tickTimer();
+}
+let tickSig = '';
+function paintTicker() {
+  const w = $('#tickerWrap'), tr = $('#tickerTrack');
+  if (!V || V.phase !== 'play' || !V.news) { w.style.display = 'none'; tickSig = ''; return; }
+  const n = V.news, mk = V.market, items = [`🔴 <b>${esc(n.headline)}</b>`];
+  (n.articles || []).forEach(a => items.push(esc(a.title)));
+  (V.ticker || []).forEach(e => items.push(`⚡ <b>${esc(e.name)}</b> ${esc(e.text)}`));
+  items.push(`시장 수요 <b>${comma(mk.totalDemand)}개</b> · 유가계수 <b>${(+mk.oil).toFixed(2)}</b> · 환율계수 <b>${(+mk.fx).toFixed(2)}</b> · ESG 기준 <b>${mk.esgReq}점</b>`);
+  const one = items.map(t => `<span class="tickerItem"><span class="dot"></span>${t}</span>`).join(''), sig = one;
+  if (sig !== tickSig) { tr.innerHTML = one + one; tickSig = sig; }
+  w.style.display = 'flex';
+}
+
+/* ---------- 렌더 ---------- */
+function render() {
+  if (!V) return; setChrome(true); paintHeader(); paintTicker();
+  const ph = V.phase; let h = '';
+  if (ph === 'lobby') h = lobbyView(); else if (ph === 'briefing') h = briefingView();
+  else if (ph === 'play') h = playView(); else if (ph === 'result') h = resultView(); else if (ph === 'annual') h = annualView();
+  if (V.debrief) h += debriefView();
+  root.innerHTML = h; $('#app').classList.toggle('hasBar', ph === 'play'); tickTimer();
+  if (ph === 'play') { liveLabels(); paintPreview(); }
+}
+function lobbyView() {
+  const m = V.me;
+  return `<section class="panel"><div class="panelHead"><div class="secTitle"><span class="n">1</span>회사 설립</div><span class="qtag">INCORPORATION</span></div>
+  <p class="note" style="margin:0 0 12px">강사가 시작할 때까지 회사 이름·로고·색상을 정합니다. 조원 누구나 수정할 수 있습니다.</p>
+  <div class="field"><label>법인명</label><input class="inp" id="pn" value="${esc(m.name)}" maxlength="16" onchange="saveProfile()"></div>
+  <div class="field"><label>로고</label><div class="logoRow">${E.LOGOS.map(l => `<button class="logoBtn ${l.id === m.logo ? 'on' : ''}" onclick="saveProfile('${l.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${l.svg}</svg></button>`).join('')}</div></div>
+  <div class="field"><label>팀 컬러</label><div class="colorRow">${E.COLORS.map(c => `<button class="swatch ${c === m.color ? 'on' : ''}" style="background:${c}" onclick="saveProfile(null,'${c}')"></button>`).join('')}</div></div>
+  <div class="divider"></div><div style="display:flex;align-items:center;gap:12px"><div style="width:52px;height:52px;border-radius:15px;background:${esc(m.color)};display:grid;place-items:center;color:#06121c;box-shadow:0 10px 24px ${esc(m.color)}44"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${(E.LOGOS.find(l => l.id === m.logo) || E.LOGOS[0]).svg}</svg></div><div><div style="font-weight:900;font-size:16px">${esc(m.name)}</div><div class="note">${esc(V.region.name)} 시장 · 참가 ${V.teams.length}개 조 · 대기 중…</div></div></div></section>`;
+}
+async function saveProfile(logo, color) {
+  try { await api('POST', '/api/profile', { code: SES.code, token: SES.token, name: $('#pn') ? $('#pn').value : undefined, logo, color }); refresh(true); } catch (e) { toast(e.message); }
+}
+function briefingView() {
+  const r = V.region, m = V.me, ctx = marketContext(V.scenario, r);
+  return `<section class="panel"><div class="secTitle" style="margin-bottom:8px">📄 CEO 취임 브리핑 · ${esc(r.flag || '')} ${esc(r.name)}</div>
+  <h2 style="margin:0 0 12px;font-size:20px;line-height:1.35">당신은 ${esc(r.name)} 시장에 진출하는 <span style="color:${esc(m.color)}">${esc(m.name)}</span>의 대표입니다</h2>
+  <p class="story">초기 자본금은 <b>${$$(m.cash)}</b>, 직원은 <b>${m.emp}명</b>, 생산설비 자산은 <b>${$$(m.asset)}</b>입니다. ${esc(r.story)}</p>${ctx}<div class="divider"></div>
+  <div class="kpiGrid"><div class="kpi"><div class="kpiK">시장 규모</div><div class="kpiV">${esc(r.size)}</div><div class="kpiS">${esc(r.growthTxt)}</div></div><div class="kpi"><div class="kpiK">직원 / 생산능력</div><div class="kpiV">${m.emp}명</div><div class="kpiS">${comma(m.emp * V.constants.empCapacity)}개 / 분기</div></div><div class="kpi"><div class="kpiK">기준 판가</div><div class="kpiV">$${comma(V.constants.basePrice)}</div><div class="kpiS">${esc(r.consumer)}</div></div><div class="kpi"><div class="kpiK">규제 강도</div><div class="kpiV" style="font-size:15px">${esc(r.regulator)}</div><div class="kpiS">${esc(r.trend)}</div></div></div></section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">🌍 진출 시장</div><span class="qtag">${esc(r.en)}</span></div><div class="mapBox">${mapSvg(r)}</div></section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">🏁 경쟁 라인업</div><span class="qtag">SAME START, DIFFERENT BET</span></div><div class="grid" style="gap:7px">${V.teams.map(t => `<div style="display:flex;align-items:center;gap:9px;padding:8px 9px;border:1px solid ${t.id === m.id ? 'rgba(34,211,238,.4)' : 'var(--line)'};border-radius:11px;background:${t.id === m.id ? 'rgba(34,211,238,.07)' : '#0b1322'}"><span style="width:30px;height:30px;border-radius:9px;background:${esc(t.color)};display:grid;place-items:center;color:#06121c;flex:0 0 auto"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${(E.LOGOS.find(l => l.id === t.logo) || E.LOGOS[0]).svg}</svg></span><div style="font-weight:800;font-size:13px">${esc(t.name)} <span class="badge b-cyan" style="margin-left:4px">${t.id === m.id ? 'MY COMPANY' : t.isAI ? 'AI' : 'TEAM'}</span></div><div class="mono" style="margin-left:auto;font-size:12px;color:var(--muted)">$10.0M</div></div>`).join('')}</div></section>
+  <section class="panel tight"><div class="secTitle" style="margin-bottom:6px">🎯 진행 방식</div><div class="note">총 ${V.maxQuarter}분기. 매 분기 <b>경영 기조 1개 + 세부 전략 8개</b>를 정합니다. 뉴스·속보로 환율·유가·규제가 바뀌고, 입력하는 즉시 예상 손익이 미리보기로 나옵니다. 순위는 <b>자기자본</b>입니다. 강사가 Q1을 시작하면 입력 화면이 자동으로 열립니다.</div></section>`;
+}
+
+/* ---------- 분기 의사결정 ---------- */
+const CTRL = {
+  price: { n: '제품 판매 단가', min: 700, max: 2000, step: 10, d: 25, f: v => '$' + comma(v), sub: '가격탄력성이 큰 시장 · 기준가는 브리핑 참고' },
+  produce: { n: '이번 분기 생산량', min: 0, max: 16000, step: 50, d: 500, f: v => comma(v) + '개', sub: '생산능력 초과분은 외주 조달(원가↑)' },
+  hires: { n: '신규·현지 채용', min: 0, max: 40, step: 1, d: 1, f: v => v + '명', sub: '급여는 즉시, 생산능력은 다음 분기부터' },
+  fires: { n: '감원', min: 0, max: 20, step: 1, d: 1, f: v => v + '명', sub: '생산능력 즉시 감소 · 퇴직 위로금 발생' },
+  mkt: { n: '마케팅·영업비', min: 0, max: 2000000, step: 50000, d: 50000, f: v => $$(v), sub: '여러 조가 동시에 늘리면 효율 분산' },
+  rnd: { n: 'R&D 투자비', min: 0, max: 3000000, step: 50000, d: 50000, f: v => $$(v), sub: '50% 비용·50% 자산 · 품질 효과는 다음 분기' },
+  esg: { n: 'ESG·친환경 투자비', min: 0, max: 3000000, step: 50000, d: 50000, f: v => $$(v), sub: '누적 투자로 ESG 점수 상승 · 효과는 다음 분기' },
+  loan: { n: '자발적 대출', min: 0, max: 8000000, step: 500000, d: 500000, f: v => $$(v), sub: '분기 이자 · 다음 분기부터 원금 분할 상환' }
+};
+const stepLbl = d => d >= 1e6 ? d / 1e6 + 'M' : d >= 1e3 ? d / 1e3 + 'K' : String(d);
+function editable() { const d = V.draft; return !!(d && !d.submitted && d.editable); }
+function playView() {
+  const d = V.draft, dis = !editable(), m = V.me, mk = V.market, n = V.news || { articles: [] }, reg = V.region;
+  const prevCash = m.history.length ? m.history[m.history.length - 1].cashEnd : m.cash, nd = m.nextDue || { principal: 0, interest: 0 };
+  const esgNow = DRAFT ? E.esgScoreOf(m.esg, DRAFT.posture) : 0;
+  let h = `<div class="gameGrid"><div class="grid">`;
+  // 1 뉴스
+  h += `<section class="panel"><div class="panelHead"><div class="secTitle"><span class="n">1</span>분기 브리핑 · 글로벌 마켓</div><span class="qtag">Q${V.quarter}</span></div>${marketContext(V.scenario, reg)}
+   <div style="display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap"><span class="badge b-red">BREAKING</span><b style="font-size:13.5px">${esc(n.headline || '')}</b></div><div class="articles">
+   ${(n.articles || []).map(a => `<div class="article"><div class="aHead"><span class="aTag t-${esc(a.tone)}">${esc(a.tag)}</span></div><p class="aTitle">${esc(a.title)}</p><p class="aBody">${esc(a.body)}</p></div>`).join('')}
+   ${(V.ticker || []).map(e => `<div class="article" style="border-color:rgba(244,63,94,.4);background:rgba(80,10,26,.28)"><div class="aHead"><span class="aTag t-bad">속보</span></div><p class="aTitle">${esc(e.icon)} ${esc(e.name)} — ${esc(e.text)}</p></div>`).join('')}</div>
+   <div class="macroRow"><span class="macro">기저 수요 <b>${comma(mk.totalDemand)}개</b></span><span class="macro ${mk.oil > 1.001 ? 'up' : ''}">유가계수 <b>×${(+mk.oil).toFixed(2)}</b></span><span class="macro ${mk.fx > 1.001 ? 'up' : ''}">환율계수 <b>×${(+mk.fx).toFixed(2)}</b></span><span class="macro">기준 단위원가 <b>$${comma(mk.unitCost)}</b> <span class="dim">(유가·환율 반영 전)</span></span><span class="macro">ESG 기준 <b>${mk.esgReq}점</b></span></div></section>`;
+  // 2 기조
+  h += `<section class="panel"><div class="panelHead"><div class="secTitle"><span class="n">2</span>경영 기조 3택1</div><span class="qtag">STEP 1</span></div><div class="posture">${E.POSTURE_ORDER.map(k => { const p = E.POSTURE[k], on = DRAFT && DRAFT.posture === k; return `<button class="pcard ${on ? 'on' : ''}" ${dis ? 'disabled' : ''} onclick="setF('posture','${k}')"><div class="pIcon">${p.icon}</div><div class="pName">${esc(p.name)}</div><div class="pDesc">${esc(p.desc)}</div></button>`; }).join('')}</div></section>`;
+  // 3 세부
+  h += `<section class="panel"><div class="panelHead"><div class="secTitle"><span class="n">3</span>세부 전략 입력</div><span class="qtag">STEP 2 · 조원 공동 편집</span></div>`;
+  Object.keys(CTRL).forEach(k => {
+    const c = CTRL[k], v = DRAFT ? DRAFT[k] : 0, max = Math.max(c.max, v), p = (v - c.min) / (max - c.min) * 100;
+    h += `<div class="ctrl"><div class="ctrlHead"><span class="ctrlName">${c.n}</span><span class="ctrlVal" id="v-${k}">${c.f(v)}</span></div><div class="ctrlSub">${c.sub}</div>
+    <input type="range" id="r-${k}" min="${c.min}" max="${max}" step="${c.step}" value="${v}" style="--p:${p.toFixed(1)}%" ${dis ? 'disabled' : ''} oninput="setF('${k}',this.value,true)">
+    <div class="stepper"><button ${dis ? 'disabled' : ''} onclick="step('${k}',-${c.d})">−${stepLbl(c.d)}</button><button ${dis ? 'disabled' : ''} onclick="step('${k}',${c.d})">+${stepLbl(c.d)}</button><span class="sp" id="s-${k}"></span></div></div>`;
+  });
+  h += `<div style="margin-top:12px">${d && d.submitted ? `<button class="btn gold cta" ${d.editable ? '' : 'disabled'} onclick="act('unsubmit')">✅ 제출 완료${d.by ? ' · ' + esc(d.by) : ''} — 제출 취소</button>` : `<button class="btn primary cta" ${dis ? 'disabled' : ''} onclick="act('submit')">Q${V.quarter} 결산 제출 →</button>`}</div>
+  <div class="note" style="margin-top:7px;text-align:center">${d && !d.editable && !d.submitted ? '입력이 마감되었습니다' : '제출하지 않아도 마감 시 현재 입력값이 자동 반영됩니다'}</div></section></div>`;
+  // 사이드
+  h += `<div class="grid sideSticky"><section class="panel tight"><div class="panelHead" style="margin-bottom:8px"><div class="secTitle">📊 현재 포지션</div><span class="qtag">Q${V.quarter}</span></div><div class="kpiGrid">
+   <div class="kpi"><div class="kpiK">보유 현금</div><div class="kpiV">${usdS(m.cash)}</div><div class="kpiS">전분기 대비 ${m.cash - prevCash >= 0 ? '+' : ''}${usdS(m.cash - prevCash)}</div></div>
+   <div class="kpi"><div class="kpiK">누적 차입금</div><div class="kpiV">${usdS(m.debtTotal)}</div><div class="kpiS">${m.debt.length ? m.debt.length + '건' : '무차입'}</div></div>
+   <div class="kpi"><div class="kpiK">다음 분기 상환</div><div class="kpiV">${usdS((nd.principal || 0) + (nd.interest || 0))}</div><div class="kpiS">원금 ${usdS(nd.principal || 0)} · 이자 ${usdS(nd.interest || 0)}</div></div>
+   <div class="kpi"><div class="kpiK">ESG 점수</div><div class="kpiV" style="color:${esgNow < mk.esgReq ? 'var(--red)' : 'var(--emerald)'}">${esgNow.toFixed(1)}</div><div class="kpiS">기준 ${mk.esgReq}점</div></div></div></section>
+  <section class="panel" id="preview"></section>
+  <section class="panel tight"><div class="secTitle" style="margin-bottom:8px">🏁 경쟁 조</div><div class="grid" style="gap:6px">${V.teams.filter(t => t.id !== m.id).map(t => `<div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:7px;height:7px;border-radius:3px;background:${esc(t.color)}"></span><b>${esc(t.name)}</b><span class="note" style="margin-left:auto">${t.isAI ? 'AI' : '다른 조'}</span></div>`).join('')}</div>
+  ${m.history.length ? `<div class="divider" style="margin:9px 0"></div><div class="note" style="margin-bottom:5px">우리 회사 분기 실적</div>${m.history.map(r => `<div style="display:flex;gap:8px;font-size:11.5px;padding:2px 0"><span class="mono">Q${r.q}</span><span class="${cls(r.op)}">영업 ${usdS(r.op)}</span><span class="mono" style="margin-left:auto">자기자본 ${usdS(r.equityEnd)}</span></div>`).join('')}` : ''}</section></div></div>
+  <div class="mobBar"><div class="mbItem"><div class="mbK">예상 영업이익</div><div class="mbV" id="mobOP">–</div></div><div class="mbItem"><div class="mbK">기말 현금</div><div class="mbV" id="mobCash">–</div></div><button class="btn primary" style="margin-left:auto" ${dis ? 'disabled' : ''} onclick="act('submit')">${d && d.submitted ? '제출됨' : '제출 →'}</button></div>`;
+  return h;
+}
+function liveLabels() {
+  if (!DRAFT || !V.market) return; const m = V.me, d = DRAFT, cap = E.capacityOf(m, d.fires), set = (k, t) => { const e = $('#s-' + k); if (e) e.textContent = t; };
+  set('produce', '생산능력 ' + comma(cap) + '개' + (d.produce > cap ? ` (초과 ${comma(d.produce - cap)}개 외주)` : ''));
+  set('hires', `현재 ${m.emp}명 → 이번 분기 ${m.emp + d.hires - d.fires}명 · 인건비 ${usdS((m.emp + d.hires - d.fires) * V.constants.empSalary)}`); set('fires', d.fires ? '퇴직 위로금 ' + usdS(d.fires * V.constants.empSalary) + ' · 최대 ' + m.emp + '명' : `최대 ${m.emp}명`);
+  set('price', pv ? '예상 단위원가 ' + usdS(pv.rec.unitCost) + ' (유가·환율·기조·R&D 반영)' : '단위원가 계산 중…'); set('mkt', '총 ' + usdS(m.cash + d.loan) + ' 가용');
+  set('loan', d.loan ? `한도 ${usdS(m.maxLoan)}` : `무차입 · 한도 ${usdS(m.maxLoan)}`);
+}
+function paintPreview() {
+  const box = $('#preview'); if (!box) return; if (!pv) { box.innerHTML = '<div class="panelHead"><div class="secTitle">🧮 실시간 재무 미리보기</div><span class="qtag">PREVIEW</span></div><p class="note">계산 중…</p>'; return; }
+  const r = pv.rec, row = (k, v, c) => `<div class="pvRow"><span class="pvK">${k}</span><span class="pvV ${c || ''}">${v}</span></div>`;
+  let h = `<div class="panelHead" style="margin-bottom:8px"><div class="secTitle">🧮 실시간 재무 미리보기</div><span class="qtag">PREVIEW</span></div><div class="pvHero"><div class="pvHeroK">예상 영업이익</div><div class="pvHeroV ${r.op >= 0 ? 'pos' : 'neg'}">${r.op >= 0 ? '+' : ''}${usdS(r.op)}</div></div>`;
+  h += row('예상 점유율', pct(r.share), r.share >= 1 / V.nTeams ? 'pos' : 'neg') + row('예상 판매량', `${comma(r.sold)}개 <span class="dim">/ 수요 ${comma(r.demand)}</span>`) + row('매출액', usdS(r.revenue)) +
+    row(`매출원가 (개당 ${usdS(r.avgCost)})`, '-' + usdS(r.cogs), 'neg') + row('인건비', '-' + usdS(r.labor), 'neg') + row('마케팅', '-' + usdS(r.mktCost), 'neg') + row('R&D·ESG 비용', '-' + usdS(r.rndExp + r.esgExp), 'neg') +
+    row('재고 보관·평가손실', '-' + usdS(r.holdCost + r.obsol), 'neg') + row('감가상각', '-' + usdS(r.dep), 'neg') + row('이자비용', '-' + usdS(r.interest), 'neg') + row('법인세', '-' + usdS(r.tax), 'neg') + row('당기순이익', (r.net >= 0 ? '+' : '') + usdS(r.net), r.net >= 0 ? 'pos' : 'neg') +
+    '<div class="divider" style="margin:8px 0"></div>' + row('기말 현금', usdS(r.cashEnd), r.cashEnd < 0 ? 'neg' : '') + row('ESG 점수 (이번 분기 적용)', `${r.esgScore.toFixed ? r.esgScore.toFixed(1) : r.esgScore} / ${r.esgReq}점`, r.esgScore < r.esgReq ? 'neg' : 'pos');
+  if (pv.esgReqNext != null) h += row('다음 분기 예상 ESG', `${pv.nextEsgScore.toFixed(1)} / ${pv.esgReqNext}점`, pv.nextEsgScore < pv.esgReqNext ? 'neg' : 'pos');
+  if (r.fined) h += `<div class="alert">⚠ ESG 기준 미달 — 벌금 ${$$(r.fine)} + 투자금 회수 ${$$(r.clawback)}가 현금에서 차감됩니다.</div>`;
+  if (r.emergency > 0) h += `<div class="alert">🚨 현금 부족 — 긴급차입 ${$$(r.emergency)}이 자동 실행됩니다 (고금리).</div>`; else if (r.cashEnd < 500000) h += `<div class="alert warn">현금이 ${usdS(r.cashEnd)}까지 줄어듭니다. 자발적 대출을 검토하세요.</div>`;
+  if (r.outsourced > 0) h += `<div class="alert warn">생산능력 초과 ${comma(r.outsourced)}개 → 외주 조달로 원가가 올라갑니다.</div>`;
+  if (DRAFT && DRAFT.hires > 0) h += `<div class="alert ok">신규 채용 ${DRAFT.hires}명의 생산능력은 다음 분기부터 반영됩니다.</div>`;
+  if (r.invEnd > 400 && r.invEnd > r.sold * 0.5) h += `<div class="alert warn">재고 ${comma(r.invEnd)}개 적체 예상 — 보관비·평가손실이 발생합니다.</div>`;
+  h += `<p class="note" style="margin-top:8px">${esc(pv.note)} 공개된 시장 정보 기준이며, 비공개 변수(강사 개입 등)는 반영되지 않습니다.</p>`; box.innerHTML = h; liveLabels();
+  const mo = $('#mobOP'), mc = $('#mobCash'); if (mo) { mo.textContent = (r.op >= 0 ? '+' : '') + usdS(r.op); mo.className = 'mbV ' + (r.op >= 0 ? 'pos' : 'neg'); } if (mc) { mc.textContent = usdS(r.cashEnd); mc.className = 'mbV ' + (r.cashEnd < 0 ? 'neg' : ''); }
+}
+function schedulePreview(ms) {
+  clearTimeout(pvT); pvT = setTimeout(async () => {
+    if (!V || V.phase !== 'play' || !DRAFT) return; const seq = ++pvSeq;
+    try { const r = await api('POST', '/api/preview', { code: SES.code, token: SES.token, choice: DRAFT }); if (seq === pvSeq) { pv = r; paintPreview(); } } catch (e) { /* 마감 등 — 무시 */ }
+  }, ms == null ? 300 : ms);
+}
+
+/* ---------- 결과 ---------- */
+function resultView() {
+  const R = V.result;
+  if (!R) return `<section class="panel" style="text-align:center;padding:26px 16px"><div style="font-size:26px">⏳</div><h2 style="margin:8px 0 6px;font-size:18px">Q${V.quarter} 정산 중입니다</h2><p class="note">강사가 결과를 공개하면 전체 조의 성과가 자동으로 열립니다.</p></section>`;
+  const recs = R.records, mine = recs.find(r => r.teamId === SES.teamId), byEq = recs.slice().sort((a, b) => a.rank.equity - b.rank.equity), mr = V.me.history.find(r => r.q === R.q) || mine;
+  const tone = t => t === 'good' ? 'good' : t === 'bad' ? 'bad' : '', bdg = r => (r.badges || []).map(b => `<span class="badge ${esc(b[1])}">${esc(b[0])}</span>`).join('');
+  let h = `<section class="panel"><div class="panelHead"><div class="secTitle">📣 Q${R.q} 결산 · 결과 공개</div><span class="qtag">자기자본 ${mine.rank.equity}위 / ${recs.length}</span></div>
+  ${mine.headline ? `<div class="hl ${tone(mine.headline.tone)}"><div class="hlT">${esc(mine.headline.t)}</div><div class="hlM">${esc(mine.headline.s)}</div></div>` : ''}${(mine.badges || []).length ? `<div class="badges" style="margin-top:9px">${bdg(mine)}</div>` : ''}
+  <div class="kpiGrid" style="margin-top:11px"><div class="kpi"><div class="kpiK">매출</div><div class="kpiV">${usdS(mr.revenue)}</div><div class="kpiS">점유율 ${pct(mr.share)}</div></div><div class="kpi"><div class="kpiK">영업이익</div><div class="kpiV ${cls(mr.op)}">${usdS(mr.op)}</div><div class="kpiS">이익률 ${pct(mr.op / Math.max(1, mr.revenue))}</div></div><div class="kpi"><div class="kpiK">당기순이익</div><div class="kpiV ${cls(mr.net)}">${usdS(mr.net)}</div><div class="kpiS">세후</div></div><div class="kpi"><div class="kpiK">자기자본</div><div class="kpiV">${usdS(mr.equityEnd)}</div><div class="kpiS">기말 현금 ${usdS(mr.cashEnd)}</div></div></div></section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">📊 ${recs.length}개 조 매출·영업이익 비교</div><span class="qtag">MARKET SHARE</span></div>${compareChart(recs.slice().sort((a, b) => b.revenue - a.revenue), SES.teamId)}</section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">🏆 순위표</div><span class="qtag">BY 자기자본</span></div><div class="tblWrap"><table class="tbl"><thead><tr><th>#</th><th>회사</th><th>점유율</th><th>매출</th><th>영업이익</th><th>순이익</th><th>자기자본</th><th>ESG</th></tr></thead><tbody>${byEq.map(r => `<tr class="${r.teamId === SES.teamId ? 'me' : ''}"><td>${r.rank.equity}</td><td>${esc(r.teamName)}</td><td>${pct(r.share)}</td><td>${usdS(r.revenue)}</td><td class="${r.op < 0 ? 'neg' : ''}">${usdS(r.op)}</td><td class="${r.net < 0 ? 'neg' : ''}">${usdS(r.net)}</td><td>${usdS(r.equityEnd)}</td><td>${r.esgScore}${r.fined ? ' ⚠' : ''}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">🧾 ${esc(mr.teamName)} 재무제표</div><span class="qtag">Q${R.q}</span></div><div class="grid two"><div><div class="secTitle" style="margin-bottom:5px">손익계산서</div><div class="stmt">${stmtHtml(mr)}</div></div><div><div class="secTitle" style="margin-bottom:5px">현금흐름표</div><div class="stmt">${cfHtml(mr)}</div>
+  <div class="secTitle" style="margin:12px 0 5px">이번 분기 의사결정</div><div class="note">${esc(mr.postureName)} · 판가 $${comma(mr.price)} · 생산 ${comma(mr.produce)}개${mr.outsourced ? `(외주 ${comma(mr.outsourced)})` : ''} · 채용 ${mr.hires}명 · 마케팅 ${usdS(mr.mkt)} · R&D ${usdS(mr.rnd)} · ESG ${usdS(mr.esg)}${mr.loan ? ' · 대출 ' + usdS(mr.loan) : ''}</div></div></div></section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">📰 전체 조 헤드라인</div></div><div class="grid" style="gap:7px">${byEq.map(r => `<div class="article" ${r.teamId === SES.teamId ? 'style="border-color:rgba(34,211,238,.45)"' : ''}><div class="aHead"><span class="aTag t-${r.headline ? (r.headline.tone === 'good' ? 'good' : r.headline.tone === 'bad' ? 'bad' : 'warn') : 'warn'}">${r.teamId === SES.teamId ? 'MY' : 'RIVAL'}</span>${bdg(r)}</div>${r.headline ? `<p class="aTitle">${esc(r.headline.t)}</p><p class="aBody">${esc(r.headline.s)}</p>` : ''}</div>`).join('')}</div></section>`;
+  (R.post || []).forEach(p => { h += `<div class="article" style="border-color:rgba(244,63,94,.4);background:rgba(80,10,26,.28)"><div class="aHead"><span class="aTag t-bad">사후 공개</span></div><p class="aTitle">${esc(p.icon)} ${esc(p.name)} — ${esc(p.text)}</p></div>`; });
+  return h + '<p class="note" style="text-align:center;margin-top:10px">강사가 다음 분기를 시작하면 자동으로 이동합니다.</p>';
+}
+function annualView() {
+  const A = V.annual, m = V.me, hs = m.history, st = A.standings, myRank = (st.find(s => (s.teamId || s.id) === SES.teamId) || {}).rank || '-';
+  let sr = 0, so = 0, sn = 0, fines = 0, emg = 0; hs.forEach(r => { sr += r.revenue; so += r.op; sn += r.net; if (r.fined) fines++; if (r.emergency > 0) emg++; });
+  const myStrat = (A.strategies || []).find(s => s.teamId === SES.teamId), fin = V.quarter >= V.maxQuarter;
+  let h = `<section class="panel"><div class="panelHead"><div class="secTitle">🏁 ${fin ? '최종' : '1년차'} 경영 성과 보고서</div><span class="qtag">FY REPORT</span></div><h2 style="margin:0 0 4px;font-size:20px">${esc(m.name)} — 종합 ${myRank}위 / ${st.length}개 조</h2><p class="note" style="margin:0 0 12px">${esc(V.region.name)} 시장 · ${hs.length}개 분기 운영 · ${m.emp}명 · 자기자본 ${$$(m.equity)}</p>
+  <div class="kpiGrid"><div class="kpi"><div class="kpiK">누적 매출</div><div class="kpiV">${usdS(sr)}</div><div class="kpiS">분기 평균 ${usdS(sr / Math.max(1, hs.length))}</div></div><div class="kpi"><div class="kpiK">누적 영업이익</div><div class="kpiV ${cls(so)}">${usdS(so)}</div><div class="kpiS">이익률 ${pct(so / Math.max(1, sr))}</div></div><div class="kpi"><div class="kpiK">누적 순이익</div><div class="kpiV ${cls(sn)}">${usdS(sn)}</div><div class="kpiS">벌금·이자 차감 후</div></div><div class="kpi"><div class="kpiK">자기자본</div><div class="kpiV">${usdS(m.equity)}</div><div class="kpiS">ESG 위반 ${fines}회 · 긴급차입 ${emg}회</div></div></div></section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">📈 분기별 손익 추이</div></div>${trendChart(hs)}</section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">🔍 전략 착오 진단</div><span class="qtag">DIAGNOSIS</span></div><div class="grid" style="gap:8px">${A.diagnosis.map(d => `<div class="article"><div class="aHead"><span style="font-size:14px">${esc(d.icon)}</span><b style="font-size:12.5px">${esc(d.t)}</b></div><p class="aBody">${esc(d.d)}</p></div>`).join('')}</div></section>`;
+  if (A.whatifs && A.whatifs.length) h += `<section class="panel"><div class="panelHead"><div class="secTitle">💡 What-If 기회비용 분석</div><span class="qtag">COUNTERFACTUAL</span></div><div class="grid" style="gap:8px">${A.whatifs.map(w => `<div class="article" style="border-color:rgba(245,196,81,.28);background:rgba(60,45,10,.18)"><p class="aTitle">${esc(w.t)}</p><p class="aBody">${esc(w.d)}</p></div>`).join('')}</div></section>`;
+  h += `<section class="panel"><div class="panelHead"><div class="secTitle">🧮 분기별 의사결정·성과</div></div><div class="tblWrap"><table class="tbl"><thead><tr><th>분기</th><th>기조</th><th>판가</th><th>생산</th><th>매출</th><th>영업이익</th><th>순이익</th><th>현금</th></tr></thead><tbody>${hs.map(r => `<tr><td>Q${r.q}</td><td style="font-family:var(--sans);font-weight:600">${esc(r.postureName)}</td><td>$${comma(r.price)}</td><td>${comma(r.produce)}</td><td>${usdS(r.revenue)}</td><td class="${r.op < 0 ? 'neg' : ''}">${usdS(r.op)}</td><td class="${r.net < 0 ? 'neg' : ''}">${usdS(r.net)}</td><td>${usdS(r.cashEnd)}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="panel"><div class="panelHead"><div class="secTitle">🏆 ${fin ? '최종' : '1년차'} 순위</div><span class="qtag">BY 자기자본</span></div><div class="tblWrap"><table class="tbl"><thead><tr><th>#</th><th>회사</th><th>누적 매출</th><th>누적 영업이익</th><th>누적 순이익</th><th>자기자본</th></tr></thead><tbody>${st.map(s => `<tr class="${(s.teamId || s.id) === SES.teamId ? 'me' : ''}"><td>${s.rank}</td><td>${esc(s.name || s.teamName)}</td><td>${s.rev == null ? '-' : usdS(s.rev)}</td><td>${s.op == null ? '-' : usdS(s.op)}</td><td class="${s.net < 0 ? 'neg' : ''}">${s.net == null ? '-' : usdS(s.net)}</td><td>${usdS(s.equity)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  if (A.strategies && A.strategies.length > 1) h += `<section class="panel"><div class="panelHead"><div class="secTitle">🔓 다른 조는 어떻게 했을까</div><span class="qtag">STRATEGY REVEAL</span></div><div class="tblWrap"><table class="tbl"><thead><tr><th>회사</th><th>분기</th><th>기조</th><th>판가</th><th>생산</th><th>마케팅</th><th>R&amp;D</th><th>ESG</th><th>순이익</th></tr></thead><tbody>${A.strategies.map(s => s.history.map((r, i) => `<tr class="${s.teamId === SES.teamId ? 'me' : ''}"><td>${i ? '' : esc(s.name)}</td><td>Q${r.q}</td><td style="font-family:var(--sans)">${esc(r.posture)}</td><td>$${comma(r.price)}</td><td>${comma(r.produce)}</td><td>${usdS(r.mkt)}</td><td>${usdS(r.rnd)}</td><td>${usdS(r.esg)}</td><td class="${r.net < 0 ? 'neg' : ''}">${usdS(r.net)}</td></tr>`).join('')).join('')}</tbody></table></div></section>`;
+  return h + `<p class="note" style="text-align:center">${A.canExtend ? '강사가 2년차(Q5~Q8)를 열면 자동으로 이어집니다.' : '수고하셨습니다.'}</p>`;
+}
+function debriefView() {
+  const D = V.debrief;
+  return `<section class="panel" style="border-color:rgba(245,196,81,.4)"><div class="panelHead"><div class="secTitle">🎭 강사의 개입 공개 (디브리핑)</div></div><p class="note">이번 게임 중 시장에는 아래 변수가 숨어 있었습니다.</p>
+  ${D.events.map(e => `<div class="stmtRow"><span>Q${e.q} · ${esc(e.label)} → ${esc(e.target)} <span class="badge b-gold">${esc(e.mode)}</span></span><span>${esc(JSON.stringify(e.mods))}</span></div>`).join('') || '<p class="note">등록된 이벤트 없음</p>'}
+  ${D.adjustments.map(a => `<div class="stmtRow"><span>Q${a.q} · ${esc(a.team)} · ${esc(a.label || '조정')}</span><span>${$$(a.amount)}</span></div>`).join('')}</section>`;
+}
+
+/* ---------- 입력 ---------- */
+function setF(k, v, typing) {
+  if (!DRAFT || !editable()) return;
+  DRAFT[k] = k === 'posture' ? v : (+v || 0); dirty[k] = 1;
+  if (typing) { const c = CTRL[k]; if (c) { const t = $('#v-' + k); if (t) t.textContent = c.f(DRAFT[k]); const r = $('#r-' + k); if (r) r.style.setProperty('--p', ((DRAFT[k] - c.min) / (Math.max(c.max, DRAFT[k]) - c.min) * 100).toFixed(1) + '%'); } liveLabels(); }
+  else render();
+  schedulePreview(); clearTimeout(saveT); saveT = setTimeout(flush, typing ? 500 : 80);
+}
+function step(k, d) { const c = CTRL[k]; setF(k, Math.max(c.min, (DRAFT[k] || 0) + d)); }
+async function flush() {
+  const patch = {}; Object.keys(dirty).forEach(k => { patch[k] = DRAFT[k]; }); dirty = {};
+  if (!Object.keys(patch).length) return;
+  try { const r = await api('PATCH', '/api/draft', { code: SES.code, token: SES.token, patch }); lastRev = r.rev; DRAFT = Object.assign({}, r.choice); const ae = document.activeElement; if (!ae || ae.tagName !== 'INPUT') render(); schedulePreview(100); }
+  catch (e) { toast(e.message); refresh(true); }
+}
+async function act(kind) {
+  await flush();
+  try { await api('POST', '/api/' + kind, { code: SES.code, token: SES.token }); toast(kind === 'submit' ? '제출했습니다' : '제출을 취소했습니다'); refresh(true); } catch (e) { toast(e.message); }
+}
+if (SES) start(); else joinView();
+</script></body></html>

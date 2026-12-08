@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Market X</title>
+  <defs>
+    <linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#3A76FF"/><stop offset="0.5" stop-color="#1652D8"/><stop offset="1" stop-color="#081F70"/></linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0.1" r="0.8"><stop offset="0" stop-color="#A9C3FF" stop-opacity="0.4"/><stop offset="1" stop-color="#A9C3FF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo" cx="0.7" cy="0.3" r="0.45"><stop offset="0" stop-color="#FFE9A8" stop-opacity="0.55"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="292" y1="732" x2="732" y2="292"><stop offset="0" stop-color="#B97A22"/><stop offset="0.45" stop-color="#F1D084"/><stop offset="1" stop-color="#FFF4CE"/></linearGradient>
+    <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="292" y1="292" x2="732" y2="732"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#B9CCFF"/></linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.11"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.02"/></linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><line x1="292" y1="732" x2="732" y2="292" stroke="#000" stroke-width="152" stroke-linecap="round"/></mask>
+    <filter id="sh" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#03133F" flood-opacity="0.45"/></filter>
+    <filter id="gl" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="30"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <!-- faint rising market bars -->
+  <g fill="url(#bar)">
+    <rect x="492" y="470" width="96" height="554" rx="14"/>
+    <rect x="624" y="520" width="96" height="504" rx="14"/>
+    <rect x="756" y="350" width="96" height="674" rx="14"/>
+    <rect x="888" y="250" width="96" height="774" rx="14"/>
+  </g>
+  <!-- horizon lines -->
+  <g stroke="#fff" stroke-opacity="0.07" stroke-width="2"><line x1="0" y1="256" x2="1024" y2="256"/><line x1="0" y1="512" x2="1024" y2="512"/><line x1="0" y1="768" x2="1024" y2="768"/></g>
+  <circle cx="740" cy="300" r="190" fill="#FFE2A0" opacity="0.28" filter="url(#gl)"/>
+  <g filter="url(#sh)">
+    <line x1="292" y1="292" x2="732" y2="732" stroke="url(#silver)" stroke-width="92" stroke-linecap="round" mask="url(#cut)"/>
+    <g fill="none" stroke="url(#gold)" stroke-width="92" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="292" y1="732" x2="732" y2="292"/><polyline points="530,292 732,292 732,494"/>
+    </g>
+  </g>
+  <!-- sparkle -->
+  <path d="M800 196 L812 240 L856 252 L812 264 L800 308 L788 264 L744 252 L788 240 Z" fill="#FFF6D6"/>
+  <!-- top gloss + hairline -->
+    <rect x="3" y="3" width="1018" height="1018" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="2"/>
+</svg>

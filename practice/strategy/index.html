@@ -16,25 +16,22 @@ h2{font-size:12px;letter-spacing:.14em;color:var(--muted);text-transform:upperca
 pre{background:#0b1322;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font:13px/1.7 var(--mono);color:#bff3ff}
 .note{font-size:13px;color:var(--muted)}a{color:var(--cyan)}
 .bk{margin-top:36px;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
-</style></head><body><div class="w">
+.enter{display:block;text-decoration:none;color:var(--text);background:linear-gradient(135deg,#0e3a52,#111827);border:1px solid var(--cyan);border-radius:18px;padding:26px 22px}.enter span{display:block;font-size:22px;font-weight:800}.enter small{display:block;margin-top:6px;color:var(--muted);font-size:13px}.enter.alt{border-color:var(--gold);background:linear-gradient(135deg,#3a2f12,#111827)}.enter.off{opacity:.45;pointer-events:none}</style></head><body><div class="w">
 <div class="brand"><img src="icons/icon-192.png" alt=""><b>MARKET X</b></div>
 <div class="k">BUSINESS STRATEGY SIMULATOR · v2.1</div>
 <h1>초기 자본금 $10,000,000,<br>당신의 회사는 <em>1년 뒤</em> 어디에 있을까</h1>
-<p class="lead">조별로 한 회사를 맡아 같은 시장에서 겨루는 경영 전략 시뮬레이션입니다. 판가·생산·채용·마케팅·R&amp;D·ESG·차입, 모든 결정이 손익계산서와 현금흐름으로 되돌아옵니다. 순위는 자기자본입니다.</p>
-<div class="g c3">
-<div class="c"><h3>🎮 몰입형 학습자 화면</h3><p>속보 티커, 단계별 입력, 실시간 재무 미리보기, 세계 지도와 비교 차트, 재무제표, 연간 보고서.</p></div>
-<div class="c"><h3>🎛 강사 콘솔</h3><p>타이머·결과 공개·비공개 변수 개입·현금 조정. 새로 <b>🎓 디브리핑</b> 탭에서 토론 포인트와 AI 분석용 프롬프트를 제공합니다.</p></div>
-<div class="c"><h3>🔒 서버 권위 계산</h3><p>모든 정산은 서버 엔진이 처리하고 화면은 결과만 표시합니다. 조별 PIN, 정보 격리, 감사 로그.</p></div></div>
+<p class="lead">조별로 한 회사를 맡아 같은 시장에서 겨루는 경영 전략 시뮬레이션입니다. 아래 버튼을 눌러 입장하세요.</p>
+<div class="g c2" style="margin:22px 0 8px">
+<a class="enter" id="goS" href="#"><span>🎮 학습자 입장</span><small>세션 코드와 조 PIN을 입력하면 바로 시작</small></a>
+<a class="enter alt" id="goH" href="#"><span>🎛 강사 콘솔</span><small>세션 만들기 · 타이머 · 시나리오 · 디브리핑</small></a></div>
+<p class="note" id="stat"></p>
 <h2>화면 미리보기</h2>
-<div class="g c2"><figure class="shot" style="margin:0"><img src="shots/play.jpg" alt="분기 의사결정 화면" loading="lazy"><figcaption>분기 의사결정 — 브리핑·기조·세부 전략·실시간 미리보기</figcaption></figure>
-<figure class="shot" style="margin:0"><img src="shots/result.jpg" alt="분기 결과 화면" loading="lazy"><figcaption>분기 결과 — 순위·비교 차트·재무제표</figcaption></figure>
-<figure class="shot" style="margin:0"><img src="shots/annual.jpg" alt="연간 보고서" loading="lazy"><figcaption>연간 경영 성과 보고서 — 진단·What-If</figcaption></figure>
-<figure class="shot" style="margin:0"><img src="shots/host.jpg" alt="강사 디브리핑 탭" loading="lazy"><figcaption>강사 콘솔 🎓 디브리핑 — 자동 토론 포인트·AI 분석</figcaption></figure></div>
-<h2>수업에서 실행하기</h2>
-<pre>cd 경영시뮬레이션\ Market\ X/v2.1
-HOST_PIN=1234 node server.js
-# 강사: http://localhost:3000/host
-# 학생: 터미널에 표시된 같은 와이파이 주소로 접속</pre>
-<p class="note">게임은 강사 노트북에서 실행하는 서버가 필요해 이 페이지에서는 직접 플레이할 수 없습니다. 스마트폰 홈 화면에 추가하면 이 아이콘으로 표시됩니다.</p>
+<div class="g c2"><figure class="shot" style="margin:0"><img src="shots/play.jpg" alt="분기 의사결정 화면" loading="lazy"><figcaption>분기 의사결정</figcaption></figure>
+<figure class="shot" style="margin:0"><img src="shots/result.jpg" alt="분기 결과 화면" loading="lazy"><figcaption>분기 결과 — 순위·비교 차트·재무제표</figcaption></figure></div>
+<p class="note">스마트폰은 입장 후 브라우저 메뉴의 <b>홈 화면에 추가</b>를 누르면 Market X 아이콘으로 바로 열립니다.</p>
+<script src="game-config.js"></script>
+<script>(function(){var u=(window.GAME_URL||'').replace(/\/$/,''),s=document.getElementById('goS'),h=document.getElementById('goH'),t=document.getElementById('stat');
+if(u){s.href=u+'/';h.href=u+'/host';t.textContent='첫 접속은 서버가 깨어나느라 30~60초 걸릴 수 있습니다. 잠시 기다려 주세요.';}
+else{[s,h].forEach(function(a){a.classList.add('off');a.removeAttribute('href')});t.textContent='게임 서버를 준비하는 중입니다. 강사님이 서버를 연결하면 이 버튼이 활성화됩니다.';}})();</script>
 <div class="bk">📁 <b>백업:</b> 처음 만들었던 단순 버전(Supabase 연동)은 <a href="backup-simple.html">backup-simple.html</a>에 그대로 보관되어 있습니다.</div>
 </div></body></html>
