@@ -110,5 +110,6 @@ var li=0;function showL(d,rel){li=rel?(li+d+L.length)%L.length:0;var o=L[li];doc
 function openD(id){var d=document.getElementById(id);if(d.showModal)d.showModal();else d.setAttribute('open','')}
 document.querySelectorAll('dialog').forEach(function(d){d.addEventListener('click',function(e){if(e.target===d)d.close()})});
 try{document.getElementById('ad').value=localStorage.getItem('mx_addr')||''}catch(e){}
+(function(){var m=location.hash.match(/addr=([^&]+)/);if(m){var v=decodeURIComponent(m[1]);document.getElementById('ad').value=v;try{localStorage.setItem('mx_addr',v)}catch(e){}document.getElementById('goS').scrollIntoView({block:'center'})}})();
 function go(e){e.preventDefault();var v=document.getElementById('ad').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!v)return false;try{localStorage.setItem('mx_addr',v)}catch(x){}location.href='http://'+v+'/';return false}
 </script></body></html>
