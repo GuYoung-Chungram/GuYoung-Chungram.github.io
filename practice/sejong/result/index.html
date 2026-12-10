@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자동화 성과 카드 메이커</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<!-- html2canvas 1.4.1 (MIT): 파일을 가볍게 유지하려고 CDN으로 불러옵니다 -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root{
+  --brand:#1652D8; --brand-dark:#0B2A73; --brand-soft:#E8EFFE;
+  --bg:#F4F6FA; --panel:#FFFFFF; --line:#E1E6EF; --text:#1A1F2B; --sub:#5B6475; --danger:#D93838;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+header.top{background:var(--brand-dark);color:#fff;padding:18px 20px}
+header.top .wrap{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header.top h1{margin:0;font-size:20px;font-weight:900;letter-spacing:-.02em}
+header.top p{margin:2px 0 0;font-size:13px;opacity:.8}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#0F43B8;color:#fff}
+.btn.ghost-light{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+.btn.ghost-light:hover{background:rgba(255,255,255,.22);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+
+main.layout{max-width:1280px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:980px){main.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:17px;font-weight:900}
+.step .no{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:14px}
+.step small{font-weight:500;color:var(--sub);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;font-weight:700;color:var(--sub);display:flex;justify-content:space-between}
+.field label .req{color:var(--danger)}
+.field label .cnt{font-weight:500}
+.field input,.field textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#FBFCFE;font-size:15px;width:100%}
+.field textarea{resize:vertical;min-height:84px;line-height:1.5}
+.field input:focus,.field textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand);background:#fff}
+.field.err input,.field.err textarea{border-color:var(--danger);background:#FFF5F5}
+
+.ai-row{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+.ai-row .btn.ai{padding:10px 16px;color:#fff;border:0}
+.btn.gpt{background:#10A37F}.btn.gpt:hover{background:#0B8A6A;color:#fff}
+.btn.gem{background:linear-gradient(135deg,#4285F4,#9B72CB 60%,#D96570)}.btn.gem:hover{filter:brightness(1.08);color:#fff}
+@media (max-width:560px){.ai-row{grid-template-columns:1fr 1fr}.ai-row #btnPrompt{grid-column:1/-1}}
+.drop{display:block;border:2px dashed #C5CFE0;border-radius:12px;padding:22px;text-align:center;color:var(--sub);cursor:pointer;background:#FBFCFE;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.drop strong{display:block;font-size:15px;color:var(--text);margin-bottom:4px}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.thumb{position:relative;aspect-ratio:1;border-radius:10px;background:#E9EDF4 center/cover no-repeat;overflow:hidden;border:2px solid transparent}
+.thumb.main{border-color:var(--brand)}
+.thumb .tag{position:absolute;left:6px;top:6px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+.thumb .ctrl{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;background:linear-gradient(transparent,rgba(0,0,0,.55));padding:4px}
+.thumb .ctrl button{background:rgba(255,255,255,.9);border:0;border-radius:6px;width:24px;height:24px;padding:0;cursor:pointer;font-size:12px;font-weight:900;line-height:1}
+.thumb.empty{display:grid;place-items:center;color:#9AA4B5;font-size:12px;border:1px dashed #C5CFE0;background:#FBFCFE}
+.hint{font-size:12px;color:var(--sub);margin:8px 0 0}
+
+.types{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.type{border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:#fff;text-align:left;display:flex;gap:12px;align-items:center}
+.type:hover{border-color:#9DB6F0}
+.type.on{border-color:var(--brand);background:var(--brand-soft)}
+.type .ico{flex:none;width:44px;border-radius:6px;background:#D7E0F3;position:relative;overflow:hidden}
+.type .ico i{position:absolute;left:0;right:0;background:var(--brand);opacity:.55}
+.type b{display:block;font-size:14px}
+.type span{font-size:12px;color:var(--sub)}
+.swatches{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.swatches .lbl{font-size:13px;font-weight:700;color:var(--sub);margin-right:4px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw.on{box-shadow:0 0 0 2px var(--text)}
+
+.preview-col{position:sticky;top:16px}
+@media (max-width:980px){.preview-col{position:static}}
+.stage{background:repeating-conic-gradient(#EDF0F5 0 25%,#F7F8FB 0 50%) 0 0/24px 24px;border-radius:12px;padding:16px;display:flex;justify-content:center}
+.scaler-wrap{position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(20,30,60,.18);border-radius:6px}
+#scaler{transform-origin:0 0;position:absolute;left:0;top:0}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.actions .wide{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1A1F2B;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);text-align:center;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ───────── 카드(실제 출력 크기, px) ───────── */
+.card{position:relative;overflow:hidden;font-family:'Noto Sans KR',sans-serif;color:#1A1F2B;word-break:keep-all;letter-spacing:-.02em;background:#fff}
+.card .ph{background-color:var(--c-soft);background-position:center;background-size:cover;background-repeat:no-repeat;position:relative}
+.card .ph.none{display:flex;align-items:center;justify-content:center;color:var(--c-main);font-weight:700;opacity:.9}
+.card .chip{display:inline-block;padding:10px 22px;border-radius:999px;font-weight:700}
+.card .tags{color:var(--c-main);font-weight:700}
+
+/* ① 기록형 */
+.t-record{width:1080px;height:1350px;padding:64px 72px;background:#fff}
+.t-record .head{display:flex;justify-content:space-between;align-items:center;height:56px}
+.t-record .head .chip{background:var(--c-main);color:#fff;font-size:28px}
+.t-record .head .date{font-size:30px;font-weight:700;color:var(--c-dark)}
+.t-record .ph{width:936px;height:600px;border-radius:28px;margin-top:28px;font-size:36px}
+.t-record h2{font-size:62px;line-height:1.22;font-weight:900;margin:40px 0 0;max-height:152px;overflow:hidden;color:var(--c-dark)}
+.t-record .body{font-size:31px;line-height:1.6;color:#3A4152;max-height:150px;overflow:hidden;margin-top:18px}
+.t-record .info{position:absolute;left:72px;right:72px;bottom:128px;display:flex;gap:16px}
+.t-record .info div{flex:1;background:var(--c-soft);border-radius:16px;padding:14px 20px;font-size:26px;line-height:1.35;height:96px;overflow:hidden}
+.t-record .info b{display:block;font-size:20px;color:var(--c-main);margin-bottom:2px}
+.t-record .foot{position:absolute;left:72px;right:72px;bottom:52px;display:flex;justify-content:space-between;align-items:flex-end;font-size:26px}
+.t-record .foot .by{color:#7A8295;font-size:24px;flex:none;margin-left:20px}
+
+/* ② 홍보형 */
+.t-promo{width:1080px;height:1080px;color:#fff;background:var(--c-dark)}
+.t-promo .ph{position:absolute;inset:0;width:1080px;height:1080px;font-size:40px}
+.t-promo .ph.none{background:linear-gradient(135deg,var(--c-main),var(--c-dark));color:rgba(255,255,255,.35)}
+.t-promo .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 40%,rgba(0,0,0,.78) 100%)}
+.t-promo .top{position:absolute;left:64px;top:60px;right:64px;display:flex;justify-content:space-between;align-items:center}
+.t-promo .top .chip{background:#fff;color:var(--c-dark);font-size:28px}
+.t-promo .top .mark{font-size:24px;font-weight:700;opacity:.9}
+.t-promo .bottom{position:absolute;left:64px;right:64px;bottom:64px}
+.t-promo .kicker{display:inline-block;background:var(--c-main);padding:8px 18px;border-radius:8px;font-size:26px;font-weight:700}
+.t-promo h2{font-size:84px;line-height:1.16;font-weight:900;margin:22px 0 0;max-height:196px;overflow:hidden}
+.t-promo .when{font-size:32px;font-weight:500;margin-top:22px;opacity:.95}
+.t-promo .save{font-size:36px;font-weight:900;margin-top:14px}
+.t-promo .tags{color:#fff;opacity:.85;font-size:26px;margin-top:14px;height:40px;overflow:hidden}
+
+/* ③ 앨범형 */
+.t-album{width:1080px;height:1350px;padding:64px 72px;background:var(--c-soft)}
+.t-album .head{display:flex;justify-content:space-between;align-items:center;height:56px}
+.t-album .head .chip{background:#fff;color:var(--c-main);font-size:28px}
+.t-album .head .date{font-size:30px;font-weight:700;color:var(--c-dark)}
+.t-album .grid{width:936px;height:860px;margin-top:28px;display:grid;gap:16px}
+.t-album .grid .ph{border-radius:20px;font-size:32px;background-color:#fff}
+.t-album .g1{grid-template-columns:1fr;grid-template-rows:1fr}
+.t-album .g2{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.t-album .g3{grid-template-columns:1.3fr 1fr;grid-template-rows:1fr 1fr}
+.t-album .g3 .ph:first-child{grid-row:1/3}
+.t-album .g4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.t-album h2{font-size:56px;line-height:1.25;font-weight:900;margin:38px 0 0;color:var(--c-dark);height:70px;overflow:hidden}
+.t-album .cap{font-size:30px;line-height:1.55;color:#3A4152;margin-top:12px;height:94px;overflow:hidden}
+.t-album .foot{position:absolute;left:72px;right:72px;bottom:52px;font-size:24px;color:#6B7385;display:flex;justify-content:space-between}
+
+/* ④ 보고형 */
+.t-report{width:1240px;height:1754px;background:#fff;padding:0}
+.t-report .bar{background:var(--c-main);color:#fff;padding:56px 80px 44px;display:flex;justify-content:space-between;align-items:flex-end}
+.t-report .bar h2{margin:0;font-size:58px;font-weight:900}
+.t-report .bar .org{font-size:30px;font-weight:700;opacity:.92}
+.t-report .inner{padding:44px 80px}
+.t-report table{width:100%;border-collapse:collapse;font-size:30px}
+.t-report th,.t-report td{border:2px solid #D5DBE6;padding:16px 22px;text-align:left;vertical-align:middle;height:78px}
+.t-report th{width:230px;background:var(--c-soft);color:var(--c-dark);font-weight:700}
+.t-report td{font-weight:500}
+.t-report .sec{margin-top:34px}
+.t-report .sec h3{font-size:30px;margin:0 0 12px;color:var(--c-dark);display:flex;align-items:center;gap:12px}
+.t-report .sec h3:before{content:"";width:10px;height:30px;background:var(--c-main);border-radius:3px}
+.t-report .box{border:2px solid #D5DBE6;border-radius:12px;padding:22px 26px;font-size:28px;line-height:1.6;color:#2E3445;overflow:hidden}
+.t-report .box.content{height:236px}
+.t-report .box.impact{height:146px}
+.t-report .photos{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:400px}
+.t-report .photos .ph{border-radius:12px;font-size:28px}
+.t-report .foot{position:absolute;left:80px;right:80px;bottom:56px;display:flex;justify-content:space-between;font-size:26px;color:#5B6475;border-top:2px solid #E1E6EF;padding-top:22px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>자동화 성과 카드 메이커</h1>
+      <p>내가 자동화한 업무를 한 장의 카드로 — 저장하고 공유하기</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ghost-light" id="btnSample">예시 채우기</button>
+      <button class="btn ghost-light" id="btnReset">새로 쓰기</button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- 입력 영역 -->
+  <section>
+    <div class="panel">
+      <h2 class="step"><span class="no">1</span>자동화 성과 쓰기 <small>* 표시는 꼭 써주세요</small></h2>
+      <div class="grid2">
+        <div class="field"><label for="org">소속·업종</label><input id="org" maxlength="20" placeholder="예) ○○카페 / 재무팀"></div>
+        <div class="field"><label for="author">작성자</label><input id="author" maxlength="12" placeholder="예) 홍길동"></div>
+      </div>
+      <div class="field"><label for="title"><span>자동화한 업무 <span class="req">*</span></span><span class="cnt" data-for="title"></span></label><input id="title" maxlength="30" placeholder="예) 주간 매출 정리 자동화"></div>
+      <div class="grid2">
+        <div class="field"><label for="date"><span>완성한 날 <span class="req">*</span></span></label><input id="date" type="date"></div>
+        <div class="field"><label for="tool"><span>사용한 도구 <span class="req">*</span></span></label><input id="tool" maxlength="24" placeholder="예) Gemini Gem + 구글 시트"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="before">자동화 전 걸리던 시간</label><input id="before" maxlength="12" placeholder="예) 주 3시간"></div>
+        <div class="field"><label for="after">자동화 후 걸리는 시간</label><input id="after" maxlength="12" placeholder="예) 주 20분"></div>
+      </div>
+      <div class="field"><label for="content"><span>어떻게 자동화했나요 <span class="req">*</span></span><span class="cnt" data-for="content"></span></label><textarea id="content" maxlength="160" placeholder="어떤 도구로, 어떤 순서로 자동화했는지 2~3문장으로 써주세요."></textarea></div>
+      <div class="field"><label for="impact"><span>달라진 점·소감</span><span class="cnt" data-for="impact"></span></label><textarea id="impact" maxlength="100" placeholder="시간 절약, 실수 감소, 다음에 자동화할 일 등"></textarea></div>
+      <div class="field"><label for="tags">해시태그 <span class="cnt">띄어쓰기로 구분</span></label><input id="tags" maxlength="50" placeholder="예) 업무자동화 Gemini 구글시트"></div>
+      <div class="ai-row">
+        <button class="btn" id="btnPrompt">🤖 AI로 문장 다듬기 — 프롬프트 복사</button>
+        <button class="btn ai gpt" id="btnGPT" title="프롬프트를 담아 ChatGPT 열기">ChatGPT</button>
+        <button class="btn ai gem" id="btnGemini" title="프롬프트 복사 후 Gemini 열기">Gemini</button>
+      </div>
+      <p class="hint"><b>ChatGPT</b>는 프롬프트가 자동으로 들어가고, <b>Gemini</b>는 열린 창에 붙여넣기(Ctrl+V / ⌘+V)만 하면 돼요. 다듬어진 문장은 위 칸에 다시 넣어보세요.</p>
+    </div>
+
+    <div class="panel">
+      <h2 class="step"><span class="no">2</span>화면·결과 사진 넣기 <small>최대 4장 · 첫 번째가 대표사진 · 작업 화면 캡처도 좋아요</small></h2>
+      <label class="drop" id="drop">
+        <strong>여기를 눌러 사진 고르기</strong>또는 사진을 끌어다 놓으세요
+        <input type="file" id="file" accept="image/*" multiple hidden>
+      </label>
+      <div class="thumbs" id="thumbs"></div>
+      <p class="hint">사진은 내 컴퓨터(폰) 안에서만 처리되고 어디에도 올라가지 않아요.</p>
+    </div>
+
+    <div class="panel">
+      <h2 class="step"><span class="no">3</span>카드 고르기</h2>
+      <div class="types" id="types"></div>
+      <div class="swatches" id="swatches"><span class="lbl">색상</span></div>
+    </div>
+  </section>
+
+  <!-- 미리보기 영역 -->
+  <section class="preview-col">
+    <div class="panel">
+      <h2 class="step"><span class="no">4</span>미리보기 · 저장 · 공유</h2>
+      <div class="stage" id="stage">
+        <div class="scaler-wrap" id="scalerWrap"><div id="scaler"></div></div>
+      </div>
+      <div class="meta"><span id="metaType"></span><span id="metaSize"></span></div>
+      <div class="actions">
+        <button class="btn primary" id="btnDownload">⬇ PNG 저장</button>
+        <button class="btn primary" id="btnShare">📤 공유하기</button>
+        <button class="btn" id="btnCopyImg">🖼 이미지 복사</button>
+        <button class="btn" id="btnCopyText">📝 공유 문구 복사</button>
+      </div>
+      <p class="hint">PC에서는 <b>이미지 복사</b> 후 카카오톡·밴드 창에 <b>Ctrl+V(⌘+V)</b>로 붙여넣으면 바로 보낼 수 있어요.</p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const FIELDS = ['org','author','title','date','tool','before','after','content','impact','tags'];
+  const REQUIRED = {title:'자동화한 업무', date:'완성한 날', tool:'사용한 도구', content:'자동화 방법'};
+  const TYPES = {
+    record:{name:'① 기록형', desc:'성과 보관·단톡 공유', w:1080, h:1350},
+    promo:{name:'② 홍보형', desc:'SNS·단톡 자랑용', w:1080, h:1080},
+    album:{name:'③ 앨범형', desc:'작업 화면 모음', w:1080, h:1350},
+    report:{name:'④ 보고형', desc:'제출용 A4', w:1240, h:1754}
+  };
+  const THEMES = {
+    blue:{name:'청람블루', main:'#1652D8', soft:'#E8EFFE', dark:'#0B2A73'},
+    green:{name:'숲초록', main:'#1F8A5B', soft:'#E4F3EA', dark:'#0E4A30'},
+    orange:{name:'노을주황', main:'#E0662A', soft:'#FDEEE4', dark:'#7A2E0C'},
+    ink:{name:'먹색', main:'#3A414F', soft:'#EEF0F3', dark:'#15181E'}
+  };
+  const state = { type:'record', theme:'blue', photos:[], data:{} };
+  let cache = { ver:-1, blob:null }, ver = 0;
+
+  /* ── 유틸 ── */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const br = s => esc(s).replace(/\n/g,'<br>');
+  const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} } };
+  function toast(msg, ms=2600){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms); }
+  function fmtDate(v){ if(!v) return ''; const d=new Date(v+'T00:00:00'); if(isNaN(d)) return v; const w='일월화수목금토'[d.getDay()]; return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.(${w})`; }
+  function today(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+  function tagList(v){ return (v||'').split(/[\s,]+/).filter(Boolean).map(t=>'#'+t.replace(/^#+/,'')); }
+
+  /* ── 1. 입력 ── */
+  function readFields(){ FIELDS.forEach(k => state.data[k] = $('#'+k).value.trim()); }
+  function updateCounts(){ document.querySelectorAll('.cnt[data-for]').forEach(el => { const i=$('#'+el.dataset.for); el.textContent = `${i.value.length}/${i.maxLength}`; }); }
+  FIELDS.forEach(k => $('#'+k).addEventListener('input', () => { $('#'+k).closest('.field').classList.remove('err'); onChange(); store.set('apc_draft', JSON.stringify(Object.fromEntries(FIELDS.map(f=>[f,$('#'+f).value])))); }));
+
+  /* ── 2. 사진 ── */
+  function resize(file){
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const max=1600, r=Math.min(1, max/Math.max(img.width,img.height));
+        const c=document.createElement('canvas'); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg',0.88));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+      img.src = url;
+    });
+  }
+  async function addFiles(files){
+    const list=[...files].filter(f=>f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+    if(!list.length) return;
+    const room = 4 - state.photos.length;
+    if(room<=0){ toast('사진은 4장까지 넣을 수 있어요.'); return; }
+    if(list.length>room) toast(`4장까지만 넣을 수 있어 앞의 ${room}장만 추가했어요.`);
+    for(const f of list.slice(0,room)){
+      try{ state.photos.push(await resize(f)); }catch(e){ toast(`"${f.name}"을(를) 열 수 없어요. JPG·PNG로 바꿔서 넣어주세요.`, 3500); }
+    }
+    renderThumbs(); onChange();
+  }
+  function renderThumbs(){
+    const box=$('#thumbs'); box.innerHTML='';
+    for(let i=0;i<4;i++){
+      const p=state.photos[i], d=document.createElement('div');
+      if(!p){ d.className='thumb empty'; d.textContent=`${i+1}`; box.appendChild(d); continue; }
+      d.className='thumb'+(i===0?' main':''); d.style.backgroundImage=`url(${p})`;
+      d.innerHTML=`${i===0?'<span class="tag">대표</span>':''}<div class="ctrl"><button data-a="left" title="앞으로">◀</button><button data-a="del" title="삭제">✕</button><button data-a="right" title="뒤로">▶</button></div>`;
+      d.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+        const a=b.dataset.a, ph=state.photos;
+        if(a==='del') ph.splice(i,1);
+        if(a==='left' && i>0) [ph[i-1],ph[i]]=[ph[i],ph[i-1]];
+        if(a==='right' && i<ph.length-1) [ph[i+1],ph[i]]=[ph[i],ph[i+1]];
+        renderThumbs(); onChange();
+      });
+      box.appendChild(d);
+    }
+  }
+  $('#file').addEventListener('change', e => { addFiles(e.target.files); e.target.value=''; });
+  const drop=$('#drop');
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+  drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+  /* ── 3. 타입·색상 ── */
+  const icoH = {record:56, promo:44, album:56, report:62};
+  const icoBars = {record:[[6,22],[32,8],[42,6]], promo:[[0,44]], album:[[6,16],[24,16],[44,6]], report:[[0,8],[14,6],[24,6],[34,14],[52,6]]};
+  Object.entries(TYPES).forEach(([k,t])=>{
+    const b=document.createElement('button'); b.className='type'; b.dataset.type=k;
+    b.innerHTML=`<span class="ico" style="height:${icoH[k]}px">${icoBars[k].map(([y,h])=>`<i style="top:${y}px;height:${h}px"></i>`).join('')}</span><span><b>${t.name}</b><span>${t.desc} · ${t.w}×${t.h}</span></span>`;
+    b.onclick=()=>{ state.type=k; syncPick(); onChange(); };
+    $('#types').appendChild(b);
+  });
+  Object.entries(THEMES).forEach(([k,t])=>{
+    const s=document.createElement('button'); s.className='sw'; s.title=t.name; s.dataset.theme=k; s.style.background=t.main;
+    s.onclick=()=>{ state.theme=k; syncPick(); onChange(); };
+    $('#swatches').appendChild(s);
+  });
+  function syncPick(){
+    document.querySelectorAll('.type').forEach(b=>b.classList.toggle('on', b.dataset.type===state.type));
+    document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on', b.dataset.theme===state.theme));
+    store.set('apc_pick', JSON.stringify({type:state.type, theme:state.theme}));
+  }
+
+  /* ── 4. 카드 렌더 ── */
+  function ph(src, cls='', label='사진 자리'){ return src ? `<div class="ph ${cls}" style="background-image:url(${src})"></div>` : `<div class="ph none ${cls}">${label}</div>`; }
+  function cardHTML(){
+    const d=state.data, P=state.photos, date=fmtDate(d.date), tags=tagList(d.tags).join('  ');
+    const org = d.org || '나의 업무 자동화';
+    const save = (d.before||d.after) ? `${d.before||'?'} → ${d.after||'?'}` : '';
+    const T = {
+      record: () => `
+        <div class="head"><span class="chip">${esc(org)}</span><span class="date">${esc(date)}</span></div>
+        ${ph(P[0])}
+        <h2>${esc(d.title||'자동화한 업무를 입력하세요')}</h2>
+        <div class="body">${br(d.content||'자동화 방법을 입력하면 여기에 표시됩니다.')}</div>
+        <div class="info">
+          <div><b>사용한 도구</b>${esc(d.tool||'-')}</div>
+          <div><b>걸리던 시간 → 지금</b>${esc(save||'-')}</div>
+        </div>
+        <div class="foot"><span class="tags">${esc(tags)}</span><span class="by">${d.author?'작성 '+esc(d.author):''}</span></div>`,
+      promo: () => `
+        ${ph(P[0])}<div class="shade"></div>
+        <div class="top"><span class="chip">${esc(org)}</span><span class="mark">AUTOMATION</span></div>
+        <div class="bottom">
+          <span class="kicker">내 업무 자동화 성과</span>
+          <h2>${esc(d.title||'자동화한 업무를 입력하세요')}</h2>
+          <div class="when">${esc(date)}${d.tool?'  ·  '+esc(d.tool):''}</div>
+          ${save?`<div class="save">소요시간 ${esc(save)}</div>`:''}
+          <div class="tags">${esc(tags)}</div>
+        </div>`,
+      album: () => {
+        const n=Math.max(1,P.length), slots=P.length?P:[null];
+        return `
+        <div class="head"><span class="chip">${esc(org)}</span><span class="date">${esc(date)}</span></div>
+        <div class="grid g${n}">${slots.map(p=>ph(p)).join('')}</div>
+        <h2>${esc(d.title||'자동화한 업무를 입력하세요')}</h2>
+        <div class="cap">${br(d.impact||d.content||'한 줄 설명이 여기에 표시됩니다.')}</div>
+        <div class="foot"><span class="tags">${esc(tags)}</span><span>${esc(d.tool||'')}</span></div>`;
+      },
+      report: () => `
+        <div class="bar"><h2>업무 자동화 성과 보고서</h2><span class="org">${esc(org)}</span></div>
+        <div class="inner">
+          <table>
+            <tr><th>자동화한 업무</th><td>${esc(d.title||'')}</td></tr>
+            <tr><th>완성한 날</th><td>${esc(date)}</td></tr>
+            <tr><th>사용한 도구</th><td>${esc(d.tool||'')}</td></tr>
+            <tr><th>소요시간 변화</th><td>${esc(save)}</td></tr>
+          </table>
+          <div class="sec"><h3>자동화 방법</h3><div class="box content">${br(d.content||'')}</div></div>
+          <div class="sec"><h3>화면·결과 사진</h3><div class="photos">${ph(P[0])}${ph(P[1])}</div></div>
+          <div class="sec"><h3>달라진 점·소감</h3><div class="box impact">${br(d.impact||'')}</div></div>
+        </div>
+        <div class="foot"><span>작성자: ${esc(d.author||'')}</span><span>작성일: ${esc(fmtDate(today()))}</span></div>`
+    };
+    return T[state.type]();
+  }
+  function renderCard(){
+    const t=TYPES[state.type], th=THEMES[state.theme], sc=$('#scaler');
+    sc.innerHTML = `<div class="card t-${state.type}" id="card" style="--c-main:${th.main};--c-soft:${th.soft};--c-dark:${th.dark}">${cardHTML()}</div>`;
+    fitPreview();
+    $('#metaType').textContent = `${t.name} · ${th.name}`;
+    $('#metaSize').textContent = `저장 크기 ${t.w} × ${t.h}px`;
+  }
+  function fitPreview(){
+    const t=TYPES[state.type], stage=$('#stage');
+    const availW = stage.clientWidth - 32, availH = Math.max(420, window.innerHeight - 300);
+    const s = Math.min(availW / t.w, availH / t.h, 1);
+    $('#scaler').style.transform = `scale(${s})`;
+    const w=$('#scalerWrap'); w.style.width = Math.floor(t.w*s)+'px'; w.style.height = Math.floor(t.h*s)+'px';
+  }
+  window.addEventListener('resize', fitPreview);
+  let raf; function onChange(){ readFields(); updateCounts(); ver++; cancelAnimationFrame(raf); raf=requestAnimationFrame(renderCard); }
+
+  /* ── 5. 저장 (PNG) ── */
+  function validate(){
+    readFields();
+    const miss = Object.keys(REQUIRED).filter(k=>!state.data[k]);
+    miss.forEach(k=>$('#'+k).closest('.field').classList.add('err'));
+    if(miss.length){ toast(`꼭 써야 할 칸이 비었어요: ${miss.map(k=>REQUIRED[k]).join(', ')}`, 3200); $('#'+miss[0]).focus(); return false; }
+    return true;
+  }
+  async function makeBlob(){
+    if(cache.ver===ver && cache.blob) return cache.blob;
+    if(typeof html2canvas==='undefined') throw new Error('이미지 엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+    renderCard(); await document.fonts.ready;
+    const t=TYPES[state.type], el=$('#card');
+    const canvas = await html2canvas(el, { scale:1, width:t.w, height:t.h, backgroundColor:null, useCORS:true, logging:false,
+      onclone: doc => { const s=doc.getElementById('scaler'); s.style.transform='none'; s.style.position='static'; const w=doc.getElementById('scalerWrap'); w.style.width=t.w+'px'; w.style.height=t.h+'px'; } });
+    const blob = await new Promise(r=>canvas.toBlob(r,'image/png'));
+    cache = { ver, blob }; return blob;
+  }
+  function fileName(){ const d=state.data; return `${(d.date||'날짜').replace(/-/g,'')}_${(d.title||'자동화성과').replace(/[\\/:*?"<>|\s]+/g,'_')}_${state.type}.png`; }
+  async function busy(btn, fn){ const all=document.querySelectorAll('.actions .btn'); all.forEach(b=>b.disabled=true); const o=btn.textContent; btn.textContent='만드는 중…'; try{ await fn(); } catch(e){ if(e && e.name==='AbortError') return; console.error(e); toast(e.message||'문제가 생겼어요. 다시 시도해 주세요.'); } finally{ btn.textContent=o; all.forEach(b=>b.disabled=false); } }
+  $('#btnDownload').onclick = e => { if(!validate()) return; busy(e.currentTarget, async()=>{
+    const blob=await makeBlob(), a=document.createElement('a');
+    a.href = location.protocol==='file:' ? await new Promise(r=>{const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob);}) : URL.createObjectURL(blob);
+    a.download=fileName(); document.body.appendChild(a); a.click(); a.remove();
+    if(a.href.startsWith('blob:')) setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    toast('PNG로 저장했어요! 다운로드 폴더를 확인해 주세요.');
+  }); };
+
+  /* ── 6. 공유 ── */
+  function shareText(){ const d=state.data; return [`[${d.org||'내 업무 자동화'}] ${d.title}`, `📅 ${fmtDate(d.date)}  🛠 ${d.tool}`, (d.before||d.after)?`⏱ ${d.before||'?'} → ${d.after||'?'}`:'', d.content, d.impact, tagList(d.tags).join(' ')].filter(Boolean).join('\n'); }
+  async function copyText(txt){ try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; } }
+  async function copyImage(){
+    if(!(navigator.clipboard && window.ClipboardItem)) throw new Error('이 브라우저는 이미지 복사를 지원하지 않아요. PNG 저장을 이용해 주세요.');
+    await navigator.clipboard.write([new ClipboardItem({'image/png': makeBlob()})]);
+  }
+  $('#btnShare').onclick = e => { if(!validate()) return; const btn=e.currentTarget; busy(btn, async()=>{
+    const fresh = cache.ver===ver && cache.blob;
+    const blob = await makeBlob(), file = new File([blob], fileName(), {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({ files:[file], title:state.data.title, text:shareText() }); }
+      catch(err){ if(err.name==='NotAllowedError' && !fresh){ toast('카드가 준비됐어요! [공유하기]를 한 번 더 눌러주세요.', 3200); return; } throw err; }
+    } else {
+      await copyImage(); await copyText(shareText()).catch(()=>{});
+      toast('이 기기는 공유창이 없어 이미지를 복사했어요. 카톡·밴드 창에 붙여넣기(Ctrl+V) 하세요.', 4000);
+    }
+  }); };
+  $('#btnCopyImg').onclick = e => { if(!validate()) return; busy(e.currentTarget, async()=>{ await copyImage(); toast('이미지를 복사했어요. 카톡·밴드 창에 붙여넣기(Ctrl+V / ⌘+V) 하세요.', 3200); }); };
+  $('#btnCopyText').onclick = async () => { if(!validate()) return; await copyText(shareText()); toast('공유 문구를 복사했어요.'); };
+
+  /* ── AI 프롬프트 ── */
+  function buildPrompt(){
+    readFields(); const d=state.data;
+    return `너는 업무 자동화 성과를 정리해 주는 코치야. 아래 기록을 바탕으로 '자동화 성과 카드'에 넣을 문장을 다듬어 줘.
+
+[자동화 기록]
+- 소속·업종: ${d.org||'(미입력)'}
+- 자동화한 업무: ${d.title||'(미입력)'}
+- 사용한 도구: ${d.tool||'-'}
+- 소요시간: ${d.before||'-'} → ${d.after||'-'}
+- 자동화 방법(초안): ${d.content||'-'}
+- 달라진 점·소감(초안): ${d.impact||'-'}
+
+[요청]
+1. 자동화한 업무: 30자 이내, 눈에 띄게 2가지 안
+2. 자동화 방법: 160자 이내, 무엇을·어떤 도구로·어떤 순서로가 드러나게
+3. 달라진 점·소감: 100자 이내, 줄어든 시간과 느낀 점이 드러나게
+4. 해시태그: 5개 (# 없이 띄어쓰기로)
+※ 사실을 지어내지 말고, 초안에 없는 내용은 [확인 필요]로 표시해 줘.`;
+  }
+  function copySync(txt){ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); return ok; }
+  function hasDraft(){ readFields(); if(!state.data.title && !state.data.content){ toast('자동화한 업무나 자동화 방법을 먼저 써주세요.'); $('#title').focus(); return false; } return true; }
+  $('#btnPrompt').onclick = async () => { if(!hasDraft()) return; await copyText(buildPrompt()); toast('프롬프트를 복사했어요. AI 채팅창에 붙여넣어 보세요!', 3000); };
+  $('#btnGPT').onclick = () => {
+    if(!hasDraft()) return; const p=buildPrompt(); copySync(p);
+    window.open('https://chatgpt.com/?q='+encodeURIComponent(p), '_blank', 'noopener');
+    toast('ChatGPT에 프롬프트를 담아 열었어요. 입력창이 비어 있으면 붙여넣기 하세요.', 3500);
+  };
+  $('#btnGemini').onclick = () => {
+    if(!hasDraft()) return; copySync(buildPrompt());
+    window.open('https://gemini.google.com/app', '_blank', 'noopener');
+    toast('프롬프트를 복사했어요. Gemini 입력창에 붙여넣기(Ctrl+V / ⌘+V) 하세요.', 4000);
+  };
+
+  /* ── 예시 / 초기화 ── */
+  function samplePhoto(i){
+    const c=document.createElement('canvas'); c.width=1200; c.height=900; const g=c.getContext('2d');
+    const pal=[['#7FC8A9','#2F7A5A'],['#F6C177','#D9822B'],['#8EC5FC','#3B6FD8'],['#F7A6B8','#B94E6E']][i];
+    const gr=g.createLinearGradient(0,0,1200,900); gr.addColorStop(0,pal[0]); gr.addColorStop(1,pal[1]); g.fillStyle=gr; g.fillRect(0,0,1200,900);
+    g.fillStyle='rgba(255,255,255,.18)'; for(let k=0;k<7;k++){ g.beginPath(); g.arc(120+k*170, 640+Math.sin(k+i)*60, 70+((k*37+i*11)%40), 0, Math.PI*2); g.fill(); }
+    g.fillStyle='rgba(255,255,255,.9)'; g.font='700 64px "Noto Sans KR", sans-serif'; g.textAlign='center'; g.fillText(`예시 화면 ${i+1}`, 600, 430);
+    return c.toDataURL('image/jpeg',0.85);
+  }
+  $('#btnSample').onclick = () => {
+    const s={org:'○○카페', author:'김자동', title:'주간 매출·재고 정리 자동화', date:today(), tool:'Gemini Gem + 구글 시트', before:'주 3시간', after:'주 20분',
+      content:'POS에서 내려받은 매출 파일을 구글 시트에 붙이면, Gem이 메뉴별 판매량과 부족 재고를 정리해 다음 주 발주 목록까지 만들어 줍니다.',
+      impact:'매주 일요일 밤 엑셀과 씨름하던 시간이 사라졌어요. 다음엔 단골 쿠폰 안내 문자를 자동화해 볼 생각입니다.', tags:'업무자동화 Gemini 구글시트 소상공인'};
+    FIELDS.forEach(k=>{ $('#'+k).value=s[k]; $('#'+k).closest('.field').classList.remove('err'); });
+    state.photos=[0,1,2].map(samplePhoto); renderThumbs(); onChange(); toast('예시를 채웠어요. 카드 타입을 바꿔보세요!');
+  };
+  $('#btnReset').onclick = () => {
+    if(!confirm('입력한 내용과 사진을 모두 지울까요?')) return;
+    FIELDS.forEach(k=>$('#'+k).value=''); state.photos=[]; store.set('apc_draft',''); renderThumbs(); onChange();
+  };
+
+  /* ── 시작 ── */
+  try{ const dr=JSON.parse(store.get('apc_draft')||'null'); if(dr) FIELDS.forEach(k=>{ if(dr[k]!=null) $('#'+k).value=dr[k]; }); }catch(e){}
+  try{ const pk=JSON.parse(store.get('apc_pick')||'null'); if(pk){ if(TYPES[pk.type]) state.type=pk.type; if(THEMES[pk.theme]) state.theme=pk.theme; } }catch(e){}
+  if(!$('#date').value) $('#date').value = today();
+  syncPick(); renderThumbs(); onChange();
+  document.fonts && document.fonts.ready.then(()=>{ ver++; renderCard(); });
+})();
+</script>
+</body>
+</html>
