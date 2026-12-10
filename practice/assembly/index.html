@@ -11,6 +11,7 @@
 <ol class="steps"><li><strong>Google 화면에서 사본 만들기.</strong> 로그인하지 않았다면 사용할 계정으로 로그인합니다.</li><li><strong>시트 상단 의정 뉴스룸 → 앱 시작 · 공개 뉴스 수집.</strong> 첫 실행이면 Google 권한을 직접 확인합니다. 승인 후 화면이 그대로라면 같은 메뉴를 한 번 더 누르세요. 메뉴가 안 보이면 시트를 새로고침하세요.</li></ol>
 <div class="pass"><strong>승인 후 앱이 하는 일:</strong> 공개 기사 조회 → 중복 제목 제외 → 내 사본에 <code>공개뉴스</code> 탭 작성 → 옆에 뉴스 목록 표시. 텔레그램 발송, 예약 작업, 웹 앱 공개 배포는 하지 않습니다.</div>
 <p class="soft">수업용 간편판입니다. 첫 실행에서 ‘Google에서 확인하지 않은 앱’ 경고가 표시될 수 있습니다. 기관 계정에서는 경고를 우회하지 말고 샘플을 사용하세요. 실제 운영은 기관의 허용 여부를 먼저 확인해야 합니다.</p></section>
+<section class="block" id="class-telegram" aria-labelledby="class-telegram-title"><p class="eyebrow">새 1:1 대화 · 실제 첫 브리핑</p><h2 id="class-telegram-title">텔레그램으로 내 첫 브리핑 받기</h2><p>이 실습은 단체방이나 기존 구독자에게 보내지 않습니다. 수업 전용 봇의 내 1:1 대화에서 <strong>시작</strong>을 누르면, 봇이 공개 뉴스로 첫 브리핑을 만들어 그 대화에만 보냅니다. Google 시트 내용이나 개인정보를 보내지 않고, 정기구독도 신청하지 않습니다.</p><p class="soft" id="class-telegram-status" role="status">수업 전용 봇 연결 준비 중입니다. 기존 운영 봇으로는 보내지 않습니다.</p><a style="margin-top:8px" id="class-telegram-go" target="_blank" rel="noopener noreferrer" hidden>내 텔레그램 대화 열기 ↗</a></section>
 <details class="block" id="advanced"><summary><strong>강사·심화 실습: 원본 v2 직접 구성</strong></summary><p>아래는 기존 전체 기능을 공부하기 위한 별도 실습입니다. 위의 간편판 설치에는 필요 없습니다.</p>
 <section class="block" aria-labelledby="choose-title"><p class="eyebrow">01 · 과제 고르기</p><h2 id="choose-title">어디까지 만들까요?</h2><div class="cards" aria-label="실습 단계">
 <button type="button" class="choice" data-stage="collect" aria-controls="collect" aria-pressed="true"><small>필수 · 1단계</small><b>뉴스를 시트에 담기</b><span>Code.gs → 지금 수집 → 기사 한 건 확인</span></button>
@@ -75,4 +76,20 @@ sample.forEach(row=>{const t=document.createElement("tr");add(t,"td",row[0]);add
 function runSample(focus){const out=$("demo-output"), unique=[...new Map(sample.map((r,i)=>[r[1],sample.slice(0,i+1).find(x=>x[1]===r[1])])).values()];out.replaceChildren();add(out,"h4","샘플 브리핑 결과");add(out,"p","입력 "+sample.length+"건 · 중복 제외 "+(sample.length-unique.length)+"건 · 브리핑 "+unique.length+"건").className="pass";const list=add(out,"ul","");unique.forEach(r=>add(list,"li",r[0]+" 1건: "+r[1]+" · "+r[2]));out.hidden=false;if(focus)out.focus();}
 $("demo-run").addEventListener("click",()=>runSample(true));
 runSample(false);
+</script><script>
+(() => {
+  const classBotUsername = ""; // 새 수업용 봇의 공개 사용자 이름만 입력. 토큰·수신 정보 금지.
+  const button = document.getElementById("class-telegram-go");
+  const status = document.getElementById("class-telegram-status");
+  const classEnds = Date.parse("2026-12-11T18:30:00+09:00");
+  if (Date.now() >= classEnds) {
+    status.textContent = "수업용 응답이 종료되었습니다. 아래에서 샘플을 볼 수 있습니다.";
+    return;
+  }
+  if (!/^[A-Za-z0-9_]{5,29}bot$/i.test(classBotUsername)) return;
+  button.href = "https://t.me/" + classBotUsername + "?start=assembly_class";
+  button.classList.add("install-btn");
+  button.hidden = false;
+  status.textContent = "텔레그램에서 시작을 누른 뒤 첫 브리핑이 도착할 때까지 잠시 기다려 주세요.";
+})();
 </script></body></html>
