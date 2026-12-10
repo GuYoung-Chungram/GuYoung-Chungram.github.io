@@ -222,8 +222,8 @@
   /* ---------- 상단 바: 글자 크기 조절 ---------- */
   .topbar { position: sticky; top: 0; z-index: 30; background: var(--navy-2); color: #fff; border-bottom: 1px solid rgba(255,255,255,.14); }
   .topbar-in { max-width: 1320px; margin: 0 auto; padding: 8px 32px; display: flex; align-items: center; gap: 16px; }
-  .topbar .brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: .95rem; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .topbar .brand::before { content: ""; width: 8px; height: 8px; flex: none; background: var(--gold-light); }
+  .topbar .brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.5rem; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .brand::before { content: ""; width: 10px; height: 10px; flex: none; background: var(--gold-light); }
   .topbar .brand-sub { font-weight: 400; font-size: .82rem; opacity: .75; }
   .fsctl { display: flex; align-items: center; gap: 10px; flex: none; }
   .fsctl > span { font-size: .85rem; color: rgba(255,255,255,.85); white-space: nowrap; }
@@ -287,6 +287,7 @@
   @media (max-width: 760px) {
     .topbar-in { padding: 6px 12px; gap: 8px; }
     .topbar .brand-sub, .fsctl > span { display: none; }
+    .topbar .brand { font-size: 1.25rem; }
     .fsbtns button { min-width: 48px; }
     .fnbtns { grid-template-columns: 1fr; }
     .fnopts { grid-template-columns: 1fr; }
@@ -504,7 +505,7 @@
 </head>
 <body>
 <div class="topbar"><div class="topbar-in">
-  <a class="brand" id="brandHome" href="#" aria-label="의정 뉴스룸 첫 화면으로">의정 뉴스룸 <span class="brand-sub">기관별 기회·위협 브리핑</span></a>
+  <a class="brand" id="brandHome" href="#" aria-label="의정 뉴스룸 첫 화면으로">의정 뉴스룸</a>
   <nav class="topnav" aria-label="화면 이동">
     <button type="button" id="navSettings" class="iconbtn" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </nav>
@@ -513,7 +514,7 @@
 <!-- ===== 1. 홈: 기관 고르기 ===== -->
 <section id="viewHome">
   <div class="hero"><div class="hero-in">
-    <p class="lead">기관이나 주제별 동향을 누르면 최신 기사를 7개 범주로 나누고, 의원실에 <b>기회</b>인지 <b>위협</b>인지 읽어 드립니다.<br>질의·정책 구상에 쓸 기사는 바로 골라 AI 요청문으로 만들 수 있습니다.</p>
+    <p class="lead">기관이나 주제별 동향을 누르면 최신 기사를 7개 범주(기술·정치·경제·사회·신뢰·규제·환경)로 나누고, 의원실에 <b>기회</b>인지 <b>위협</b>인지 읽어 드립니다.<br>질의·정책 구상에 쓸 기사는 바로 골라 AI 요청문으로 만들 수 있습니다.</p>
   </div></div>
   <div class="wrap">
     <div class="homebar" style="margin-top:-52px;position:relative;z-index:3">
