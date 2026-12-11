@@ -1,0 +1,14 @@
+{
+  "name": "의정 뉴스룸",
+  "short_name": "국회 뉴스",
+  "start_url": "/practice/nationalassembly/news/",
+  "scope": "/practice/nationalassembly/news/",
+  "display": "standalone",
+  "background_color": "#1652d8",
+  "theme_color": "#1652d8",
+  "icons": [
+    {"src": "icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
