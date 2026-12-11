@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a6bff"/>
+      <stop offset="0.55" stop-color="#1652d8"/>
+      <stop offset="1" stop-color="#0d3796"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.18" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- full-bleed square (iOS/Android가 자체 모서리 마스크를 적용) -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+
+  <!-- 국회의사당 돔 -->
+  <g fill="#ffffff">
+    <!-- 돔 꼭대기 첨탑 -->
+    <rect x="504" y="168" width="16" height="60" rx="8"/>
+    <circle cx="512" cy="160" r="14"/>
+    <!-- 돔 -->
+    <path d="M296 468 C296 318 392 236 512 236 C632 236 728 318 728 468 Z"/>
+    <!-- 돔 하단 띠 -->
+    <rect x="272" y="468" width="480" height="36" rx="10"/>
+    <!-- 기둥 -->
+    <rect x="304" y="530" width="56" height="196" rx="10"/>
+    <rect x="424" y="530" width="56" height="196" rx="10"/>
+    <rect x="544" y="530" width="56" height="196" rx="10"/>
+    <rect x="664" y="530" width="56" height="196" rx="10"/>
+    <!-- 기단 -->
+    <rect x="260" y="742" width="504" height="40" rx="12"/>
+  </g>
+  <!-- 돔 창 (파란 틈) -->
+  <g fill="#1652d8" opacity="0.9">
+    <rect x="428" y="318" width="20" height="116" rx="10"/>
+    <rect x="502" y="298" width="20" height="136" rx="10"/>
+    <rect x="576" y="318" width="20" height="116" rx="10"/>
+  </g>
+
+  <!-- 뉴스 속보 라인 (기사 줄) -->
+  <g fill="#ffffff">
+    <rect x="260" y="822" width="504" height="26" rx="13" opacity="0.95"/>
+    <rect x="260" y="870" width="330" height="26" rx="13" opacity="0.6"/>
+  </g>
+  <!-- 라이브 포인트 -->
+  <circle cx="722" cy="883" r="20" fill="#ffd23f"/>
+</svg>
