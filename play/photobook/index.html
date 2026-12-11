@@ -780,11 +780,11 @@ function openExport(){
   $('shList').innerHTML=`
    ${n<tot?`<div class="howto">아직 빈 사진 칸이 ${tot-n}개 있어요. 빈칸은 바탕색으로 저장돼요.</div>`:''}
    <button class="act" id="xAll"><em>🖼</em><span>한 장씩 사진으로 만들기<small>표지 + 펼침면 ${t.spreads.length}장 → 사진첩에 저장·공유</small></span></button>
-   <button class="act" id="xLong"><em>📜</em><span>한 장으로 길게 모으기<small>카카오톡으로 보내기 좋아요</small></span></button>
+   <button class="act" id="xVid"><em>🎬</em><span>음악과 함께 보기 영상으로 저장<small>배경음악이 담긴 동영상 · 사진첩에 저장돼요 (약 1분)</small></span></button>
    <div id="xOut"></div>`;
-  $('xAll').onclick=()=>makeImages(false);$('xLong').onclick=()=>makeImages(true);
+  $('xAll').onclick=()=>makeImages(false);$('xVid').onclick=makeVideo;
 }
-async function makeImages(long){
+async function makeImages(){
   const t=curTheme,out=$('xOut');
   out.innerHTML=`<div class="howto">이미지를 만드는 중이에요… 잠시만 기다려 주세요.</div><div class="prog"><i id="xBar"></i></div>`;
   try{await document.fonts.ready;await Promise.all(['300','400','200'].map(w=>document.fonts.load(`${w} 20px ${FONT}`).catch(()=>{})));}catch(e){}
@@ -792,18 +792,7 @@ async function makeImages(long){
   for(let i=0;i<pages.length;i++){cv.push(await renderPage(t,pages[i]));$('xBar').style.width=((i+1)/pages.length*90)+'%';await new Promise(r=>setTimeout(r,10));}
   made.forEach(f=>URL.revokeObjectURL(f.u));made=[];
   const base=(S_().cover.title||t.name).split('\n')[0].replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'포토북';
-  if(long){
-    const W=1200,pad=50,ch=W-pad*2,ah=(W-pad*2)/2,cw=Math.round(ch*.55);
-    const H=pad+cw+pad+ (cv.length-1)*(ah+pad);
-    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-    g.fillStyle='#EFEAE0';g.fillRect(0,0,W,H);
-    g.shadowColor='rgba(60,40,20,.25)';g.shadowBlur=24;g.shadowOffsetY=8;
-    g.drawImage(cv[0],(W-cw)/2,pad,cw,cw);let y=pad+cw+pad;
-    for(let i=1;i<cv.length;i++){g.drawImage(cv[i],pad,y,ch,ah);y+=ah+pad;}
-    const b=await toBlob(c,.88);made.push({b,u:URL.createObjectURL(b),n:base+'_포토북.jpg'});
-  }else{
     for(let i=0;i<cv.length;i++){const b=await toBlob(cv[i],.9);made.push({b,u:URL.createObjectURL(b),n:`${base}_${String(i).padStart(2,'0')}.jpg`});}
-  }
   $('xBar').style.width='100%';
   const files=made.map(m=>new File([m.b],m.n,{type:'image/jpeg'}));
   const canShare=navigator.canShare&&navigator.canShare({files});
@@ -812,9 +801,106 @@ async function makeImages(long){
    <p class="hint" style="margin:8px 2px 12px;font-size:15px">아이폰은 "이미지 ${files.length>1?files.length+'개 ':''}저장"을, 갤럭시는 원하는 앱을 눌러 주세요.</p>`:''}
    <button class="btn" style="width:100%" id="xDown">⬇ 내려받기${files.length>1?' ('+files.length+'장)':''}</button>
    <p class="hint" style="margin:10px 2px;font-size:15px">또는 아래 사진을 <b>꾹 눌러</b> 저장할 수 있어요.</p>
-   <div class="thumbs${long?' one':''}">${made.map(m=>`<img src="${m.u}" alt="">`).join('')}</div>`;
+   <div class="thumbs">${made.map(m=>`<img src="${m.u}" alt="">`).join('')}</div>`;
   if(canShare)$('xShare').onclick=async()=>{try{await navigator.share({files,title:t.name+' 포토북'});}catch(e){if(e.name!=='AbortError')toast('공유가 안 되면 내려받기를 눌러 주세요');}};
   $('xDown').onclick=async()=>{for(const m of made){const a=document.createElement('a');a.href=m.u;a.download=m.n;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}};
+}
+
+/* ===== 음악과 함께 보기 → 동영상(사진첩 저장) ===== */
+function pickMime(){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
+  const c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  for(const m of c){try{if(MediaRecorder.isTypeSupported(m))return m;}catch(e){}}
+  return '';
+}
+let madeVid=null,vidBusy=false;
+async function makeVideo(){
+  if(vidBusy)return;
+  const t=curTheme,out=$('xOut'),mime=pickMime();
+  if(mime===null){out.innerHTML='<div class="howto">이 브라우저에서는 영상 만들기가 안 돼요. 갤럭시는 <b>크롬</b>, 아이폰은 <b>사파리</b>로 열어 주세요.</div>';return;}
+  vidBusy=true;let AC=null,adest=null,wake=null,aborted=false;
+  try{ // 소리 준비 (버튼 누른 직후에 만들어야 소리가 허용돼요)
+    const Ctx=window.AudioContext||window.webkitAudioContext;AC=new Ctx();adest=AC.createMediaStreamDestination();if(AC.state==='suspended')AC.resume();
+  }catch(e){AC=null;adest=null;}
+  out.innerHTML=`<div class="howto"><b>영상을 만드는 중이에요 (약 1분)</b><br>화면을 켜 둔 채, 다른 앱으로 나가지 말고 기다려 주세요.</div><div class="prog"><i id="xBar"></i></div>`;
+  try{wake=await navigator.wakeLock.request('screen');}catch(e){}
+  try{await document.fonts.ready;await Promise.all(['300','400','200'].map(w=>document.fonts.load(`${w} 20px ${FONT}`).catch(()=>{})));}catch(e){}
+  try{
+    const pages=[-1].concat(t.spreads.map((s,i)=>i)),cv=[];
+    for(let i=0;i<pages.length;i++){cv.push(await renderPage(t,pages[i]));$('xBar').style.width=((i+1)/pages.length*35)+'%';await new Promise(r=>setTimeout(r,10));}
+    // 배경음악 불러오기
+    let buf=null;
+    if(AC){try{const ab=await (await fetch(TRACKS[S_().bgm].f)).arrayBuffer();buf=await new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej));}catch(e){buf=null;}}
+    const VW=1280,VH=720,HOLD=SEC,FADE=900,dur=cv.length*HOLD;
+    const c=document.createElement('canvas');c.width=VW;c.height=VH;const g=c.getContext('2d');
+    const BG='#EFEAE0';
+    const drawPg=(img,i,sc,al)=>{
+      const ar=img.width/img.height;const h=i===0?VH*.84:Math.min(VH*.86,VW*.92/ar),w=h*ar;
+      g.save();g.globalAlpha=al;g.translate(VW/2,VH/2);g.scale(sc,sc);
+      g.shadowColor='rgba(60,40,20,.28)';g.shadowBlur=26;g.shadowOffsetY=8;
+      g.drawImage(img,-w/2,-h/2,w,h);g.restore();
+    };
+    const frame=ms=>{
+      g.globalAlpha=1;g.fillStyle=BG;g.fillRect(0,0,VW,VH);
+      const p=Math.min(cv.length-1,Math.floor(ms/HOLD)),loc=ms-p*HOLD;
+      if(p>0&&loc<FADE)drawPg(cv[p-1],p-1,1.04,1);
+      drawPg(cv[p],p,1+.04*loc/HOLD,p===0?Math.min(1,loc/FADE):(loc<FADE?loc/FADE:1));
+      if(p===cv.length-1&&loc>HOLD-FADE){g.globalAlpha=(loc-(HOLD-FADE))/FADE;g.fillStyle=BG;g.fillRect(0,0,VW,VH);g.globalAlpha=1;}
+    };
+    frame(0);
+    const vs=c.captureStream(30),tracks=[...vs.getVideoTracks()];
+    if(buf&&adest)tracks.push(...adest.stream.getAudioTracks());
+    const stream=new MediaStream(tracks);
+    const rec=new MediaRecorder(stream,Object.assign({videoBitsPerSecond:4000000},mime?{mimeType:mime}:{}));
+    const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+    const stopped=new Promise(r=>rec.onstop=r);
+    let src=null;
+    if(buf&&AC){
+      const gain=AC.createGain(),now=AC.currentTime;
+      gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+1.8);
+      gain.gain.setValueAtTime(1,now+dur/1000-2.4);gain.gain.linearRampToValueAtTime(0,now+dur/1000-.1);
+      src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(gain);gain.connect(adest);src.start();
+    }
+    rec.start(1000);
+    const t0=performance.now();
+    await new Promise(res=>{
+      const step=()=>{
+        const ms=performance.now()-t0;
+        if(!$('sheet').classList.contains('on')){aborted=true;return res();}
+        if(ms>=dur){frame(dur-1);return res();}
+        frame(ms);$('xBar').style.width=(35+ms/dur*63)+'%';requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    await new Promise(r=>setTimeout(r,300));
+    try{rec.stop();}catch(e){}
+    await stopped;
+    try{if(src)src.stop();}catch(e){}
+    stream.getTracks().forEach(x=>x.stop());
+    if(aborted){return;}
+    const type=((rec.mimeType||mime||'video/webm').split(';')[0])||'video/webm';
+    const ext=type.includes('mp4')?'mp4':'webm';
+    const blob=new Blob(chunks,{type});
+    if(madeVid)URL.revokeObjectURL(madeVid.u);
+    const base=(S_().cover.title||t.name).split('\n')[0].replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'포토북';
+    madeVid={b:blob,u:URL.createObjectURL(blob),n:`${base}_포토북영상.${ext}`};
+    const file=new File([blob],madeVid.n,{type});
+    const canShare=navigator.canShare&&navigator.canShare({files:[file]});
+    $('xBar').style.width='100%';
+    out.innerHTML=`
+     <div class="howto">🎬 영상이 완성됐어요!${buf?'':' (음악을 불러오지 못해 소리 없이 만들어졌어요)'}</div>
+     ${canShare?`<button class="btn acc" style="width:100%;min-height:62px;font-size:19px" id="xvShare">📤 공유하기 · 사진첩에 저장</button>
+     <p class="hint" style="margin:8px 2px 12px;font-size:15px">아이폰은 <b>"비디오 저장"</b>, 갤럭시는 <b>갤러리</b>(또는 Google 포토)를 눌러 주세요.</p>`:''}
+     <button class="btn" style="width:100%" id="xvDown">⬇ 영상 내려받기</button>
+     ${ext==='webm'?'<p class="hint" style="margin:10px 2px;font-size:15px">이 폰에서는 webm 영상으로 만들어져요. 갤러리에서 안 보이면 크롬(갤럭시)·사파리(아이폰)로 다시 열어 주세요.</p>':''}
+     <video controls playsinline src="${madeVid.u}" style="width:100%;margin-top:14px;border-radius:8px;background:#000"></video>`;
+    if(canShare)$('xvShare').onclick=async()=>{try{await navigator.share({files:[file],title:t.name+' 포토북 영상'});}catch(e){if(e.name!=='AbortError')toast('공유가 안 되면 내려받기를 눌러 주세요');}};
+    $('xvDown').onclick=()=>{const a=document.createElement('a');a.href=madeVid.u;a.download=madeVid.n;document.body.appendChild(a);a.click();a.remove();};
+  }catch(e){
+    out.innerHTML='<div class="howto">영상을 만들다가 멈췄어요. 다시 한 번 눌러 주세요.<br><small>'+esc(String(e&&e.message||e))+'</small></div>';
+  }finally{
+    vidBusy=false;try{if(wake)wake.release();}catch(e){}try{if(AC)AC.close();}catch(e){}
+  }
 }
 $('shareBtn').onclick=openExport;
 
