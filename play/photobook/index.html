@@ -806,6 +806,86 @@ async function makeImages(){
   $('xDown').onclick=async()=>{for(const m of made){const a=document.createElement('a');a.href=m.u;a.download=m.n;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350));}};
 }
 
+/* ===== 정식 MP4 만들기 (WebCodecs + mp4-muxer) =====
+   MediaRecorder 영상은 길이 정보가 없어서 "3초"로 보이고 카톡에서 잘려요.
+   그래서 길이·재생바가 들어간 진짜 MP4(H.264)로 직접 만들어요. 안 되는 폰은 예전 방식으로 대신해요. */
+let muxLoading=null;
+function loadMuxer(){
+  if(window.Mp4Muxer)return Promise.resolve();
+  return muxLoading||(muxLoading=new Promise((res,rej)=>{const s=document.createElement('script');s.src='mp4-muxer.js?v=1';s.onload=res;s.onerror=()=>{muxLoading=null;rej(new Error('muxer load'));};document.head.appendChild(s);}));
+}
+async function pickCodecs(W,H){
+  try{
+    if(!window.VideoEncoder||!window.AudioEncoder||!window.VideoFrame||!window.AudioData)return null;
+    if(!(window.OfflineAudioContext||window.webkitOfflineAudioContext))return null;
+    let v=null;
+    for(const c of ['avc1.42001f','avc1.4d001f','avc1.64001f']){
+      const r=await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:3000000,framerate:30});
+      if(r&&r.supported){v=c;break;}
+    }
+    if(!v)return null;
+    let a=null;
+    for(const [c,mc] of [['mp4a.40.2','aac'],['opus','opus']]){
+      const r=await AudioEncoder.isConfigSupported({codec:c,sampleRate:48000,numberOfChannels:2,bitrate:128000});
+      if(r&&r.supported){a={c,mc};break;}
+    }
+    if(!a)return null;
+    return {v,a};
+  }catch(e){return null;}
+}
+async function encodeMp4(codecs,buf,dur,VW,VH,frame,cvs,onProg,isAbort){
+  await loadMuxer();
+  const FPS=30,N=Math.round(dur/1000*FPS),SR=48000,hasA=!!buf;
+  let encErr=null;
+  const target=new Mp4Muxer.ArrayBufferTarget();
+  const opt={target,video:{codec:'avc',width:VW,height:VH},fastStart:'in-memory',firstTimestampBehavior:'offset'};
+  if(hasA)opt.audio={codec:codecs.a.mc,numberOfChannels:2,sampleRate:SR};
+  const mux=new Mp4Muxer.Muxer(opt);
+  let venc=null,aenc=null;
+  try{
+    if(hasA){ // 배경음악을 길이에 맞게 미리 만들어요 (처음 서서히 커지고 끝에서 서서히 작아져요)
+      const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,d=dur/1000;
+      const off=new OC(2,Math.ceil(SR*d),SR);
+      const gain=off.createGain();
+      gain.gain.setValueAtTime(0,0);gain.gain.linearRampToValueAtTime(1,1.8);
+      gain.gain.setValueAtTime(1,Math.max(2,d-2.4));gain.gain.linearRampToValueAtTime(0,d-.1);
+      const src=off.createBufferSource();src.buffer=buf;src.loop=true;src.connect(gain);gain.connect(off.destination);src.start(0);
+      const ren=await off.startRendering();
+      aenc=new AudioEncoder({output:(ch,meta)=>mux.addAudioChunk(ch,meta),error:e=>{encErr=e;}});
+      aenc.configure({codec:codecs.a.c,sampleRate:SR,numberOfChannels:2,bitrate:128000});
+      const L=ren.getChannelData(0),R=ren.numberOfChannels>1?ren.getChannelData(1):L,total=ren.length,BLK=4800;
+      for(let o=0;o<total;o+=BLK){
+        const n=Math.min(BLK,total-o),data=new Float32Array(n*2);
+        data.set(L.subarray(o,o+n),0);data.set(R.subarray(o,o+n),n);
+        aenc.encode(new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(o/SR*1e6),data}));
+        while(aenc.encodeQueueSize>8){await new Promise(r=>setTimeout(r,4));}
+        if(encErr)throw encErr;
+      }
+      await aenc.flush();
+      if(encErr)throw encErr;
+    }
+    venc=new VideoEncoder({output:(ch,meta)=>mux.addVideoChunk(ch,meta),error:e=>{encErr=e;}});
+    venc.configure({codec:codecs.v,width:VW,height:VH,bitrate:3000000,framerate:FPS,avc:{format:'avc'}});
+    for(let i=0;i<N;i++){
+      if(isAbort())return null;
+      frame(i*1000/FPS);
+      const vf=new VideoFrame(cvs,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
+      venc.encode(vf,{keyFrame:i%60===0});vf.close();
+      while(venc.encodeQueueSize>6){await new Promise(r=>setTimeout(r,4));}
+      if(encErr)throw encErr;
+      if(i%8===0){onProg(i/N);await new Promise(r=>setTimeout(r,0));}
+    }
+    await venc.flush();
+    if(encErr)throw encErr;
+    mux.finalize();
+    onProg(1);
+    return new Blob([target.buffer],{type:'video/mp4'});
+  }finally{
+    try{if(venc&&venc.state!=='closed')venc.close();}catch(e){}
+    try{if(aenc&&aenc.state!=='closed')aenc.close();}catch(e){}
+  }
+}
+
 /* ===== 음악과 함께 보기 → 동영상(사진첩 저장) ===== */
 function pickMime(){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
@@ -817,11 +897,15 @@ let madeVid=null,vidBusy=false;
 async function makeVideo(){
   if(vidBusy)return;
   const t=curTheme,out=$('xOut'),mime=pickMime();
-  if(mime===null){out.innerHTML='<div class="howto">이 브라우저에서는 영상 만들기가 안 돼요. 갤럭시는 <b>크롬</b>, 아이폰은 <b>사파리</b>로 열어 주세요.</div>';return;}
-  vidBusy=true;let AC=null,adest=null,wake=null,aborted=false;
+  vidBusy=true;let AC=null,adest=null,wake=null,aborted=false,codecs=null;
   try{ // 소리 준비 (버튼 누른 직후에 만들어야 소리가 허용돼요)
-    const Ctx=window.AudioContext||window.webkitAudioContext;AC=new Ctx();adest=AC.createMediaStreamDestination();if(AC.state==='suspended')AC.resume();
+    const Ctx=window.AudioContext||window.webkitAudioContext;AC=new Ctx();if(AC.createMediaStreamDestination)adest=AC.createMediaStreamDestination();if(AC.state==='suspended')AC.resume();
   }catch(e){AC=null;adest=null;}
+  try{codecs=await pickCodecs(1280,720);}catch(e){codecs=null;}
+  if(mime===null&&!codecs){
+    out.innerHTML='<div class="howto">이 브라우저에서는 영상 만들기가 안 돼요. 갤럭시는 <b>크롬</b>, 아이폰은 <b>사파리</b>로 열어 주세요.</div>';
+    vidBusy=false;try{if(AC)AC.close();}catch(e){}return;
+  }
   out.innerHTML=`<div class="howto"><b>영상을 만드는 중이에요 (약 1분)</b><br>화면을 켜 둔 채, 다른 앱으로 나가지 말고 기다려 주세요.</div><div class="prog"><i id="xBar"></i></div>`;
   try{wake=await navigator.wakeLock.request('screen');}catch(e){}
   try{await document.fonts.ready;await Promise.all(['300','400','200'].map(w=>document.fonts.load(`${w} 20px ${FONT}`).catch(()=>{})));}catch(e){}
@@ -848,6 +932,8 @@ async function makeVideo(){
       if(p===cv.length-1&&loc>HOLD-FADE){g.globalAlpha=(loc-(HOLD-FADE))/FADE;g.fillStyle=BG;g.fillRect(0,0,VW,VH);g.globalAlpha=1;}
     };
     frame(0);
+    const isAbort=()=>!$('sheet').classList.contains('on');
+    const viaRecorder=async()=>{
     const vs=c.captureStream(30),tracks=[...vs.getVideoTracks()];
     if(buf&&adest)tracks.push(...adest.stream.getAudioTracks());
     const stream=new MediaStream(tracks);
@@ -877,10 +963,24 @@ async function makeVideo(){
     await stopped;
     try{if(src)src.stop();}catch(e){}
     stream.getTracks().forEach(x=>x.stop());
-    if(aborted){return;}
+    if(aborted){return null;}
     const type=((rec.mimeType||mime||'video/webm').split(';')[0])||'video/webm';
-    const ext=type.includes('mp4')?'mp4':'webm';
-    const blob=new Blob(chunks,{type});
+    return {blob:new Blob(chunks,{type}),type,ext:type.includes('mp4')?'mp4':'webm'};
+    };
+    let made=null;
+    if(codecs){
+      try{
+        const bb=await encodeMp4(codecs,buf,dur,VW,VH,frame,c,p=>{$('xBar').style.width=(35+p*63)+'%';},isAbort);
+        if(bb)made={blob:bb,type:'video/mp4',ext:'mp4'};
+      }catch(e){console.warn('mp4 직접 만들기 실패 → 예전 방식으로',e);made=null;}
+      if(isAbort()){aborted=true;return;}
+    }
+    if(!made){
+      if(mime===null)throw new Error('이 폰에서는 영상을 만들 수 없어요');
+      made=await viaRecorder();
+      if(!made||aborted)return;
+    }
+    const {blob,type,ext}=made;
     if(madeVid)URL.revokeObjectURL(madeVid.u);
     const base=(S_().cover.title||t.name).split('\n')[0].replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'포토북';
     madeVid={b:blob,u:URL.createObjectURL(blob),n:`${base}_포토북영상.${ext}`};
