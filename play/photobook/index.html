@@ -851,8 +851,26 @@ async function encodeMp4(codecs,buf,dur,VW,VH,frame,cvs,onProg,isAbort){
       gain.gain.setValueAtTime(1,Math.max(2,d-2.4));gain.gain.linearRampToValueAtTime(0,d-.1);
       const src=off.createBufferSource();src.buffer=buf;src.loop=true;src.connect(gain);gain.connect(off.destination);src.start(0);
       const ren=await off.startRendering();
-      aenc=new AudioEncoder({output:(ch,meta)=>mux.addAudioChunk(ch,meta),error:e=>{encErr=e;}});
-      aenc.configure({codec:codecs.a.c,sampleRate:SR,numberOfChannels:2,bitrate:128000});
+      /* 아이폰(사파리)은 음악 조각에 '설정 정보·길이'를 빠뜨리거나 앞부분 시간을 음수로 주기도 해서,
+         그대로 넣으면 소리 트랙이 비거나 재생이 안 돼요. 시간·길이·설정 정보를 직접 채워 넣어요. */
+      const isAac=codecs.a.mc==='aac',FR=isAac?1024:960;
+      let aTs=0,aCnt=0;
+      aenc=new AudioEncoder({output:(ch,meta)=>{
+        try{
+          let data=new Uint8Array(ch.byteLength);ch.copyTo(data);
+          if(isAac&&data.length>9&&data[0]===0xFF&&(data[1]&0xF6)===0xF0)data=data.subarray((data[1]&1)?7:9); // ADTS 머리말 떼기
+          if(!data.length)return;
+          const d=(ch.duration>0)?ch.duration:Math.round(FR/SR*1e6);
+          let m;
+          if(!aCnt||(meta&&meta.decoderConfig)){
+            const dc=Object.assign({codec:codecs.a.c,sampleRate:SR,numberOfChannels:2},(meta&&meta.decoderConfig)||{});
+            if(isAac&&!(dc.description&&dc.description.byteLength))dc.description=new Uint8Array([0x11,0x90]); // AAC-LC 48kHz 스테레오
+            m={decoderConfig:dc};
+          }
+          mux.addAudioChunkRaw(data,'key',aTs,d,m);aTs+=d;aCnt++;
+        }catch(e){encErr=e;}
+      },error:e=>{encErr=e;}});
+      aenc.configure(Object.assign({codec:codecs.a.c,sampleRate:SR,numberOfChannels:2,bitrate:128000},isAac?{aac:{format:'aac'}}:{}));
       const L=ren.getChannelData(0),R=ren.numberOfChannels>1?ren.getChannelData(1):L,total=ren.length,BLK=4800;
       for(let o=0;o<total;o+=BLK){
         const n=Math.min(BLK,total-o),data=new Float32Array(n*2);
@@ -863,6 +881,7 @@ async function encodeMp4(codecs,buf,dur,VW,VH,frame,cvs,onProg,isAbort){
       }
       await aenc.flush();
       if(encErr)throw encErr;
+      if(!aCnt)throw new Error('음악이 영상에 담기지 않았어요'); // 소리 없는 영상 대신 예전 방식으로 다시 만들어요
     }
     venc=new VideoEncoder({output:(ch,meta)=>mux.addVideoChunk(ch,meta),error:e=>{encErr=e;}});
     venc.configure({codec:codecs.v,width:VW,height:VH,bitrate:3000000,framerate:FPS,avc:{format:'avc'}});
@@ -897,14 +916,15 @@ let madeVid=null,vidBusy=false;
 async function makeVideo(){
   if(vidBusy)return;
   const t=curTheme,out=$('xOut'),mime=pickMime();
-  vidBusy=true;let AC=null,adest=null,wake=null,aborted=false,codecs=null;
+  vidBusy=true;let AC=null,adest=null,wake=null,aborted=false,codecs=null,prevSess=null;
+  try{if(navigator.audioSession){prevSess=navigator.audioSession.type;navigator.audioSession.type='playback';}}catch(e){prevSess=null;} // 아이폰 무음 스위치가 켜져 있어도 음악이 녹음되게
   try{ // 소리 준비 (버튼 누른 직후에 만들어야 소리가 허용돼요)
     const Ctx=window.AudioContext||window.webkitAudioContext;AC=new Ctx();if(AC.createMediaStreamDestination)adest=AC.createMediaStreamDestination();if(AC.state==='suspended')AC.resume();
   }catch(e){AC=null;adest=null;}
   try{codecs=await pickCodecs(1280,720);}catch(e){codecs=null;}
   if(mime===null&&!codecs){
     out.innerHTML='<div class="howto">이 브라우저에서는 영상 만들기가 안 돼요. 갤럭시는 <b>크롬</b>, 아이폰은 <b>사파리</b>로 열어 주세요.</div>';
-    vidBusy=false;try{if(AC)AC.close();}catch(e){}return;
+    vidBusy=false;try{if(AC)AC.close();}catch(e){}try{if(prevSess!==null)navigator.audioSession.type=prevSess;}catch(e){}return;
   }
   out.innerHTML=`<div class="howto"><b>영상을 만드는 중이에요 (약 1분)</b><br>화면을 켜 둔 채, 다른 앱으로 나가지 말고 기다려 주세요.</div><div class="prog"><i id="xBar"></i></div>`;
   try{wake=await navigator.wakeLock.request('screen');}catch(e){}
@@ -1000,6 +1020,7 @@ async function makeVideo(){
     out.innerHTML='<div class="howto">영상을 만들다가 멈췄어요. 다시 한 번 눌러 주세요.<br><small>'+esc(String(e&&e.message||e))+'</small></div>';
   }finally{
     vidBusy=false;try{if(wake)wake.release();}catch(e){}try{if(AC)AC.close();}catch(e){}
+    try{if(prevSess!==null)navigator.audioSession.type=prevSess;}catch(e){}
   }
 }
 $('shareBtn').onclick=openExport;
