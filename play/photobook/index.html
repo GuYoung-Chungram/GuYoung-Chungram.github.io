@@ -905,6 +905,96 @@ async function encodeMp4(codecs,buf,dur,VW,VH,frame,cvs,onProg,isAbort){
   }
 }
 
+/* ===== 예전 방식(녹화) 영상 고치기 =====
+   아이폰 녹화 영상(MP4)은 조각조각 나뉜 형식이라 사진첩에 "3초"로 보이고 카톡에서 잘려요.
+   조각들을 풀어서 길이 정보가 제대로 든 보통 MP4로 다시 묶어요. (H.264 + AAC 일 때만) */
+function remuxFmp4(ab){
+  const u8=new Uint8Array(ab),dv=new DataView(ab);
+  const fourcc=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);
+  const kids=(s,e)=>{const out=[];let o=s;while(o+8<=e){let sz=dv.getUint32(o),h=8;if(sz===1){sz=Number(dv.getBigUint64(o+8));h=16;}else if(sz===0)sz=e-o;if(sz<h||o+sz>e)break;out.push({t:fourcc(o+4),s:o,d:o+h,e:o+sz});o+=sz;}return out;};
+  const one=(s,e,t)=>kids(s,e).find(b=>b.t===t);
+  const find=(s,e,t)=>{for(let o=s;o+4<=e;o++)if(u8[o]===t.charCodeAt(0)&&fourcc(o)===t)return o-4;return -1;};
+  const top=kids(0,u8.length),moov=top.find(b=>b.t==='moov');
+  if(!moov||!top.some(b=>b.t==='moof'))throw new Error('not fragmented');
+  const T={};
+  for(const tk of kids(moov.d,moov.e).filter(b=>b.t==='trak')){
+    const tkhd=one(tk.d,tk.e,'tkhd'),mdia=one(tk.d,tk.e,'mdia');if(!tkhd||!mdia)continue;
+    const id=dv.getUint32(tkhd.d+(u8[tkhd.d]===1?20:12));
+    const mdhd=one(mdia.d,mdia.e,'mdhd'),hdlr=one(mdia.d,mdia.e,'hdlr');
+    const ts=dv.getUint32(mdhd.d+(u8[mdhd.d]===1?20:12)),kind=fourcc(hdlr.d+8);
+    const minf=one(mdia.d,mdia.e,'minf'),stbl=minf&&one(minf.d,minf.e,'stbl'),stsd=stbl&&one(stbl.d,stbl.e,'stsd');
+    if(!stsd)continue;
+    const ent=kids(stsd.d+8,stsd.e)[0];if(!ent)continue;
+    const tr={id,ts,kind,samples:[],next:0};
+    if(kind==='vide'){
+      if(ent.t!=='avc1'&&ent.t!=='avc3')throw new Error('video '+ent.t);
+      const c=find(ent.d,ent.e,'avcC');if(c<0)throw new Error('no avcC');
+      const cs=dv.getUint32(c);tr.desc=u8.slice(c+8,c+cs);
+      tr.w=dv.getUint16(ent.d+24);tr.h=dv.getUint16(ent.d+26);
+      tr.codec='avc1.'+[1,2,3].map(i=>tr.desc[i].toString(16).padStart(2,'0')).join('');
+    }else if(kind==='soun'){
+      if(ent.t!=='mp4a')throw new Error('audio '+ent.t);
+      const c=find(ent.d,ent.e,'esds');if(c<0)throw new Error('no esds');
+      const ce=c+dv.getUint32(c);let o=c+12,asc=null;
+      while(o<ce){const tag=u8[o++];let len=0;for(let k=0;k<4;k++){const b=u8[o++];len=(len<<7)|(b&127);if(!(b&128))break;}
+        if(tag===3){o+=3;continue;}if(tag===4){o+=13;continue;}if(tag===5){asc=u8.slice(o,o+len);break;}o+=len;}
+      if(!asc||!asc.length)throw new Error('no ASC');
+      const fi=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];
+      tr.desc=asc;tr.ch=(asc[1]>>3)&15||dv.getUint16(ent.d+16);tr.sr=fi[((asc[0]&7)<<1)|(asc[1]>>7)]||(dv.getUint32(ent.d+24)>>>16);
+    }else continue;
+    T[id]=tr;
+  }
+  const mvex=one(moov.d,moov.e,'mvex');
+  if(mvex)for(const x of kids(mvex.d,mvex.e).filter(b=>b.t==='trex')){const tr=T[dv.getUint32(x.d+4)];if(tr){tr.dDur=dv.getUint32(x.d+12);tr.dSize=dv.getUint32(x.d+16);tr.dFlags=dv.getUint32(x.d+20);}}
+  for(const mf of top.filter(b=>b.t==='moof')){
+    for(const tf of kids(mf.d,mf.e).filter(b=>b.t==='traf')){
+      const th=one(tf.d,tf.e,'tfhd');if(!th)continue;
+      const fl=dv.getUint32(th.d)&0xffffff,tr=T[dv.getUint32(th.d+4)];if(!tr)continue;
+      let o=th.d+8,base=mf.s,dDur=tr.dDur||0,dSize=tr.dSize||0,dFlags=tr.dFlags||0;
+      if(fl&1){base=Number(dv.getBigUint64(o));o+=8;}if(fl&2)o+=4;
+      if(fl&8){dDur=dv.getUint32(o);o+=4;}if(fl&16){dSize=dv.getUint32(o);o+=4;}if(fl&32){dFlags=dv.getUint32(o);o+=4;}
+      const fd=one(tf.d,tf.e,'tfdt');let t=fd?(u8[fd.d]===1?Number(dv.getBigUint64(fd.d+4)):dv.getUint32(fd.d+4)):tr.next;
+      let pos=base;
+      for(const ru of kids(tf.d,tf.e).filter(b=>b.t==='trun')){
+        const v=u8[ru.d],rf=dv.getUint32(ru.d)&0xffffff,n=dv.getUint32(ru.d+4);let p=ru.d+8,first=null;
+        if(rf&1){pos=base+dv.getInt32(p);p+=4;}if(rf&4){first=dv.getUint32(p);p+=4;}
+        for(let i=0;i<n;i++){
+          let d=dDur,sz=dSize,f=(i===0&&first!==null)?first:dFlags,cto=0;
+          if(rf&0x100){d=dv.getUint32(p);p+=4;}if(rf&0x200){sz=dv.getUint32(p);p+=4;}if(rf&0x400){f=dv.getUint32(p);p+=4;}
+          if(rf&0x800){cto=v?dv.getInt32(p):dv.getUint32(p);p+=4;}
+          if(pos+sz>u8.length)throw new Error('sample out of range');
+          tr.samples.push({t,d,cto,o:pos,sz,key:tr.kind==='soun'||!(f&0x10000)});
+          t+=d;pos+=sz;
+        }
+      }
+      tr.next=t;
+    }
+  }
+  const V=Object.values(T).find(x=>x.kind==='vide'),A=Object.values(T).find(x=>x.kind==='soun');
+  if(!V||!V.samples.length)throw new Error('no video samples');
+  const sec=(tr,x)=>x/tr.ts;
+  const all=[];[V,A].forEach(tr=>{if(tr&&tr.samples.length)tr.samples.forEach(s=>all.push({tr,s,dts:sec(tr,s.t)}));});
+  const t0=Math.min(...all.map(x=>x.dts));
+  all.sort((a,b)=>a.dts-b.dts||(a.tr===V?-1:1));
+  const target=new Mp4Muxer.ArrayBufferTarget();
+  const opt={target,video:{codec:'avc',width:V.w,height:V.h},fastStart:'in-memory',firstTimestampBehavior:'cross-track-offset'};
+  const hasA=!!(A&&A.samples.length);
+  if(hasA)opt.audio={codec:'aac',numberOfChannels:A.ch,sampleRate:A.sr};
+  const mux=new Mp4Muxer.Muxer(opt);let vFirst=true,aFirst=true,keyed=false;
+  for(const {tr,s,dts} of all){
+    const data=u8.subarray(s.o,s.o+s.sz),dt=Math.round((dts-t0)*1e6),du=Math.max(0,Math.round(sec(tr,s.d)*1e6));
+    if(tr===V){
+      if(!keyed){if(!s.key)continue;keyed=true;}
+      const cto=Math.round(sec(V,s.cto)*1e6);
+      mux.addVideoChunkRaw(data,s.key?'key':'delta',dt+cto,du,vFirst?{decoderConfig:{codec:V.codec,codedWidth:V.w,codedHeight:V.h,description:V.desc}}:undefined,cto);vFirst=false;
+    }else{
+      mux.addAudioChunkRaw(data,'key',dt,du,aFirst?{decoderConfig:{codec:'mp4a.40.2',numberOfChannels:A.ch,sampleRate:A.sr,description:A.desc}}:undefined);aFirst=false;
+    }
+  }
+  mux.finalize();
+  return target.buffer;
+}
+
 /* ===== 음악과 함께 보기 → 동영상(사진첩 저장) ===== */
 function pickMime(){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
@@ -999,6 +1089,10 @@ async function makeVideo(){
       if(mime===null)throw new Error('이 폰에서는 영상을 만들 수 없어요');
       made=await viaRecorder();
       if(!made||aborted)return;
+      if(made.ext==='mp4'){ // 조각난 녹화 영상을 길이 정보가 든 MP4로 다시 묶어요 (사진첩 3초·카톡 잘림 방지)
+        try{await loadMuxer();const fixed=remuxFmp4(await made.blob.arrayBuffer());made={blob:new Blob([fixed],{type:'video/mp4'}),type:'video/mp4',ext:'mp4'};}
+        catch(e){console.warn('녹화 영상 다시 묶기 실패 → 그대로 저장',e);}
+      }
     }
     const {blob,type,ext}=made;
     if(madeVid)URL.revokeObjectURL(madeVid.u);
