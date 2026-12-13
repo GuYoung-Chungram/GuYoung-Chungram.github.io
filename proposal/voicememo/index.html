@@ -260,7 +260,7 @@ dl.tc dd{margin:0;font-weight:600}
       <p class="rlabel" id="recLabel" role="status" aria-live="polite">눌러서 녹음 시작</p>
       <p class="rtime" id="recTime"></p>
       <button id="retryBtn" class="ghost" type="button" hidden>전송이 안 된 구간 다시 보내기</button>
-      <p class="rnote">긴 회의는 화면을 켜 두고 충전하며 녹음하세요.<br>길이 제한 없이 구간마다 나누어 받아씁니다.</p>
+      <p class="rnote">한 번에 최대 10분까지 녹음됩니다. 10분이 되면 자동으로 멈춥니다.<br>녹음 중에는 화면을 켜 두세요.</p>
     </div>
 
     <div class="tone">
@@ -384,6 +384,10 @@ var GAS_URL = 'https://script.google.com/macros/s/AKfycbxvB2ran7cSzqqWo37xn-0m9Z
 var SIZES = [18, 21, 25, 30];
 var SIZE_LABELS = ['보통', '크게', '아주 크게', '최대'];
 var SEG_SEC = 180;
+/* 한 번 녹음은 최대 10분. 9분에 곧 멈춘다고 알리고 10분에 자동으로 멈춘다.
+   10분 받아쓰기(약 3,000~3,500자)는 서버 정리 한도(6,000자) 안에 들어간다. */
+var MAX_REC_SEC = 600;
+var WARN_REC_SEC = 540;
 var MIN_SEC = 1.2;
 var IDLE_TXT = '눌러서 녹음 시작';
 var CARDS = [
@@ -551,7 +555,7 @@ function callApi(payload, ms) {
 }
 
 /* ---------- 녹음 → 서버 받아쓰기 (gpt-4o-transcribe 또는 whisper-large-v3-turbo) ----------
-   길이 제한이 없다. 녹음을 SEG_SEC 초 구간으로 나누어 구간마다 바로 보내 받아쓰고 메모리에서 비운다.
+   한 번에 MAX_REC_SEC(10분)까지 녹음한다. 녹음을 SEG_SEC 초 구간으로 나누어 구간마다 바로 보내 받아쓰고 메모리에서 비운다.
    화면 꺼짐 방지, 배터리 안내, 전송 실패 구간 보관(기기 메모리에 맞춘 한도)으로 폰 상태에 맞춘다. */
 var SLOTS = {};
 var rec = {active: false, slot: null, stream: null, mr: null, segTimer: 0, tick: 0, raf: 0, ctx: null, gen: 0,
@@ -600,7 +604,7 @@ function toggleRec(slot) {
 function beginRec(slot) {
   if (!recSupported()) { toast('이 기기에서는 녹음을 쓸 수 없습니다. 키보드의 마이크로 말씀해 주세요.'); return; }
   navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (stream) {
-    rec.gen++; rec.stream = stream; rec.slot = slot; rec.t0 = Date.now(); rec.segs = 0; rec.done = 0; rec.finishing = false; rec.active = true; rec.interrupted = false; wakeWarned = false;
+    rec.gen++; rec.stream = stream; rec.slot = slot; rec.t0 = Date.now(); rec.segs = 0; rec.done = 0; rec.finishing = false; rec.active = true; rec.interrupted = false; rec.warned = false; wakeWarned = false;
     rec.lastDataAt = Date.now(); rec.segStartAt = Date.now();
     try { startSegment(); }
     catch (e) {
@@ -625,7 +629,17 @@ function recTick() {
   if (!rec.active) { return; }
   var sec = (Date.now() - rec.t0) / 1000, extra = '';
   if (rec.done) { extra = ' · ' + rec.done + '구간 받아쓰기 완료'; }
-  rec.slot.time.textContent = fmtTime(sec) + extra;
+  rec.slot.time.textContent = fmtTime(Math.min(sec, MAX_REC_SEC)) + ' / ' + fmtTime(MAX_REC_SEC) + extra;
+  if (sec >= MAX_REC_SEC) {
+    toast('10분이 되어 녹음을 멈췄습니다. 더 하실 말씀은 새로 녹음해 주세요.');
+    stopRec(false);
+    return;
+  }
+  if (sec >= WARN_REC_SEC && !rec.warned) {
+    rec.warned = true;
+    rec.slot.label.textContent = '1분 뒤 자동으로 멈춥니다 · 누르면 마칩니다';
+    toast('1분 뒤 녹음이 자동으로 멈춥니다.');
+  }
   recWatchdog();
 }
 /* iOS 사파리는 onended 없이 마이크만 조용히 끊기는 경우가 있다.
