@@ -42,6 +42,8 @@ main{padding-top:20px;padding-bottom:40px}
 h2{margin:0 0 6px;font-size:19px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
 h2 svg{color:var(--goldink)}
 .note{margin:8px 0 0;font-size:13.5px;color:var(--sub);line-height:1.55}
+.climit{margin:8px 2px 0;font-size:13px;color:var(--sub);line-height:1.5}
+.climit.over{color:var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 10px;font-weight:600}
 
 /* 녹음 */
 .rec{display:flex;flex-direction:column;align-items:center;padding:26px 18px 20px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 30px -20px rgba(15,29,58,.4)}
@@ -260,7 +262,7 @@ dl.tc dd{margin:0;font-weight:600}
       <p class="rlabel" id="recLabel" role="status" aria-live="polite">눌러서 녹음 시작</p>
       <p class="rtime" id="recTime"></p>
       <button id="retryBtn" class="ghost" type="button" hidden>전송이 안 된 구간 다시 보내기</button>
-      <p class="rnote">한 번에 최대 10분까지 녹음됩니다. 10분이 되면 자동으로 멈춥니다.<br>녹음 중에는 화면을 켜 두세요.</p>
+      <p class="rnote">긴 회의는 화면을 켜 두고 충전하며 녹음하세요.<br>길이 제한 없이 구간마다 나누어 받아씁니다.</p>
     </div>
 
     <div class="tone">
@@ -288,6 +290,7 @@ dl.tc dd{margin:0;font-weight:600}
       <button id="clearBtn" class="ghost" type="button"><svg class="i"><use href="#ic-erase"/></svg>지우기</button>
     </div>
     <button id="goBtn" class="primary" type="button">정리하기</button>
+    <p class="climit" id="cleanLimit" aria-live="polite">AI 정리는 약 10분 분량(4,000자)까지 됩니다. 더 길면 앞부분만 정리하고 나머지는 원문 그대로 붙여 둡니다.</p>
     <p class="note" id="mode"></p>
 
     <section id="res" hidden>
@@ -384,11 +387,11 @@ var GAS_URL = 'https://script.google.com/macros/s/AKfycbxvB2ran7cSzqqWo37xn-0m9Z
 var SIZES = [18, 21, 25, 30];
 var SIZE_LABELS = ['보통', '크게', '아주 크게', '최대'];
 var SEG_SEC = 180;
-/* 한 번 녹음은 최대 10분. 9분에 곧 멈춘다고 알리고 10분에 자동으로 멈춘다.
-   10분 받아쓰기(약 3,000~3,500자)는 서버 정리 한도(6,000자) 안에 들어간다. */
-var MAX_REC_SEC = 600;
-var WARN_REC_SEC = 540;
 var MIN_SEC = 1.2;
+/* AI(Gemini) 정리 한도: 약 10분 분량. 서버 한도(6,000자)보다 작게 잡아 말없이 잘리는 일이 없게 한다.
+   넘는 부분은 정리하지 않고 원문 그대로 정리본 끝에 붙인다. 녹음 길이에는 제한을 두지 않는다. */
+var CLEAN_MAX = 4000;
+var CLEAN_HINT = 'AI 정리는 약 10분 분량(4,000자)까지 됩니다. 더 길면 앞부분만 정리하고 나머지는 원문 그대로 붙여 둡니다.';
 var IDLE_TXT = '눌러서 녹음 시작';
 var CARDS = [
   {t: '지역구 주민에게 인사', s: '지역 행사장에서 주민들께 첫 인사를 드립니다.', say: '인사말 한두 문장을 평소처럼 말씀해 보세요.'},
@@ -480,7 +483,7 @@ function draftResume() {
   var d = readDraft();
   if (!d) { closeDraftBar(); return; }
   var text = String(d.text || '');
-  if (text) { $('src').value = text; }
+  if (text) { $('src').value = text; updateCleanHint(); }
   if (d.clean && d.clean.out) {
     var f = d.clean.format;
     if (f === 'memo' || f === 'list' || f === 'paragraph') { setFormat(f); }
@@ -555,7 +558,7 @@ function callApi(payload, ms) {
 }
 
 /* ---------- 녹음 → 서버 받아쓰기 (gpt-4o-transcribe 또는 whisper-large-v3-turbo) ----------
-   한 번에 MAX_REC_SEC(10분)까지 녹음한다. 녹음을 SEG_SEC 초 구간으로 나누어 구간마다 바로 보내 받아쓰고 메모리에서 비운다.
+   길이 제한이 없다. 녹음을 SEG_SEC 초 구간으로 나누어 구간마다 바로 보내 받아쓰고 메모리에서 비운다.
    화면 꺼짐 방지, 배터리 안내, 전송 실패 구간 보관(기기 메모리에 맞춘 한도)으로 폰 상태에 맞춘다. */
 var SLOTS = {};
 var rec = {active: false, slot: null, stream: null, mr: null, segTimer: 0, tick: 0, raf: 0, ctx: null, gen: 0,
@@ -604,7 +607,7 @@ function toggleRec(slot) {
 function beginRec(slot) {
   if (!recSupported()) { toast('이 기기에서는 녹음을 쓸 수 없습니다. 키보드의 마이크로 말씀해 주세요.'); return; }
   navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}}).then(function (stream) {
-    rec.gen++; rec.stream = stream; rec.slot = slot; rec.t0 = Date.now(); rec.segs = 0; rec.done = 0; rec.finishing = false; rec.active = true; rec.interrupted = false; rec.warned = false; wakeWarned = false;
+    rec.gen++; rec.stream = stream; rec.slot = slot; rec.t0 = Date.now(); rec.segs = 0; rec.done = 0; rec.finishing = false; rec.active = true; rec.interrupted = false; wakeWarned = false;
     rec.lastDataAt = Date.now(); rec.segStartAt = Date.now();
     try { startSegment(); }
     catch (e) {
@@ -629,17 +632,7 @@ function recTick() {
   if (!rec.active) { return; }
   var sec = (Date.now() - rec.t0) / 1000, extra = '';
   if (rec.done) { extra = ' · ' + rec.done + '구간 받아쓰기 완료'; }
-  rec.slot.time.textContent = fmtTime(Math.min(sec, MAX_REC_SEC)) + ' / ' + fmtTime(MAX_REC_SEC) + extra;
-  if (sec >= MAX_REC_SEC) {
-    toast('10분이 되어 녹음을 멈췄습니다. 더 하실 말씀은 새로 녹음해 주세요.');
-    stopRec(false);
-    return;
-  }
-  if (sec >= WARN_REC_SEC && !rec.warned) {
-    rec.warned = true;
-    rec.slot.label.textContent = '1분 뒤 자동으로 멈춥니다 · 누르면 마칩니다';
-    toast('1분 뒤 녹음이 자동으로 멈춥니다.');
-  }
+  rec.slot.time.textContent = fmtTime(sec) + extra;
   recWatchdog();
 }
 /* iOS 사파리는 onended 없이 마이크만 조용히 끊기는 경우가 있다.
@@ -944,15 +937,43 @@ function localTone(list) {
 function setBusy(on, btn, idle) {
   vm.busy = on; btn.disabled = on; btn.textContent = on ? '정리하는 중…' : idle;
 }
+function fmtN(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+/* 정리 한도 안내: 받아쓴 글자 수를 보고 한도를 넘으면 분명하게 알린다. */
+function updateCleanHint() {
+  var el = $('cleanLimit'); if (!el) { return; }
+  var n = $('src').value.trim().length;
+  if (n > CLEAN_MAX) {
+    el.className = 'climit over';
+    el.textContent = '지금 ' + fmtN(n) + '자로 AI 정리 한도(약 10분, 4,000자)를 넘었습니다. 앞부분만 정리하고, 뒷부분 약 ' + fmtN(n - CLEAN_MAX) + '자는 원문 그대로 붙여 둡니다.';
+  } else {
+    el.className = 'climit';
+    el.textContent = CLEAN_HINT + (n ? ' (지금 ' + fmtN(n) + '자)' : '');
+  }
+}
+/* 한도 안에서 문장 끝(없으면 띄어쓰기)에서 자른다. [정리할 앞부분, 원문으로 남길 뒷부분] */
+function splitForClean(text, max) {
+  if (text.length <= max) { return [text, '']; }
+  var head = text.substring(0, max), cut = -1, re = /[.!?。…](?=\s)|(?:니다|세요|어요|아요|해요|예요|에요|네요|죠|까요|겠다|했다|이다)(?=\s)/g, m;
+  while ((m = re.exec(head))) { cut = m.index + m[0].length; }
+  if (cut < max * 0.6) { cut = head.lastIndexOf(' '); }
+  if (cut < max * 0.6) { cut = max; }
+  return [text.substring(0, cut).trim(), text.substring(cut).trim()];
+}
 function runClean() {
   if (recActive()) { toast('녹음을 먼저 마쳐 주세요.'); return; }
   if (recBusy()) { toast('받아쓰는 중입니다. 잠시만 기다려 주세요.'); return; }
   var text = $('src').value.trim();
   if (!text) { toast('먼저 말씀하신 내용을 입력해 주세요.'); $('src').focus(); return; }
   setBusy(true, $('goBtn'), '정리하기');
-  var payload = {mode: 'clean', text: text, format: vm.format, tone: (vm.toneOn && vm.tone) ? stripTone(vm.tone) : null};
-  callApi(payload).then(function (r) {
+  var parts = splitForClean(text, CLEAN_MAX), rest = parts[1];
+  var payload = {mode: 'clean', text: parts[0], format: vm.format, tone: (vm.toneOn && vm.tone) ? stripTone(vm.tone) : null};
+  callApi(payload, 60000).then(function (r) {
+    if (rest) {
+      r.text = String(r.text || '') + '\n\n[정리되지 않은 뒷부분 · 원문 그대로]\n' + rest;
+      r.flags = (r.flags || []).concat(['AI 정리 한도(약 10분 분량)를 넘어 뒷부분 ' + fmtN(rest.length) + '자는 원문 그대로 붙였습니다.']);
+    }
     showResult(r, text, false);
+    if (rest) { $('mode').textContent = '앞부분 약 10분 분량만 AI로 정리했습니다. 뒷부분은 정리본 끝에 원문 그대로 있습니다.'; toast('앞부분만 정리했습니다. 뒷부분은 원문 그대로 붙였습니다.'); }
   }, function (e) {
     var r = localClean(text, vm.format);
     showResult(r, text, true, e && e.message !== 'offline');
@@ -1137,8 +1158,9 @@ function setFormat(f) {
   $('seg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { setFormat(b.getAttribute('data-f')); } });
   $('toneToggle').addEventListener('click', function () { vm.toneOn = !vm.toneOn; store('vm_tone_on', vm.toneOn ? '1' : '0'); renderTone(); });
   $('toneEdit').addEventListener('click', openTone);
-  $('clearBtn').addEventListener('click', function () { stopRec(true); SLOTS.main.failed = []; showRetry(SLOTS.main); $('src').value = ''; $('res').hidden = true; $('mode').textContent = ''; dropDraft(); closeDraftBar(); $('src').focus(); });
+  $('clearBtn').addEventListener('click', function () { stopRec(true); SLOTS.main.failed = []; showRetry(SLOTS.main); $('src').value = ''; $('res').hidden = true; $('mode').textContent = ''; dropDraft(); closeDraftBar(); updateCleanHint(); $('src').focus(); });
   $('src').addEventListener('input', saveDraftText);
+  $('src').addEventListener('input', updateCleanHint);
   $('draftResume').addEventListener('click', draftResume);
   $('draftCopy').addEventListener('click', draftCopy);
   $('draftClear').addEventListener('click', draftClear);
@@ -1156,7 +1178,7 @@ function setFormat(f) {
     var show = $('orig').hidden; $('orig').hidden = !show;
     this.setAttribute('aria-expanded', String(show)); this.textContent = show ? '원문 닫기' : '원문 보기';
   });
-  setupRec(); setupUsage(); showDraftBar();
+  setupRec(); setupUsage(); showDraftBar(); updateCleanHint();
   $('tBack').addEventListener('click', closeTone);
   $('tPrev').addEventListener('click', function () { if (recActive() || recBusy()) { toast('녹음을 먼저 마쳐 주세요.'); return; } saveCardAnswer(); if (vm.card > 0) { vm.card--; renderCard(); } });
   $('tNext').addEventListener('click', nextCard);
