@@ -767,7 +767,8 @@ var ROUTES = [
   [/^#\/dashboard$/, viewDashboard],
   [/^#\/settings$/, viewSettings],
   [/^#\/guide$/, viewGuide],
-  [/^#\/about$/, viewAbout]
+  [/^#\/about$/, viewAbout],
+  [/^#\/room$/, viewRoom]
 ];
 
 function render(){
@@ -867,8 +868,9 @@ function viewOnboard(){
         '<input class="input" id="ob-org" value="" maxlength="40" autocomplete="off" placeholder="예: ○○평생학습원">'+
         '<p class="hintline" style="margin-top:6px">적어 두면 내가 쓴 글 속의 이 이름이 “우리 기관”으로 바뀌어 보이고 나갑니다.</p>'+
       '</div>'+
-      (coachLink() ? '<p class="hintline" style="margin-top:12px">코치에게 받은 전용 링크로 열었습니다. 코드나 번호는 입력하지 않아도 됩니다. [시작하기]를 누르면 코치에게 “시작했다”는 알림과 위의 이름만 갑니다. 적은 내용은 요약 화면에서 직접 [코치에게 보내기]를 누를 때만 갑니다.</p>' : '')+
+      (coachLink() ? '<p class="hintline" style="margin-top:12px">코치에게 받은 전용 링크로 열었습니다. 지금은 코드나 번호를 넣지 않아도 됩니다. [시작하기]를 누르면 코치에게 “시작했다”는 알림과 위의 이름, 아래 동의 기록만 갑니다. 적은 내용은 요약 화면에서 직접 [코치에게 보내기]를 누를 때만 갑니다.</p>' : '')+
     '</div>'+
+    (coachLink() ? consentCard('ob') : '')+
     '<div style="margin-top:16px" class="stack">'+
       '<button class="btn btn-pri" data-act="start">시작하기</button>'+
       '<a class="btn btn-quiet" href="#/guide">코칭 안내</a>'+
@@ -994,6 +996,7 @@ function viewHome(){
       '<a class="mini-row" href="#/dashboard"><div class="t">대시보드 — 이번 주와 병목</div><span class="go">'+CHEV+'</span></a>'+
       '<a class="mini-row" href="#/sessions"><div class="t">세션 기록</div><span class="mono">'+(sessionList().length)+'</span></a>'+
       '<a class="mini-row" href="#/summary"><div class="t">코치에게 보낼 요약</div><span class="go">'+CHEV+'</span></a>'+
+      (coachLink() ? '<a class="mini-row" href="#/room"><div class="t">함께 보기 — 코치와 나누는 기록</div><span class="go">'+CHEV+'</span></a>' : '')+
     '</div></div>';
 
   layout({body:body, title:'오늘', tab:true, active:'home'});
@@ -1836,6 +1839,7 @@ function viewSummary(){
       '<a class="btn btn-quiet" href="#/guide">코칭 안내</a>'+
     '</div>'+
     sentLine()+
+    (coachLink() && sentList().length ? '<a class="btn btn-quiet btn-sm" href="#/room" style="margin-top:10px">함께 보기에서 보낸 요약 확인</a>' : '')+
     '<p class="small" style="margin-top:12px">이 요약은 코치님께 보내기 위한 것입니다. 코칭 세션 진행 방식과 비용은 [코칭 안내]에서 확인하실 수 있습니다.</p>';
 
   layout({body:body, title:'코치에게 보낼 요약', back:'#/home'});
@@ -2042,6 +2046,7 @@ function viewSettings(){
 
   body += '<div class="sect"><h2>안내</h2></div><div class="card"><div class="mini-list">'+
     '<a class="mini-row" href="#/summary"><div class="t">공유 항목 관리</div><span class="go">'+CHEV+'</span></a>'+
+    (coachLink() ? '<a class="mini-row" href="#/room"><div class="t">함께 보기 · 보낸 요약 거둬들이기</div><span class="go">'+CHEV+'</span></a>' : '')+
     '<a class="mini-row" href="#/guide"><div class="t">코칭 안내</div><span class="go">'+CHEV+'</span></a>'+
     '<a class="mini-row" href="#/about"><div class="t">이 앱에 대해</div><span class="go">'+CHEV+'</span></a>'+
   '</div></div>';
@@ -2066,17 +2071,23 @@ function viewGuide(){
       '<h3 class="h-m" style="margin:8px 0 4px">정구영</h3>'+
       '<p class="small">청람M&amp;C 대표 · 한국지역개발경영교육원 원장<br>국제코치연맹(ICF) 인증 코치 PCCC</p>'+
     '</div>'+
+    '<div class="card" style="margin-top:12px">'+
+      '<div class="kicker">비밀유지</div>'+
+      '<p class="small" style="margin-top:6px">'+ICF_LINE+' 세션에서 나눈 이야기와 앱의 기록은 내 동의 없이 회사나 기관에 전하지 않습니다. 비용을 내는 곳에는 참여 여부와 회기 수, 내가 동의한 목표 정도만 알립니다.</p>'+
+    '</div>'+
     '<div class="stack" style="margin-top:16px"><a class="btn btn-quiet" href="#/home">홈으로</a></div>';
   layout({body:body, title:'코칭 안내', back:'#/home'});
 }
 function viewAbout(){
   var body = '<div class="kicker">이 앱에 대해</div><h1 class="h-l">리더십 코칭룸</h1>'+
-    '<p class="lead" style="margin-top:6px">1.3 버전 · 셀프 코칭 도구</p>'+
+    '<p class="lead" style="margin-top:6px">1.4 버전 · 셀프 코칭 도구</p>'+
     '<div class="card" style="margin-top:14px">'+
       '<div class="kicker">알아 두실 것</div>'+
       '<div class="stack" style="gap:8px; margin-top:8px">'+
+        '<p class="small">· '+ICF_LINE+'</p>'+
         '<p class="small">· 적은 내용은 이 기기에 남습니다. 자동으로 전송되지 않습니다.</p>'+
         '<p class="small">· 코치에게 가는 것은 요약 화면에서 미리보기를 확인하고 [코치에게 보내기]나 [복사]를 누른 내용뿐입니다. 보낸 요약은 코치의 구글 시트에 저장됩니다.</p>'+
+        '<p class="small">· [함께 보기]는 코치에게 따로 받은 핀 6자리를 넣어야 열립니다. 5번 틀리면 잠기고, 코치가 풀어 드립니다. 보낸 요약은 거기서 언제든 거둬들일 수 있습니다.</p>'+
         '<p class="small">· 가명 사전에 등록한 조직·사람 이름은 화면과 요약에서 가명으로 바뀝니다.</p>'+
         '<p class="small">· 힘든 마음이 오래 이어지거나 위험하다고 느껴지면 코치와 별개로 전문 상담을 받으세요. 정신건강 위기상담 109, 정신건강상담 1577-0199에서 24시간 도움을 받을 수 있습니다.</p>'+
         '<p class="small">· 부하 직원의 이름·평가는 적지 않도록 설계했습니다. 역할로 적어 주세요.</p>'+
@@ -2087,8 +2098,8 @@ function viewAbout(){
       '<p class="small" style="margin-top:8px">진단은 <b>자기성찰용 간이 도구</b>입니다. 표준화된 심리검사나 인사평가 자료가 아니며, 점수는 능력의 우열이 아니라 “요즘 내가 자주 쓰는 방식”을 보여 줍니다.</p>'+
       '<p class="small" style="margin-top:8px">문항 설계의 뼈대로 Goleman(2000)의 6가지 리더십 스타일과 Goleman·Boyatzis·McKee(2002)의 EQ 4영역 구분을 참고했고, 질문 카드는 Whitmore의 GROW 모델을 따랐습니다. 어떤 표준화 검사의 문항도 옮겨 쓰지 않았습니다.</p>'+
       '<div class="rule"></div>'+
-      '<div class="kv"><div class="k">버전</div><div class="v">1.3</div></div>'+
-      '<div class="kv"><div class="k">저장 위치</div><div class="v">이 기기 · 보낸 요약만 코치의 시트</div></div>'+
+      '<div class="kv"><div class="k">버전</div><div class="v">1.4</div></div>'+
+      '<div class="kv"><div class="k">저장 위치</div><div class="v">이 기기 · 보낸 요약과 동의 기록만 코치의 시트</div></div>'+
       '<div class="kv"><div class="k">만든 이</div><div class="v">정구영 · 김수지</div></div>'+
     '</div>'+
     '<div class="stack" style="margin-top:16px"><a class="btn btn-quiet" href="#/settings">설정으로</a></div>';
@@ -2136,8 +2147,8 @@ function sendStart(fromButton){
   if(PREVIEW){ if(fromButton) setTimeout(function(){ toast('시험 모드: 실제 링크라면 지금 코치 시트에 “시작했습니다” 한 줄이 들어갑니다.'); }, 300); return; }
   if(typeof fetch !== 'function' || S.startSending) return;
   S.startSending = true;
-  var payload = {v:1, app:'1.1', type:'start', sid:'st' + L.c + Date.now().toString(36), c:L.c, k:L.k,
-    alias: anonize(alias()), sent_at: new Date().toISOString()};
+  var payload = {v:1, app:'1.4', type:'start', sid:'st' + L.c + Date.now().toString(36), c:L.c, k:L.k,
+    alias: anonize(alias()), sent_at: new Date().toISOString(), consent: consentInfo()};
   fetch('https://script.google.com/macros/s/' + L.s + '/exec', {
     method:'POST', body: JSON.stringify(payload), headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow'
   }).then(function(r){ return r.text(); }).then(function(t){
@@ -2155,9 +2166,10 @@ function sentLine(){
 function openSend(){
   var L = coachLink();
   if(!L){ toast('코치에게 받은 링크로 열어야 보낼 수 있습니다.'); return; }
+  if(!consentInfo()){ openConsentModal('send'); return; }
   var parts = summaryParts();
   openModal('<h3>코치에게 보낼까요?</h3>'+
-    '<p class="lead">아래 글이 그대로 코치 정구영의 기록(구글 시트)으로 전송됩니다. 보낸 뒤에는 이 앱에서 지울 수 없습니다.</p>'+
+    '<p class="lead">아래 글이 그대로 코치 정구영의 기록(구글 시트)으로 전송됩니다. 보낸 요약은 [함께 보기]에서 핀을 넣고 거둬들일 수 있습니다. 코치가 이미 읽었을 수는 있습니다.</p>'+
     (parts.count ? '' : '<p class="hintline" style="margin-top:8px">켜진 항목이 없어 제목만 갑니다. 위의 [나갈 항목]에서 보낼 것을 켜 주세요.</p>')+
     '<pre class="sum" style="max-height:40vh; overflow:auto; margin-top:10px">'+esc(parts.text)+'</pre>'+
     '<div class="mact"><button class="btn btn-pri" data-act="send-go" id="send-go">보내기</button>'+
@@ -2175,7 +2187,7 @@ function sendSummary(){
   if(!L) return;
   var parts = summaryParts();
   var sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
-  var payload = {v:1, app:'1.1', sid:sid, c:L.c, k:L.k, alias: anonize(alias()), sent_at: new Date().toISOString(),
+  var payload = {v:1, app:'1.4', sid:sid, c:L.c, k:L.k, alias: anonize(alias()), sent_at: new Date().toISOString(),
     round: parts.round, fields: parts.fields, topic: parts.topic, ask: parts.ask, text: parts.text};
   var btn = document.getElementById('send-go');
   if(btn){ btn.disabled = true; btn.textContent = '보내는 중…'; }
@@ -2189,15 +2201,196 @@ function sendSummary(){
     if(ok) setTimeout(function(){ closeModal(); render(); }, 1800);
   };
   if(typeof fetch !== 'function'){ done(false, '이 화면에서는 보내기를 쓸 수 없습니다. 복사해서 보내 주세요.'); return; }
-  fetch('https://script.google.com/macros/s/' + L.s + '/exec', {
-    method:'POST', body: JSON.stringify(payload), headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow'
-  }).then(function(r){ return r.text(); }).then(function(t){
-    var j = null; try{ j = JSON.parse(t); }catch(e){}
-    if(j && j.ok) done(true, '코치가 다음 세션 전에 읽어 볼 수 있습니다.');
+  api(payload).then(function(j){
+    if(j && j.ok) done(true, '코치가 다음 세션 전에 읽어 볼 수 있습니다. 보낸 요약은 [함께 보기]에서 다시 보거나 거둬들일 수 있습니다.');
     else done(false, (j && j.msg) ? j.msg : '코치의 기록 주소가 응답하지 않습니다. 잠시 뒤 다시 시도하거나 복사해서 보내 주세요.');
   }).catch(function(){
     done(false, '인터넷 연결을 확인해 주세요. 계속 안 되면 복사해서 보내 주세요.');
   });
+}
+
+/* ============ consent (ICF 비밀유지) ============ */
+var ICF_LINE = '이 코칭룸은 국제코치연맹(ICF) 윤리강령의 비밀유지 원칙을 바탕으로 설계했습니다.';
+var CONSENT_V = '2026-12';
+var RETENTION = '3개월';
+function consentItems(){
+  return [
+    ['목적', '적은 내용과 보낸 요약은 코칭을 준비하고 진행하는 데만 씁니다.'],
+    ['함께 보는 것', '내가 [코치에게 보내기]로 직접 보낸 요약과, 코치가 함께 보자고 남긴 세션 메모만 함께 봅니다. 보낸 요약은 언제든 거둬들일 수 있습니다.'],
+    ['나만 보는 것', '진단 문항별 답, 카드에 적은 글, 주간 기록은 이 휴대폰에만 있습니다. 코치의 관찰 메모는 코치만 보며, 원하시면 보여 달라고 요청할 수 있습니다.'],
+    ['회사와 기관', '비용을 내는 회사나 기관에는 참여 여부와 회기 수, 내가 동의한 목표 정도만 알립니다. 코칭 내용은 내 동의 없이 전하지 않습니다.'],
+    ['보관과 삭제', '코칭이 끝나면 링크를 막고, 코치 시트의 기록은 '+RETENTION+' 안에 지웁니다. 그 전에라도 지워 달라고 요청할 수 있습니다.'],
+    ['안전', '나나 다른 사람의 생명과 안전이 위험해 보이는 내용이 있으면 비밀유지보다 안전을 먼저 챙깁니다. 급할 때는 정신건강 위기상담 109(24시간)에 연락해 주세요.']
+  ];
+}
+function consentBody(px){
+  return '<p class="small" style="margin-top:4px"><b>'+ICF_LINE+'</b></p>'+
+    '<div class="stack" style="gap:8px; margin-top:10px">'+consentItems().map(function(it){
+      return '<p class="small"><b>'+esc(it[0])+'</b> · '+esc(it[1])+'</p>';
+    }).join('')+'</div>'+
+    '<div class="rule"></div>'+
+    '<label class="small" style="display:flex; gap:10px; align-items:flex-start; color:var(--ink)"><input type="checkbox" id="'+px+'-agree" style="width:20px; height:20px; margin-top:1px; flex:0 0 auto"> <span><b>위 내용을 읽었고 동의합니다.</b> (필수)</span></label>'+
+    '<label class="small" style="display:flex; gap:10px; align-items:flex-start; margin-top:10px"><input type="checkbox" id="'+px+'-ai" style="width:20px; height:20px; margin-top:1px; flex:0 0 auto"> <span>코치가 기록 정리에 AI 도구를 쓰는 것에 동의합니다. (선택, 동의하지 않아도 코칭을 받을 수 있습니다)</span></label>';
+}
+function consentCard(px){
+  return '<div class="card" id="'+px+'-consent" style="margin-top:12px"><div class="kicker">코칭룸 이용 동의</div>'+consentBody(px)+'</div>';
+}
+function consentInfo(){ var c = jg('lcr.consent', null); return (c && c.v) ? c : null; }
+function saveConsent(px){
+  var ai = document.getElementById(px+'-ai');
+  js('lcr.consent', {v:CONSENT_V, at:new Date().toISOString(), ai: !!(ai && ai.checked)});
+}
+function openConsentModal(then){
+  openModal('<h3>코칭룸 이용 동의</h3>'+
+    '<p class="lead">코치와 기록을 주고받기 전에 한 번만 확인합니다.</p>'+consentBody('md')+
+    '<div class="mact"><button class="btn btn-pri" data-act="consent-agree" data-then="'+esc(then||'')+'">동의하고 계속</button>'+
+    '<button class="btn btn-quiet" data-act="modal-close">나중에</button></div>');
+}
+/* 앱을 먼저 시작한 뒤 동의한 고객: 동의 기록만 한 줄 보낸다. */
+function sendConsent(){
+  var L = coachLink(); var c = consentInfo();
+  if(!L || !c) return;
+  api({v:1, app:'1.4', type:'consent', sid:'cs' + L.c + Date.now().toString(36), c:L.c, k:L.k, consent:c, sent_at:new Date().toISOString()}).catch(function(){});
+}
+
+/* ============ server call ============ */
+/* 실제 링크: script.google.com 으로만 보낸다. 미리보기: 같은 규칙을 흉내 내는 가짜 서버. */
+var SIM = null;
+function simServer(p){
+  if(!SIM){
+    SIM = {pin:'123456', fails:0, t:'', items:[
+      {sid:'n-demo', by:'coach', at:new Date(Date.now()-3*86400000).toISOString(), title:'1회기 정리 (예시)',
+       text:'오늘 합의한 것\n· 결재 전에 한 번 더 확인하는 습관을 2주 동안 기록해 봅니다.\n· 팀장 한 명에게 판단 기준을 먼저 묻고, 제 의견은 그다음에 말합니다.\n\n다음 세션: 기록을 함께 보며 어디서 손을 놓기 어려웠는지 봅니다.'}
+    ]};
+  }
+  var a = p.a || 'send';
+  if(a === 'auth'){
+    if(SIM.fails >= 5) return {ok:false, locked:true, msg:'핀을 5번 틀려 잠겼습니다. 코치에게 잠금을 풀어 달라고 알려 주세요.'};
+    if(p.pin !== SIM.pin){ SIM.fails++; return SIM.fails >= 5 ? {ok:false, locked:true, msg:'핀을 5번 틀려 잠겼습니다. 코치에게 잠금을 풀어 달라고 알려 주세요.'} : {ok:false, left:5-SIM.fails, msg:'핀이 맞지 않습니다. '+(5-SIM.fails)+'번 더 틀리면 잠깁니다.'}; }
+    SIM.fails = 0; SIM.t = 'sim'; return {ok:true, t:'sim', sec:1800};
+  }
+  if(a === 'read'){ if(p.t !== SIM.t) return {ok:false, expired:true, msg:'시간이 지나 다시 핀을 넣어야 합니다.'}; return {ok:true, items:SIM.items.slice().sort(function(x,y){ return x.at < y.at ? 1 : -1; })}; }
+  if(a === 'withdraw'){
+    var hit = SIM.items.filter(function(x){ return x.sid === p.sid && x.by === 'me'; })[0];
+    if(!hit) return {ok:false, msg:'거둬들일 글을 찾지 못했습니다.'};
+    hit.gone = true; hit.text = ''; return {ok:true};
+  }
+  if(p.text) SIM.items.push({sid:p.sid, by:'me', at:new Date().toISOString(), title:'세션 전 요약'+(p.round?' (진단 '+p.round+')':''), text:p.text});
+  return {ok:true};
+}
+function api(payload){
+  if(PREVIEW) return new Promise(function(res){ setTimeout(function(){ res(simServer(payload)); }, 350); });
+  var L = coachLink();
+  if(typeof fetch !== 'function' || !L) return Promise.reject(new Error('nofetch'));
+  return fetch('https://script.google.com/macros/s/' + L.s + '/exec', {
+    method:'POST', body: JSON.stringify(payload), headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow'
+  }).then(function(r){ return r.text(); }).then(function(t){ var j = null; try{ j = JSON.parse(t); }catch(e){} return j; });
+}
+
+/* ============ S10 함께 보기 ============ */
+function roomState(){ if(!S.room) S.room = {}; if(S.room.exp && Date.now() > S.room.exp){ S.room = {msg:'시간이 지나 다시 핀을 넣어야 합니다.'}; } return S.room; }
+function viewRoom(){
+  var L = coachLink();
+  var R = roomState();
+  var body = '<div class="kicker">코치와 나누는 기록</div><h1 class="h-l">함께 보기</h1>'+
+    '<p class="lead" style="margin-top:6px; font-size:14px">내가 보낸 요약과 코치가 함께 보자고 남긴 세션 메모를 봅니다.</p>'+
+    '<p class="hintline" style="margin-top:6px">'+ICF_LINE+'</p>';
+  if(!L){
+    body += '<div class="empty" style="margin-top:14px">코치에게 받은 전용 링크로 열었을 때 쓸 수 있습니다.</div>';
+    layout({body:body, title:'함께 보기', back:'#/home'}); return;
+  }
+  if(!consentInfo()){
+    body += '<div class="card" style="margin-top:14px"><p class="small">함께 보기를 열기 전에 코칭룸 이용 동의를 한 번 확인합니다.</p>'+
+      '<div style="margin-top:12px"><button class="btn btn-pri" data-act="room-consent">동의 내용 보기</button></div></div>';
+    layout({body:body, title:'함께 보기', back:'#/home'}); return;
+  }
+  if(!R.t){
+    body += '<div class="card" style="margin-top:14px">'+
+      '<div class="row" style="align-items:center"><label class="label" for="room-pin" style="margin:0">핀 6자리</label>'+
+        '<button class="chip sm" data-act="room-help" aria-label="핀이 기억나지 않을 때 도움말" style="min-width:44px; font-weight:700">?</button></div>'+
+      '<input class="input" id="room-pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="코치에게 따로 받은 숫자 6자리" style="margin-top:8px; letter-spacing:.3em; font-size:18px"'+(R.locked?' disabled':'')+'>'+
+      (R.msg ? '<p class="hintline" style="margin-top:8px; color:'+(R.locked?'var(--danger)':'var(--amber)')+'">'+esc(R.msg)+'</p>' : '')+
+      (PREVIEW ? '<p class="hintline" style="margin-top:8px">미리보기판의 시험용 핀은 123456입니다. 일부러 틀려 보면 5번째에 잠깁니다.</p>' : '')+
+      '<div style="margin-top:12px"><button class="btn btn-pri" data-act="room-open"'+(R.locked||R.busy?' disabled':'')+'>'+(R.busy?'확인하는 중…':'열기')+'</button></div>'+
+      '<p class="hintline" style="margin-top:10px">핀은 링크와 따로 받은 번호입니다. 5번 틀리면 잠기고, 코치가 풀어 드립니다. 핀이 없어도 이 휴대폰의 기록과 [코치에게 보내기]는 그대로 쓸 수 있습니다.</p>'+
+    '</div>';
+  } else {
+    var items = R.items || [];
+    body += '<div class="btn-row" style="margin-top:14px"><button class="btn btn-quiet btn-sm" data-act="room-refresh">새로고침</button><button class="btn btn-quiet btn-sm" data-act="room-lock">닫기</button></div>';
+    if(R.loading && !items.length) body += '<div class="empty" style="margin-top:12px">불러오는 중…</div>';
+    else if(!items.length) body += '<div class="empty" style="margin-top:12px">아직 함께 보는 기록이 없습니다. 요약 화면에서 [코치에게 보내기]를 누르면 여기에도 보입니다.</div>';
+    else items.forEach(function(it){
+      var coach = it.by === 'coach';
+      body += '<div class="item" style="margin-top:10px">'+
+        '<div class="row" style="align-items:center"><span class="pill'+(coach?' pine':'')+'">'+(coach?'코치가 남김':'내가 보냄')+'</span><span class="hintline">'+esc(String(it.at||'').replace('T',' ').slice(0,16))+'</span></div>'+
+        '<div style="font-weight:600; margin-top:8px">'+esc(it.title)+'</div>'+
+        (it.gone ? '<p class="hintline" style="margin-top:6px">거둬들인 요약입니다. 코치의 기록에서도 내용이 지워졌습니다.</p>' :
+          '<pre class="sum" style="margin-top:8px; max-height:40vh; overflow:auto">'+esc(it.text)+'</pre>')+
+        (!coach && !it.gone ? '<div style="margin-top:8px"><button class="btn btn-quiet btn-sm" data-act="room-withdraw" data-sid="'+esc(it.sid)+'">거둬들이기</button></div>' : '')+
+      '</div>';
+    });
+  }
+  body += '<div class="card" style="margin-top:14px"><div class="kicker">함께 보지 않는 것</div><div class="stack" style="gap:6px; margin-top:6px">'+
+    '<p class="small">· 진단 문항별 답, 카드에 적은 글, 주간 기록은 이 휴대폰에만 있습니다.</p>'+
+    '<p class="small">· 코치의 관찰 메모는 코치만 봅니다. 원하시면 보여 달라고 요청할 수 있습니다.</p>'+
+    '<p class="small">· 회사나 기관에는 참여 여부와 회기 수, 내가 동의한 목표 정도만 알립니다.</p>'+
+  '</div></div>';
+  layout({body:body, title:'함께 보기', back:'#/home'});
+}
+function openRoomHelp(){
+  openModal('<h3>핀이 기억나지 않을 때</h3>'+
+    '<div class="stack" style="gap:8px; margin-top:8px">'+
+      '<p class="small">· 핀은 코치에게 문자나 메일로 따로 받은 숫자 6자리입니다. 받은 문자를 먼저 찾아 보세요.</p>'+
+      '<p class="small">· 찾을 수 없으면 코치에게 “핀을 다시 받고 싶다”고 알려 주세요. 새 핀을 받으면 예전 핀은 더 이상 맞지 않습니다.</p>'+
+      '<p class="small">· 5번 틀리면 잠깁니다. 잠겨도 기록은 그대로 안전하고, 코치가 본인인지 확인한 뒤 풀어 드립니다.</p>'+
+      '<p class="small">· 핀이 없어도 이 휴대폰에 적은 기록과 [코치에게 보내기]는 그대로 쓸 수 있습니다. 핀은 함께 보기를 열 때만 필요합니다.</p>'+
+      '<p class="small">· 링크를 잃어버렸거나 다른 사람에게 갔다면 코치에게 알려 주세요. 새 링크를 받으면 예전 링크는 바로 막힙니다.</p>'+
+      '<p class="small">· 핀을 스스로 다시 만드는 기능은 일부러 두지 않았습니다. 본인인지 확인할 방법이 없어, 다른 사람이 핀을 바꾸는 일을 막기 위해서입니다.</p>'+
+    '</div>'+
+    '<div class="mact"><button class="btn btn-quiet" data-act="modal-close">닫기</button></div>');
+}
+function roomAuth(){
+  var R = roomState(); var L = coachLink();
+  var inp = document.getElementById('room-pin');
+  var pin = inp ? inp.value : '';
+  if(!/^[0-9]{6}$/.test(pin)){ toast('핀 숫자 6자리를 넣어 주세요.'); return; }
+  if(R.busy || !L) return;
+  R.busy = true; R.msg = ''; render();
+  api({a:'auth', c:L.c, k:L.k, pin:pin}).then(function(j){
+    R.busy = false;
+    if(j && j.ok){ S.room = {t:j.t, exp: Date.now() + Math.max(60, (j.sec||1800) - 60)*1000, items:[], loading:true}; render(); roomLoad(false); return; }
+    R.locked = !!(j && j.locked); R.msg = (j && j.msg) || '확인하지 못했습니다. 잠시 뒤 다시 해 주세요.';
+    render();
+  }).catch(function(){ R.busy = false; R.msg = '인터넷 연결을 확인해 주세요.'; render(); });
+}
+function roomLoad(manual){
+  var R = roomState(); var L = coachLink();
+  if(!R.t || !L) { render(); return; }
+  R.loading = true;
+  api({a:'read', c:L.c, k:L.k, t:R.t}).then(function(j){
+    if(S.room !== R) return;
+    R.loading = false;
+    if(j && j.ok){ R.items = j.items || []; if(manual) toast('새로 불러왔습니다.'); }
+    else if(j && j.expired){ S.room = {msg:j.msg}; }
+    else toast((j && j.msg) || '불러오지 못했습니다.');
+    if(curRoute() === '#/room') render();
+  }).catch(function(){ R.loading = false; toast('인터넷 연결을 확인해 주세요.'); if(curRoute() === '#/room') render(); });
+}
+function openWithdraw(sid){
+  openModal('<h3>이 요약을 거둬들일까요?</h3>'+
+    '<p class="lead">코치의 기록에서 내용이 지워지고 “거둬들임”으로만 남습니다. 코치가 이미 읽었을 수는 있습니다. 이 휴대폰의 기록은 그대로입니다.</p>'+
+    '<div class="mact"><button class="btn btn-pri" data-act="room-withdraw-go" data-sid="'+esc(sid)+'">거둬들이기</button>'+
+    '<button class="btn btn-quiet" data-act="modal-close">취소</button></div>');
+}
+function roomWithdraw(sid){
+  var R = roomState(); var L = coachLink();
+  if(!R.t || !L) return;
+  api({a:'withdraw', c:L.c, k:L.k, t:R.t, sid:sid}).then(function(j){
+    closeModal();
+    if(j && j.ok){ toast('거둬들였습니다.'); roomLoad(false); }
+    else if(j && j.expired){ S.room = {msg:j.msg}; render(); }
+    else toast((j && j.msg) || '거둬들이지 못했습니다.');
+  }).catch(function(){ closeModal(); toast('인터넷 연결을 확인해 주세요.'); });
 }
 
 /* ============ copy ============ */
@@ -2237,6 +2430,11 @@ document.addEventListener('click', function(e){
     }
     case 'music-next': Music.next(); break;
     case 'start': {
+      if(coachLink()){
+        var agree = document.getElementById('ob-agree');
+        if(!agree || !agree.checked){ toast('코칭룸 이용 동의에 체크해야 시작할 수 있습니다.'); var cc = document.getElementById('ob-consent'); if(cc && cc.scrollIntoView) cc.scrollIntoView({behavior:'smooth', block:'center'}); break; }
+        saveConsent('ob');
+      }
       var inp = document.getElementById('ob-alias');
       var name = (inp && inp.value || '나').trim() || '나';
       ss('lcr.profile.alias', name);
@@ -2387,6 +2585,23 @@ document.addEventListener('click', function(e){
       break;
     }
     case 'send-open': openSend(); break;
+    case 'consent-agree': {
+      var ag = document.getElementById('md-agree');
+      if(!ag || !ag.checked){ toast('동의에 체크해 주세요.'); break; }
+      saveConsent('md');
+      var then = el.getAttribute('data-then');
+      sendConsent();
+      closeModal();
+      if(then === 'send') openSend(); else render();
+      break;
+    }
+    case 'room-open': roomAuth(); break;
+    case 'room-help': openRoomHelp(); break;
+    case 'room-refresh': roomLoad(true); break;
+    case 'room-lock': S.room = {}; toast('함께 보기를 닫았습니다. 다시 열 때 핀을 넣습니다.'); render(); break;
+    case 'room-withdraw': openWithdraw(el.getAttribute('data-sid')); break;
+    case 'room-withdraw-go': roomWithdraw(el.getAttribute('data-sid')); break;
+    case 'room-consent': openConsentModal('room'); break;
     case 'send-go': sendSummary(); break;
     case 'manual-select': {
       var ta2 = document.getElementById('manual-ta');
@@ -2397,8 +2612,12 @@ document.addEventListener('click', function(e){
 });
 
 /* input binding */
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && e.target && e.target.id === 'room-pin'){ e.preventDefault(); roomAuth(); }
+});
 document.addEventListener('input', function(e){
   var el = e.target;
+  if(el && el.id === 'room-pin'){ el.value = el.value.replace(/[^0-9]/g,'').slice(0,6); return; }
   var b = el.getAttribute && el.getAttribute('data-bind');
   if(!b) return;
   var val = el.value;
