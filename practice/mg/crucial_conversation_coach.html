@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>결정적 순간의 대화 · 성찰 워크북</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #0f766e;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding: 20px 16px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 21px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* 탭 전환 */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 13px 10px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .tab-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.18);
+    }
+    .tab-btn span {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 400;
+      margin-top: 2px;
+      opacity: 0.88;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px 18px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+    .step-label {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .question-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+    .question-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+    textarea, input[type="text"], select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fcfcfd;
+      transition: border-color 0.2s;
+      resize: vertical;
+    }
+    textarea:focus, input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    /* 감정 칩 */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .chip.selected {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(30, 58, 138, 0.22);
+      transition: transform 0.1s, background 0.2s;
+      margin-top: 6px;
+    }
+    .action-btn:active { transform: scale(0.99); }
+
+    /* 결과 영역 */
+    .result-box {
+      display: none;
+      margin-top: 24px;
+      background: #ffffff;
+      border: 2px solid var(--primary);
+      border-radius: 16px;
+      padding: 20px 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    .result-box.show { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .result-header h2 {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+      color: var(--primary);
+    }
+    .prompt-preview {
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13px;
+      color: #1e293b;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 14px;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-copy {
+      padding: 14px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--primary);
+      background: #ffffff;
+      color: var(--primary);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-gemini {
+      padding: 14px 10px;
+      border-radius: 12px;
+      border: none;
+      background: #0f766e;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .guide-note {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">실습용 성찰 워크북 · 무료 무제한</div>
+    <h1>결정적 순간의 대화 성찰 코치</h1>
+    <p>정답을 바로 얻기 전에, 내 마음의 신호와 숨은 의도를 먼저 꺼내봅니다.</p>
+  </header>
+
+  <div class="mode-tabs">
+    <button type="button" class="tab-btn active" id="tab-conflict" onclick="switchMode('conflict')">
+      🤝 갈등 대화 탐색
+      <span>상대와의 어긋남·대화 설계</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-emotion" onclick="switchMode('emotion')">
+      🌊 내 감정 뿌리 탐색
+      <span>내 안의 불편함·리더십 점검</span>
+    </button>
+  </div>
+
+  <!-- 공통 1: 상황/사실 -->
+  <div class="card">
+    <div class="step-label">STEP 1 · 판단을 뺀 '사실' 기록하기</div>
+    <p class="question-title">1. 최근 마음이 무거웠거나 부딪혔던 순간은 언제인가요?</p>
+    <p class="question-hint">해석("무시했다") 대신 카메라에 찍힌 말이나 행동 그대로 적어보세요.</p>
+    <textarea id="factInput" rows="3" placeholder="예: 회의에서 내가 제안한 안건에 대해 팀장님이 '그건 현실성이 없지'라고 말하고 바로 다음 안건으로 넘어갔다."></textarea>
+  </div>
+
+  <!-- 공통 2: 감정 포착 -->
+  <div class="card">
+    <div class="step-label">STEP 2 · 내 마음의 신호 포착하기</div>
+    <p class="question-title">2. 그 순간 올라온 감정을 1~3개 골라보세요.</p>
+    <p class="question-hint">감정은 틀린 것이 아니라, 내가 중요하게 여기는 가치를 알려주는 신호입니다.</p>
+    <div class="chip-group" id="emotionChips">
+      <div class="chip" onclick="toggleChip(this)">서운함</div>
+      <div class="chip" onclick="toggleChip(this)">답답함</div>
+      <div class="chip" onclick="toggleChip(this)">무시당한 느낌</div>
+      <div class="chip" onclick="toggleChip(this)">억울함</div>
+      <div class="chip" onclick="toggleChip(this)">불안·두려움</div>
+      <div class="chip" onclick="toggleChip(this)">분노·욱함</div>
+      <div class="chip" onclick="toggleChip(this)">위축감</div>
+      <div class="chip" onclick="toggleChip(this)">실망감</div>
+      <div class="chip" onclick="toggleChip(this)">막막함</div>
+    </div>
+    <input type="text" id="emotionCustom" style="margin-top:10px;" placeholder="직접 적고 싶은 감정 단어가 있다면 입력 (선택)">
+  </div>
+
+  <!-- 모드 A 전용: 갈등 대화 탐색 -->
+  <div id="conflictSection">
+    <div class="card">
+      <div class="step-label">STEP 3 · 행동의 경로 & 숨은 가정</div>
+      <p class="question-title">3. 그 순간 내 머릿속에 스친 생각(해석/가정)은 무엇이었나요?</p>
+      <p class="question-hint">사실과 감정을 이어준 나만의 '이야기'를 꺼내봅니다.</p>
+      <textarea id="storyInput" rows="2" placeholder="예: '내 노력을 전혀 인정하지 않는구나', '말해봤자 소용없겠구나'"></textarea>
+    </div>
+
+    <div class="card">
+      <div class="step-label">STEP 4 · 공동 목적의 씨앗</div>
+      <p class="question-title">4. 갈등을 넘어 내가 진짜 바라는 관계·결과의 모습은 무엇인가요?</p>
+      <textarea id="goalInput" rows="2" placeholder="예: 서로의 입장을 존중하면서 현실적인 대안을 함께 조율하고 싶다."></textarea>
+    </div>
+  </div>
+
+  <!-- 모드 B 전용: 감정 뿌리 탐색 -->
+  <div id="emotionSection" class="hidden">
+    <div class="card">
+      <div class="step-label">STEP 3 · 감정의 뿌리 찾기</div>
+      <p class="question-title">3. 이 감정이 건드린 나의 핵심 가치나 기준은 무엇일까요?</p>
+      <p class="question-hint">내가 지키고 싶었던 자존감, 공정함, 책임감, 배려 등을 떠올려 보세요.</p>
+      <textarea id="rootInput" rows="2" placeholder="예: 성실하게 준비한 과정만큼은 존중받고 싶다는 마음"></textarea>
+    </div>
+
+    <div class="card">
+      <div class="step-label">STEP 4 · 나에게 건네는 질문</div>
+      <p class="question-title">4. 지금 이 상황에서 내가 스스로에게 가장 묻고 싶은 것은 무엇인가요?</p>
+      <textarea id="selfAskInput" rows="2" placeholder="예: 내가 먼저 한 걸음 내딛으려면 어떤 태도를 선택해야 할까?"></textarea>
+    </div>
+  </div>
+
+  <button type="button" class="action-btn" onclick="generatePrompt()">✨ 내 성찰 코칭 프롬프트 완성하기</button>
+
+  <!-- 결과 출력 카드 -->
+  <div class="result-box" id="resultBox">
+    <div class="result-header">
+      <h2>📋 나의 성찰 코칭 프롬프트 준비 완료</h2>
+    </div>
+    <div class="prompt-preview" id="promptOutput"></div>
+    <div class="btn-row">
+      <button type="button" class="btn-copy" onclick="copyPrompt()">1️⃣ 프롬프트 복사</button>
+      <a href="https://gemini.google.com/app" target="_blank" rel="noopener" class="btn-gemini" onclick="copyPromptSilent()">2️⃣ 복사 후 Gemini 열기 ↗</a>
+    </div>
+    <div class="guide-note">
+      💡 <strong>실습 방법:</strong> [복사 후 Gemini 열기]를 누른 뒤, Gemini 입력창을 길게 눌러 <strong>붙여넣기(전송)</strong> 하세요. AI가 정답을 바로 주지 않고 <strong>질문 하나씩</strong> 건네며 성찰 대화를 이끌어 줍니다.
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentMode = 'conflict';
+
+  function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('tab-conflict').classList.toggle('active', mode === 'conflict');
+    document.getElementById('tab-emotion').classList.toggle('active', mode === 'emotion');
+    document.getElementById('conflictSection').classList.toggle('hidden', mode !== 'conflict');
+    document.getElementById('emotionSection').classList.toggle('hidden', mode !== 'emotion');
+    document.getElementById('resultBox').classList.remove('show');
+  }
+
+  function toggleChip(el) {
+    el.classList.toggle('selected');
+  }
+
+  function getSelectedEmotions() {
+    const chips = Array.from(document.querySelectorAll('.chip.selected')).map(c => c.textContent.trim());
+    const custom = document.getElementById('emotionCustom').value.trim();
+    if (custom) chips.push(custom);
+    return chips.length > 0 ? chips.join(', ') : '(아직 언어로 표현하기 어려운 복합적인 감정)';
+  }
+
+  function generatePrompt() {
+    const fact = document.getElementById('factInput').value.trim();
+    if (!fact) {
+      alert('STEP 1에 최근 경험한 상황(사실)을 한 줄이라도 적어주세요.');
+      document.getElementById('factInput').focus();
+      return;
+    }
+
+    const emotions = getSelectedEmotions();
+    let promptText = '';
+
+    if (currentMode === 'conflict') {
+      const story = document.getElementById('storyInput').value.trim() || '(아직 정리되지 않음)';
+      const goal = document.getElementById('goalInput').value.trim() || '(상호 존중하며 해결점을 찾고 싶음)';
+
+      promptText = `[역할 및 대화 원칙]
+당신은 내가 대화와 감정을 명료화하고, 더 나은 관계와 기대하는 목표를 달성하도록 돕는 따뜻한 '결정적 순간의 대화 리플렉션 파트너'입니다.
+
+[진행 순서 - 반드시 한 번에 1단계씩 질문 중심으로 진행]
+1. 갈등 포착 및 공감 (판단 없이 수용하고, 내 감정 뒤에 담긴 긍정적 의도를 인정해 주기)
+2. 행동의 경로 탐색 (사실과 내가 만들어낸 '가정/해석'을 구분하도록 부드러운 질문 1가지 던지기)
+3. 비춰주기 (상대방의 입장과 숨은 의도를 헤아려보도록 시선 확장 질문 던지기)
+4. 공동 목적 발견 (나와 상대가 함께 바라는 공동의 목표 확인하기)
+5. 실천 대화 시나리오 및 나의 리더십 선언
+
+[중요 규칙]
+- 절대 처음부터 해결책이나 대화 스크립트를 한꺼번에 쏟아내지 마세요.
+- 한 번의 응답에는 따뜻하고 수용적인 공감("그럴 수 있죠", "그 감정은 참 중요한 신호예요")과 함께, 내가 스스로 답을 찾을 수 있는 **핵심 질문 딱 1~2개만** 던지며 말 사이의 여백을 주세요.
+
+[내가 정리한 현재 상황]
+- 관찰된 사실: ${fact}
+- 포착된 감정: ${emotions}
+- 내 머릿속 해석(가정): ${story}
+- 바라는 결과(목적): ${goal}
+
+위 내용을 바탕으로 먼저 따뜻하게 공감해 주시고, 1~2단계에 해당하는 첫 번째 성찰 질문을 건네주세요.`;
+    } else {
+      const root = document.getElementById('rootInput').value.trim() || '(아직 탐색 중)';
+      const selfAsk = document.getElementById('selfAskInput').value.trim() || '(이 감정이 나에게 주는 메시지를 알고 싶음)';
+
+      promptText = `[역할 및 대화 원칙]
+당신은 내가 내 안의 감정 신호를 명료화하고, 나다운 리더십을 회복하도록 돕는 따뜻한 '리플렉션 파트너'입니다.
+
+[진행 순서 - 반드시 한 번에 1단계씩 질문 중심으로 진행]
+1. 감정 포착 및 공감 (감정을 판단하지 않고 있는 그대로 수용하며 긍정적 의도 인정하기)
+2. 상황 회상 (감정이 촉발된 결정적 지점 명료화하기)
+3. 감정의 뿌리 찾기 (그 감정 뒤에 자리한 나의 핵심 가치·욕구 질문하기)
+4. 감정의 메시지 해석 (이 감정이 나에게 알려주려는 진짜 신호 정리하기)
+5. 리더십 선언 (앞으로 내가 선택할 태도와 한 걸음 다짐하기)
+
+[중요 규칙]
+- 절대 성급한 조언이나 정답을 주지 마세요.
+- 한 번의 응답에는 따뜻한 공감("그럴 수 있죠", "그 감정은 참 중요한 신호예요")과 함께, 내가 스스로 내면을 들여다볼 수 있는 **핵심 질문 딱 1~2개만** 던지며 대화를 이끌어 주세요.
+
+[내가 정리한 현재 마음]
+- 상황(사실): ${fact}
+- 포착된 감정: ${emotions}
+- 내가 추측하는 감정의 뿌리(가치): ${root}
+- 스스로에게 묻고 싶은 점: ${selfAsk}
+
+위 내용을 바탕으로 먼저 따뜻하게 공감해 주시고, 내가 감정의 뿌리를 더 깊이 들여다볼 수 있는 첫 번째 질문을 건네주세요.`;
+    }
+
+    document.getElementById('promptOutput').textContent = promptText;
+    const box = document.getElementById('resultBox');
+    box.classList.add('show');
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function copyPrompt() {
+    const text = document.getElementById('promptOutput').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      alert('프롬프트가 복사되었습니다! 이제 Gemini에 붙여넣기 하세요.');
+    }).catch(() => {
+      fallbackCopy(text);
+    });
+  }
+
+  function copyPromptSilent() {
+    const text = document.getElementById('promptOutput').textContent;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('프롬프트가 복사되었습니다!');
+  }
+</script>
+</body>
+</html>
