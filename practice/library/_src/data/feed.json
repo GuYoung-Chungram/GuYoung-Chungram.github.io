@@ -5,6 +5,54 @@
   },
   "items": [
     {
+      "id": "f-db43a89ef0c9",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-12",
+      "title": "Why OpenAI’s chief economist is bullish on humans",
+      "url": "https://www.mckinsey.com/capabilities/quantumblack/our-insights/why-openais-chief-economist-is-bullish-on-humans",
+      "summaryAi": "AI로 일 처리가 쉬워질수록 비판적 사고와 판단력 같은 사람의 역량이 더 귀해진다는 대담입니다.",
+      "stageGuess": [
+        3,
+        5
+      ],
+      "collectedAt": "2026-12-14T20:48:17.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-d3c31d771200",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-12",
+      "title": "Bridging the AI value gap",
+      "url": "https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/bridging-the-ai-value-gap",
+      "summaryAi": "AI 성과가 안 나는 건 기술보다 조직 탓이라며, 흩어진 시범사업 대신 운영방식 전체를 다시 짜라고 권합니다.",
+      "stageGuess": [
+        4,
+        6,
+        10
+      ],
+      "collectedAt": "2026-12-14T20:48:17.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-233daaa60d33",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-10",
+      "title": "Fixing the AI bottleneck: Get more value from the compute you already have",
+      "url": "https://www.mckinsey.com/capabilities/quantumblack/our-insights/fixing-the-ai-bottleneck-get-more-value-from-the-compute-you-already-have",
+      "summaryAi": "AI 연산 자원을 더 사기 전에 이미 가진 자원을 잘 나눠 쓰기만 해도 큰 가치를 더 얻을 수 있다는 분석입니다.",
+      "stageGuess": [
+        10
+      ],
+      "collectedAt": "2026-12-14T20:48:17.000Z",
+      "promoted": false
+    },
+    {
       "id": "f-71903843aff0",
       "sourceId": "msit",
       "sourceType": "gov",
