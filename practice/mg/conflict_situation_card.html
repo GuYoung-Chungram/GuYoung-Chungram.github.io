@@ -357,6 +357,26 @@ body{font-family:'Noto Sans KR',Pretendard,-apple-system,system-ui,sans-serif}
 @keyframes won{0%{transform:scale(1.25);box-shadow:0 0 0 0 rgba(255,212,71,.8)}100%{transform:scale(1);box-shadow:0 0 22px rgba(184,255,92,.35)}}
 .drawmsg{display:block;min-height:1.4em;margin-top:6px;font-size:13px;color:var(--gold);font-weight:700}
 @media (prefers-reduced-motion:reduce){.pick button.won{animation:none}.pick button.roll{transform:none}}
+.match{display:grid;gap:8px;border:1px solid rgba(184,255,92,.35);border-radius:14px;padding:12px 14px;background:rgba(184,255,92,.04)}
+.match .lbl{margin-bottom:0}
+.match textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;resize:vertical;min-height:44px}
+.match textarea:focus{outline:none;border-color:var(--acc)}
+.match textarea::placeholder{color:#6b7682}
+.mrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);cursor:pointer}
+.chk input{accent-color:#b8ff5c;width:16px;height:16px}
+.castbtn{border-color:rgba(184,255,92,.6);background:rgba(184,255,92,.1);color:var(--acc)}
+.castbtn:hover{background:rgba(184,255,92,.18);box-shadow:0 0 22px -6px var(--acc)}
+.mres{display:grid;gap:6px}
+.mres:empty{display:none}
+.mres .row{display:grid;grid-template-columns:72px 1fr auto;gap:10px;align-items:center;font-size:14px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.mres .row span{color:var(--dim);font-family:var(--mono);font-size:12px}
+.mres .row b{font-size:15px;font-weight:900;color:var(--acc);white-space:nowrap}
+.mres .row.off b{color:#6b7682;font-weight:700;font-size:13px}
+.mres .row.pop b{animation:pop .45s ease-out both}
+.mres .note{font-size:12px;color:var(--gold);font-weight:700;margin:2px 0 0}
+@keyframes pop{0%{opacity:0;transform:translateY(6px) scale(.9)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.mres .row.pop b{animation:none}}
 .cpy{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .cpy .btn{font-size:14px;padding:10px 18px;cursor:pointer;border:0}
 .cpy .dim{font-size:12px;color:var(--dim)}
@@ -414,7 +434,7 @@ body{font-family:'Noto Sans KR',Pretendard,-apple-system,system-ui,sans-serif}
       <div class="st"><i>1</i><div><b>상황 읽기 · 개인 선택</b><span>우리 조 카드를 읽고 각자 모드 하나를 골라요. 셋을 세면 채팅에 번호를 동시에 입력해요.</span></div><em>5분</em></div>
       <div class="st"><i>2</i><div><b>우리 조 대응 전략</b><span>연차가 짧은 사람부터 이유를 말해요. 조의 모드 1개와 핵심 대사 3개를 정해요.</span></div><em>15분</em></div>
       <div class="st"><i>3</i><div><b>AI로 대본 만들기 (선택)</b><span>카드 오른쪽에서 모드를 누르면 프롬프트가 채워져요. 복사해서 ChatGPT·Claude·Gemini에 붙여넣어요.</span></div><em>10분</em></div>
-      <div class="st"><i>4</i><div><b>롤플레이 시연</b><span>카드의 등장인물대로 역할을 나눠요. 상사·선임 역할은 연차가 짧은 사람이 맡아요.</span></div><em>조당 3분</em></div>
+      <div class="st"><i>4</i><div><b>롤플레이 시연</b><span>카드의 등장인물대로 역할을 나눠요. 이름을 적고 ‘🎭 배역 매칭’을 누르면 자동으로 나눠지고, 상사·선임 역할은 연차가 짧은 사람이 맡아요.</span></div><em>조당 3분</em></div>
       <div class="st"><i>5</i><div><b>관찰 피드백 · 성찰</b><span>관찰자는 모드가 드러난 대사를 기록하고, 다른 모드였다면 결말이 어떻게 달라졌을지 나눠요.</span></div><em>10분</em></div>
     </div>
     <div class="rules">
@@ -507,9 +527,46 @@ body{font-family:'Noto Sans KR',Pretendard,-apple-system,system-ui,sans-serif}
       '[상황] ' + c.sit,
       '[우리 조 대응 모드] ' + L(st.mode, '(경쟁·협력·타협·회피·수용 중 1개)'),
       '[등장인물] 당사자: ' + c.cast.me + ' / 상대방: ' + c.cast.you + ' / 이해관계자: ' + c.cast.side,
+      ...(st.cast ? ['[배역 배정] ' + st.cast] : []),
       '',
       COND
     ].join('\n');
+  }
+
+  // ── 배역 자동 매칭 ──
+  const SENIOR = /팀장|상무|과장|선임/;   // 상사·선임 배역
+  const JUNIOR = /신입|3년 차|팀원/;     // 후배 배역
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function castSlots(c){
+    const slots = [{g:'당사자', r:c.cast.me}, {g:'상대방', r:c.cast.you}];
+    c.cast.side.split(/\s*,\s*/).forEach((part) => {
+      const m = part.match(/^(.*?)\s*(\d+)명$/);
+      if (m) { for (let k = 1; k <= +m[2]; k++) slots.push({g:'이해관계자', r:m[1] + ' ' + k}); }
+      else slots.push({g:'이해관계자', r:part});
+    });
+    slots.forEach((x) => { x.rank = SENIOR.test(x.r) ? 'senior' : (JUNIOR.test(x.r) ? 'junior' : 'neutral'); });
+    return slots;
+  }
+  function matchCast(c, names, reverse){
+    const base = castSlots(c);
+    const N = names.length;
+    let used = base.slice(0, Math.min(N, base.length));
+    const dropped = base.slice(used.length);
+    const obs = Math.max(0, N - used.length);
+    for (let k = 1; k <= obs; k++) used.push({g:'관찰자', r:'관찰자 ' + k, rank:'neutral'});
+    if (!dropped.length && obs < 2) { /* 관찰자 부족 */ }
+    let pool = names.slice();
+    if (reverse) {
+      // 이름은 연차 짧은 순: 상사·선임 배역은 앞(연차 짧은 사람)에서, 후배 배역은 뒤(선임)에서 가져와요
+      shuffle(used.filter((x) => x.rank === 'senior')).forEach((x) => { x.name = pool.shift(); });
+      shuffle(used.filter((x) => x.rank === 'junior')).forEach((x) => { x.name = pool.pop(); });
+      pool = shuffle(pool);
+      used.filter((x) => !x.name).forEach((x) => { x.name = pool.shift(); });
+    } else {
+      pool = shuffle(pool);
+      used.forEach((x) => { x.name = pool.shift(); });
+    }
+    return {used, dropped, obs};
   }
 
   window.JPAGE = {
@@ -533,6 +590,12 @@ body{font-family:'Noto Sans KR',Pretendard,-apple-system,system-ui,sans-serif}
               '<div><span>이해관계자</span>' + esc(c.cast.side) + '</div>' +
               '<div><span>관찰자</span>2명 · 모드가 드러난 대사를 기록</div>' +
             '</div>' +
+            '<div class="match"><span class="lbl">MATCH · 배역 자동 매칭</span>' +
+              '<textarea class="names" rows="2" placeholder="참석자 이름을 연차가 짧은 사람부터 적어요 (쉼표·띄어쓰기·줄바꿈으로 구분)" aria-label="' + n + '조 참석자 이름"></textarea>' +
+              '<div class="mrow"><label class="chk"><input type="checkbox" class="rev" checked> 역할 역전 적용 (상사·선임 역할 → 연차 짧은 사람)</label>' +
+              '<button type="button" class="draw castbtn" aria-label="' + n + '조 배역 자동 매칭">🎭 배역 매칭</button></div>' +
+              '<div class="mres" aria-live="polite"></div>' +
+            '</div>' +
             '<div><div class="modehead"><span class="lbl">OUR MODE · 우리 조 대응 모드</span><button type="button" class="draw" aria-label="' + n + '조 대응 모드 랜덤 뽑기">🎲 럭키드로우</button></div>' +
               '<div class="pick" role="group" aria-label="' + n + '조 대응 모드">' +
               MODES.map((m, k) => '<button type="button" aria-pressed="false" data-m="' + m + '"><small>' + (k + 1) + '</small>' + m + '</button>').join('') +
@@ -541,7 +604,7 @@ body{font-family:'Noto Sans KR',Pretendard,-apple-system,system-ui,sans-serif}
             '<textarea class="ta" readonly hidden aria-label="복사용 프롬프트"></textarea>' +
           '</div>';
 
-        const st = {mode: ''};
+        const st = {mode: '', cast: ''};
         const sec = el.closest('.s');
         const codeEl = sec.querySelector('details.code code');
         const sync = () => { codeEl.textContent = prompt(c, st); };
@@ -560,7 +623,7 @@ body{font-family:'Noto Sans KR',Pretendard,-apple-system,system-ui,sans-serif}
         }));
 
         // 럭키드로우: 모드 버튼을 차례로 밝히다 점점 느려지며 무작위 모드에 멈춤
-        const drawBtn = el.querySelector('.draw');
+        const drawBtn = el.querySelector('.modehead .draw');
         const SPIN_STEPS = 14, SPIN_START_MS = 40, SPIN_GROWTH = 1.13;
         const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const finish = (winner) => {
@@ -589,6 +652,24 @@ body{font-family:'Noto Sans KR',Pretendard,-apple-system,system-ui,sans-serif}
             setTimeout(tick, delay);
           };
           tick();
+        });
+
+        // 배역 자동 매칭
+        const namesEl = el.querySelector('.names'), revEl = el.querySelector('.rev'), mres = el.querySelector('.mres');
+        el.querySelector('.castbtn').addEventListener('click', () => {
+          const names = Array.from(new Set(namesEl.value.split(/[\s,，、·]+/).map((x) => x.trim()).filter(Boolean)));
+          if (names.length < 2) {
+            mres.innerHTML = '<p class="note">이름을 2명 이상 적어 주세요</p>';
+            st.cast = ''; sync(); return;
+          }
+          const res = matchCast(c, names, revEl.checked);
+          mres.innerHTML =
+            res.used.map((x, k) => '<div class="row pop" style="--d:' + k + '"><span>' + x.g + '</span>' + esc(x.r) + '<b style="animation-delay:' + (k * 70) + 'ms">' + esc(x.name) + '</b></div>').join('') +
+            res.dropped.map((x) => '<div class="row off"><span>' + x.g + '</span>' + esc(x.r) + '<b>인원 부족 · 생략</b></div>').join('') +
+            '<p class="note">' + names.length + '명 배정 완료' + (revEl.checked ? ' · 역할 역전 적용' : ' · 완전 랜덤') +
+              (res.obs === 0 ? ' · 관찰자 없음(인원 부족)' : '') + ' — 다시 누르면 새로 섞여요</p>';
+          st.cast = res.used.map((x) => x.r + '=' + x.name).join(', ');
+          sync();
         });
 
         const msg = el.querySelector('.msg'), ta = el.querySelector('.ta');
