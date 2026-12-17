@@ -294,6 +294,8 @@ input,textarea{caret-color:var(--accent)}
 .facts{font-size:calc(19px*var(--fs,1));font-weight:500;line-height:1.7;color:var(--muted)}
 .facts b{font-family:var(--display);font-weight:700;font-size:calc(24px*var(--fs,1));color:var(--ink)}
 .names{display:flex;flex-direction:column;gap:8px}
+#infoReset{margin:6px auto 0}
+#infoReset.warn{background:#B3261E;color:#fff;box-shadow:none}
 .names a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;padding:8px 8px 8px 16px;border-radius:18px;border:1px solid var(--line-2);color:var(--ink);text-decoration:none;font-size:calc(19px*var(--fs,1));font-weight:700}
 .names a span{flex:none;background:var(--accent-soft);color:var(--accent-deep);border-radius:999px;padding:12px 16px;font-size:calc(17px*var(--fs,1))}
 .raw{font-size:calc(18px*var(--fs,1));line-height:1.6;white-space:pre-wrap;max-height:220px;overflow-y:auto;color:var(--ink);user-select:text;-webkit-user-select:text}
@@ -626,18 +628,13 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
     <div class="box">
       <p class="lbl">가족이 적어 둔 설명</p>
       <textarea class="memo" id="infoNote" placeholder="예: 하얀 동그란 알약은 혈압약이에요"></textarea>
-      <button class="voice" id="noteVoice" type="button"><svg aria-hidden="true"><use href="#i-sound"/></svg>설명 읽어 드릴게요</button>
     </div>
     <div class="box" id="nameBox">
       <p class="lbl">봉투에서 찾은 약 이름</p>
       <div class="names" id="infoNames"></div>
       <p class="sub" style="text-align:left;margin-top:10px">누르면 식약처 '의약품안전나라'에서 그 약의 설명을 찾아봐요</p>
     </div>
-    <div class="box" id="rawBox">
-      <p class="lbl">봉투에 적힌 글자</p>
-      <p class="raw" id="infoRaw"></p>
-      <button class="voice" id="rawVoice" type="button"><svg aria-hidden="true"><use href="#i-sound"/></svg>소리로 읽어 드릴게요</button>
-    </div>
+    <button class="voice" id="infoReset" type="button">약 봉투 지우기</button>
     <p class="caution">글자는 잘못 읽었을 수 있어요. 봉투와 함께 보세요.<br>약 먹는 방법은 꼭 약사·의사에게 물어보세요.</p>
   </div>
   <div class="row2"><button class="sec" id="infoNew" type="button">새 약 등록</button><button class="pri" id="infoClose" type="button">닫기</button></div>
@@ -1064,7 +1061,7 @@ $('againOk').addEventListener('click', home);
 $('photo').addEventListener('click', openPhoto);
 $('viewImg').addEventListener('click', home);
 $('close').addEventListener('click', home);
-$('swap').addEventListener('click', () => { $('file').click() });
+$('swap').addEventListener('click', () => { if (photoFor === '__rx') rxStart(); $('file').click() });
 addEventListener('resize', fitPhoto);
 try { speechSynthesis.onvoiceschanged = () => {} } catch {}
 document.fonts && document.fonts.ready.then(fitPhoto);
@@ -1101,21 +1098,23 @@ function rxStep(n){
   $('rx').querySelector('.scroll').scrollTop = 0;
   if (n === 3) rxPaint();
 }
-function rxStart(){ clearTimers(); rx = { photo:null, raw:'', days:null, slots:new Set(['morning','lunch','dinner']), found:'' }; rxStep(1); show('rx'); }
+const rxFresh = () => ({ photo:null, raw:'', names:[], days:null, slots:new Set(['morning','lunch','dinner']), found:'' });
+function rxStart(){ clearTimers(); ocrRun++; rx = rxFresh(); rxStep(1); show('rx'); }
 let ocrRun = 0;
 $('rxDock').addEventListener('click', e => {
   const a = e.target.closest('button')?.dataset.a; if (!a) return;
   if (a === 'close') home();
+  if (a === 'again') rxStart();   // 다시 찍기 = 앞에서 읽은 것 모두 비우고 처음부터
   if (a === 'shoot' || a === 'again'){ photoFor = '__rx'; $('file').click() }
   if (a === 'manual'){ ocrRun++; rx.found = ''; rxStep(3) }
   if (a === 'save') rxSave();
 });
 function rxPhoto(dataURL){
-  rx.photo = dataURL; $('rxImg').src = dataURL; $('rxBar').style.width = '4%';
+  rx = rxFresh(); rx.photo = dataURL; $('rxImg').src = dataURL; $('rxBar').style.width = '4%';
   $('rxPct').textContent = '처음 한 번은 조금 걸려요'; rxStep(2); show('rx');
   const run = ++ocrRun;
   readEnvelope(dataURL, p => { if (run === ocrRun){ $('rxBar').style.width = Math.round(4 + p*96) + '%'; $('rxPct').textContent = `${Math.round(p*100)}% 읽었어요` } })
-    .then(text => { if (run !== ocrRun) return; rx.raw = text; applyParse(parseEnvelope(text)); rxStep(3) })
+    .then(lines => { if (run !== ocrRun) return; rx.raw = lines.join('\n'); rx.names = findNames(lines); applyParse(parseEnvelope(lines)); rxStep(3) })
     .catch(() => { if (run !== ocrRun) return; rx.found = ''; rxStep(3) });
 }
 function applyParse(p){
@@ -1141,8 +1140,7 @@ $('sPicks').addEventListener('click', e => { const b = e.target.closest('button'
 function rxSave(){
   const slots = SLOTS.map(s => s.id).filter(id => rx.slots.has(id));
   const total = rx.days * slots.length;
-  const prev = supply() || {};
-  const sp = { days: rx.days, slots, total, left: total, from: dayKey(), raw: rx.raw, names: findNames(rx.raw), note: prev.note || '', photo: rx.photo };
+  const sp = { days: rx.days, slots, total, left: total, from: dayKey(), raw: rx.raw, names: rx.names, note: '', photo: rx.photo };
   if (!store.set('supply', sp)){ sp.photo = null; store.set('supply', sp) }
   home(); speak(`${rx.days}일분, 모두 ${total}번 드실 약을 등록했어요.`);
 }
@@ -1174,25 +1172,50 @@ async function readEnvelope(dataURL, onP){
   const w = await getOCR(onP);
   // 흑백 + 대비 올리기
   const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = dataURL });
-  const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  const k = Math.min(2, 3000 / Math.max(img.width, img.height)), c = document.createElement('canvas');   // 작은 글자를 잘 읽도록 크게 키움
   c.width = img.width*k; c.height = img.height*k;
   const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
   for (let i = 0; i < p.length; i += 4){ const g = .3*p[i] + .59*p[i+1] + .11*p[i+2], v = Math.max(0, Math.min(255, (g - 128)*1.6 + 140)); p[i] = p[i+1] = p[i+2] = v }
   x.putImageData(d, 0, 0);
   const { data } = await w.recognize(c);
-  return (data.text || '').trim();
+  // 확신이 낮은 줄은 버리고 줄 목록으로 돌려줌
+  const lines = (data.lines && data.lines.length) ? data.lines : (data.text || '').split(/\n/).map(text => ({ text, confidence:100 }));
+  return lines.filter(l => (l.confidence ?? 100) >= 40 && (l.text || '').trim()).map(l => l.text.trim());
 }
-function parseEnvelope(text){
-  const t = text.replace(/\s+/g, '').replace(/[lI|]/g, '1').replace(/[Oo]/g, '0');
-  const num = (re) => { const m = t.match(re); return m ? +m[1] : null };
-  let per = num(/1?일(\d)회/) || num(/하루(\d)(?:회|번)/) || num(/(\d)회\/?일/);
+/* 봉투에서 읽은 줄 → 칸(2칸 이상 띄어쓰기·세로줄)으로 쪼개서 봄 */
+const cellsOf = line => line.split(/\s{2,}|[|｜，、]/).map(s => s.trim()).filter(Boolean);
+const NOISE = /(약국|사업자|등록번?호|대표|약사|면허|전화|팩스|tel|fax|주소|영수|금액|부담금|보험|합계|수납|카드|현금|환자|성명|조제|교부|발행|www|http|\.com|\.kr|\d{2,4}-\d{3,4}-\d{4}|\d{3}-\d{2}-\d{5})/i;
+const NOT_DRUG = /^(결정|일정|조정|지정|안정|인정|규정|측정|예정|확정|설정|수정|가정|과정|감정|사정|진정|약정|선정|산정|책정|개정|부정|긍정|표정|열정|우정|약국정|처방정)$/;
+/* 약 이름: 칸 맨 앞에 '○○정·○○캡슐·○○시럽…'이 오고, 뒤가 끝이거나 숫자(함량)일 때만 */
+function findNames(lines){
+  const out = new Set();
+  for (const line of lines) for (const cell of cellsOf(line)){
+    const c = cell.replace(/\s+/g, '').replace(/캡슬|캅슐|캡술|캅슬/g, '캡슐').replace(/^[^가-힣A-Za-z]+/, '');
+    const m = c.match(/^([가-힣A-Za-z]{2,14}(?:서방정|장용정|필름코팅정|연질캡슐|캡슐|정|시럽|현탁액|과립))(?=$|[\d.\/(\[~…“"'’,])/);
+    if (m && !NOT_DRUG.test(m[1]) && !NOISE.test(m[1])) out.add(m[1]);
+  }
+  return [...out].slice(0, 10);
+}
+/* 며칠분·하루 몇 번: 표(투약량 횟수 일수)의 숫자를 먼저, 없으면 '1일 3회 · 3일분' 같은 글에서 */
+function parseEnvelope(lines){
+  const pairs = {};
+  for (const line of lines) for (const m of line.matchAll(/(?:^|[\d\]\[|ㅣ])\s*\]?\s+([1-9])\s+([1-9]\d?)(?=\s|$)/g)){ const k = m[1] + ' ' + m[2]; pairs[k] = (pairs[k] || 0) + 1 }
+  const best = Object.entries(pairs).sort((a, b) => b[1] - a[1])[0];
+  const t = lines.filter(l => !NOISE.test(l)).join('').replace(/\s+/g, '').replace(/[lI|]/g, '1').replace(/[Oo]/g, '0');
+  const num = re => { const m = t.match(re); return m ? +m[1] : null };
+  let per = null, days = null, packs = null, fromTable = false;
+  if (best && best[1] >= 2){ fromTable = true; per = +best[0].split(' ')[0]; days = +best[0].split(' ')[1] }
+  else {
+    per = num(/1?일(\d)회/) || num(/하루(\d)(?:회|번)/) || num(/(\d)회\/?일/);
+    days = num(/(\d{1,2})일분/) || num(/(\d{1,2})일치/) || num(/투약일수?[:：]?(\d{1,2})/) || num(/(\d{1,2})일간/) || num(/총(\d{1,2})일/);
+    packs = num(/총?(\d{1,3})포/);
+    if (!days && packs && per) days = Math.round(packs / per);
+  }
   if (per && (per < 1 || per > 4)) per = null;
-  let days = num(/(\d{1,2})일분/) || num(/(\d{1,2})일치/) || num(/투약일수?[:：]?(\d{1,2})/) || num(/(\d{1,2})일간/) || num(/총(\d{1,2})일/);
-  const packs = num(/총?(\d{1,3})포/);
-  if (!days && packs && per) days = Math.round(packs / per);
   if (days && (days < 1 || days > 90)) days = null;
-  const words = [['morning',/아침/],['lunch',/점심/],['dinner',/저녁/],['night',/취침|자기전|잠들기전/]].filter(([,re]) => re.test(t)).map(([id]) => id);
+  let words = [['morning',/아침/],['lunch',/점심/],['dinner',/저녁/],['night',/취침|자기전|잠들기전/]].filter(([,re]) => re.test(t)).map(([id]) => id);
+  if (words.length === 4 && per !== 4) words = [];   // 봉투에 미리 인쇄된 '①아침 ②점심 ③저녁 ④취침 전' 칸은 무시
   let slots = null;
   if (per && words.length === per) slots = words;
   else if (per) slots = { 1:['morning'], 2:['morning','dinner'], 3:['morning','lunch','dinner'], 4:['morning','lunch','dinner','night'] }[per];
@@ -1202,14 +1225,6 @@ function parseEnvelope(text){
   if (days) bits.push(`${days}일분`);
   else if (packs) bits.push(`${packs}포`);
   return { days, slots, found: bits.join(' · ') };
-}
-function findNames(text){
-  const out = new Set();
-  for (const line of (text || '').split(/\n/)){
-    const c = line.replace(/\s+/g, '');
-    for (const m of c.matchAll(/([가-힣A-Za-z]{2,14}(?:서방정|연질캡슐|캡슐|정|시럽|현탁액|과립))(?=\d|\(|mg|㎎|밀리|$)/g)) out.add(m[1]);
-  }
-  return [...out].slice(0, 6);
 }
 
 /* 약 설명 화면 */
@@ -1223,13 +1238,18 @@ function openInfo(){
   const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   $('nameBox').hidden = !sp.names.length;
   $('infoNames').innerHTML = sp.names.map(n => `<a href="https://nedrug.mfds.go.kr/searchDrug?searchYn=true&itemName=${encodeURIComponent(n)}" target="_blank" rel="noopener">${esc(n)}<span>찾아보기</span></a>`).join('');
-  $('rawBox').hidden = !sp.raw;
-  $('infoRaw').textContent = sp.raw || '';
   show('info');
 }
 $('infoNote').addEventListener('input', e => { const sp = supply(); if (sp){ sp.note = e.target.value.slice(0, 400); store.set('supply', sp) } });
-$('noteVoice').addEventListener('click', () => { const v = $('infoNote').value.trim(); speak(v || '아직 적어 둔 설명이 없어요. 가족에게 적어 달라고 해 보세요.') });
-$('rawVoice').addEventListener('click', () => speak($('infoRaw').textContent));
+/* 약 봉투 지우기 — 두 번 눌러야 지워짐 */
+let resetArm = null;
+$('infoReset').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!resetArm){ b.textContent = '한 번 더 누르면 지워져요'; b.classList.add('warn'); resetArm = setTimeout(() => { resetArm = null; b.textContent = '약 봉투 지우기'; b.classList.remove('warn') }, 4000); return }
+  clearTimeout(resetArm); resetArm = null; b.textContent = '약 봉투 지우기'; b.classList.remove('warn');
+  rx = null; ocrRun++; try { localStorage.removeItem('supply') } catch {}
+  home(); speak('약 봉투를 지웠어요. 새 봉투를 찍어 주세요.');
+});
 $('infoPic').addEventListener('click', () => { const sp = supply(); if (sp && sp.photo){ $('viewImg').src = sp.photo; photoFor = '__rx'; show('viewer') } });
 $('infoClose').addEventListener('click', home);
 $('infoNew').addEventListener('click', rxStart);
