@@ -2202,7 +2202,11 @@ function sendSummary(){
       var l = sentList(); l.push({at: new Date().toISOString(), sid: sid, n: parts.count}); js('lcr.sent.list', l.slice(-50));
     }
     sendResult(ok, msg);
-    if(ok) setTimeout(function(){ closeModal(); render(); }, 1800);
+    if(ok){
+      var RR = roomState();
+      if(RR && RR.t) roomLoad(false);
+      setTimeout(function(){ closeModal(); render(); }, 1800);
+    }
   };
   if(typeof fetch !== 'function'){ done(false, '이 화면에서는 보내기를 쓸 수 없습니다. 복사해서 보내 주세요.'); return; }
   api(payload).then(function(j){
@@ -2273,7 +2277,12 @@ function simServer(p){
     if(p.pin !== SIM.pin){ SIM.fails++; return SIM.fails >= 5 ? {ok:false, locked:true, msg:'핀을 5번 틀려 잠겼습니다. 코치에게 잠금을 풀어 달라고 알려 주세요.'} : {ok:false, left:5-SIM.fails, msg:'핀이 맞지 않습니다. '+(5-SIM.fails)+'번 더 틀리면 잠깁니다.'}; }
     SIM.fails = 0; SIM.t = 'sim'; return {ok:true, t:'sim', sec:1800};
   }
-  if(a === 'read'){ if(p.t !== SIM.t) return {ok:false, expired:true, msg:'시간이 지나 다시 핀을 넣어야 합니다.'}; return {ok:true, items:SIM.items.slice().sort(function(x,y){ return x.at < y.at ? 1 : -1; })}; }
+  if(a === 'read'){
+    if(p.t !== SIM.t) return {ok:false, expired:true, msg:'시간이 지나 다시 핀을 넣어야 합니다.'};
+    var out = SIM.items.slice();
+    if(p.since) out = out.filter(function(x){ return String(x.at || '') > String(p.since); });
+    return {ok:true, items:out.sort(function(x,y){ return x.at < y.at ? 1 : -1; }), server_time:new Date().toISOString()};
+  }
   if(a === 'withdraw'){
     var hit = SIM.items.filter(function(x){ return x.sid === p.sid && x.by === 'me'; })[0];
     if(!hit) return {ok:false, msg:'거둬들일 글을 찾지 못했습니다.'};
@@ -2293,6 +2302,24 @@ function api(payload){
 
 /* ============ S10 함께 보기 ============ */
 function roomState(){ if(!S.room) S.room = {}; if(S.room.exp && Date.now() > S.room.exp){ S.room = {msg:'시간이 지나 다시 핀을 넣어야 합니다.'}; } return S.room; }
+/* 항목은 이번 핀 세션의 메모리(S.room)에만 둔다. localStorage에는 저장하지 않는다. */
+function roomMaxAt(items){
+  var m = '';
+  (items || []).forEach(function(it){ var v = (it && it.at) ? String(it.at) : ''; if(v > m) m = v; });
+  return m;
+}
+function roomMerge(R, got){
+  var cur = (R.items || []).slice();
+  var idx = {};
+  for(var i = 0; i < cur.length; i++){ if(cur[i] && cur[i].sid != null) idx[cur[i].sid] = i; }
+  (got || []).forEach(function(it){
+    if(!it) return;
+    if(it.sid != null && idx[it.sid] != null){ cur[idx[it.sid]] = it; }
+    else { if(it.sid != null) idx[it.sid] = cur.length; cur.push(it); }
+  });
+  cur.sort(function(a, b){ var x = String((a && a.at) || ''), y = String((b && b.at) || ''); return x < y ? 1 : (x > y ? -1 : 0); });
+  R.items = cur;
+}
 function viewRoom(){
   var L = coachLink();
   var R = roomState();
@@ -2362,7 +2389,7 @@ function roomAuth(){
   R.busy = true; R.msg = ''; render();
   api({a:'auth', c:L.c, k:L.k, pin:pin}).then(function(j){
     R.busy = false;
-    if(j && j.ok){ S.room = {t:j.t, exp: Date.now() + Math.max(60, (j.sec||1800) - 60)*1000, items:[], loading:true}; render(); roomLoad(false); return; }
+    if(j && j.ok){ S.room = {t:j.t, exp: Date.now() + Math.max(60, (j.sec||1800) - 60)*1000, items:[], since:'', loading:true}; render(); roomLoad(false); return; }
     R.locked = !!(j && j.locked); R.msg = (j && j.msg) || '확인하지 못했습니다. 잠시 뒤 다시 해 주세요.';
     render();
   }).catch(function(){ R.busy = false; R.msg = '인터넷 연결을 확인해 주세요.'; render(); });
@@ -2371,10 +2398,17 @@ function roomLoad(manual){
   var R = roomState(); var L = coachLink();
   if(!R.t || !L) { render(); return; }
   R.loading = true;
-  api({a:'read', c:L.c, k:L.k, t:R.t}).then(function(j){
+  var q = {a:'read', c:L.c, k:L.k, t:R.t};
+  if(R.since) q.since = R.since;
+  api(q).then(function(j){
     if(S.room !== R) return;
     R.loading = false;
-    if(j && j.ok){ R.items = j.items || []; if(manual) toast('새로 불러왔습니다.'); }
+    if(j && j.ok){
+      roomMerge(R, j.items || []);
+      var cand = j.server_time ? String(j.server_time) : roomMaxAt(R.items);
+      if(cand && (!R.since || cand > R.since)) R.since = cand;
+      if(manual) toast('새로 불러왔습니다.');
+    }
     else if(j && j.expired){ S.room = {msg:j.msg}; }
     else toast((j && j.msg) || '불러오지 못했습니다.');
     if(curRoute() === '#/room') render();
@@ -2391,7 +2425,10 @@ function roomWithdraw(sid){
   if(!R.t || !L) return;
   api({a:'withdraw', c:L.c, k:L.k, t:R.t, sid:sid}).then(function(j){
     closeModal();
-    if(j && j.ok){ toast('거둬들였습니다.'); roomLoad(false); }
+    if(j && j.ok){
+      (R.items || []).forEach(function(it){ if(it && it.sid === sid){ it.gone = true; it.text = ''; } });
+      toast('거둬들였습니다.'); roomLoad(false);
+    }
     else if(j && j.expired){ S.room = {msg:j.msg}; render(); }
     else toast((j && j.msg) || '거둬들이지 못했습니다.');
   }).catch(function(){ closeModal(); toast('인터넷 연결을 확인해 주세요.'); });
