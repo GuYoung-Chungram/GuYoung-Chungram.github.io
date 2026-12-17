@@ -939,36 +939,35 @@ function viewHome(){
     '</div>';
 
   if(!round){
+    body += '<div class="card" style="margin-bottom:12px">'+
+        '<div class="badge-line"><span class="pill gray">선택</span><span class="small">진단 전</span></div>'+
+        '<h3 class="h-m" style="margin:10px 0 6px">5분 셀프 진단</h3>'+
+        '<p class="lead" style="font-size:14px">20문항이면 지금 주로 쓰는 방식을 한 장으로 볼 수 있습니다. 이미 진단하셨거나 나중에 하시려면 건너뛰고 바로 아래 카드를 쓰시면 됩니다.</p>'+
+        '<div style="margin-top:14px"><a class="btn btn-quiet btn-sm" href="#/diag">진단 시작</a></div>'+
+      '</div>';
+  }
+  if(round && gap >= 3){
+    body += '<div class="card" style="padding:12px 14px"><p class="small">3분이면 다시 이어집니다. 오늘 카드 한 장부터.</p></div>';
+  }
+  if(t.state === 'open'){
+    body += '<a class="card cardblock" href="#/card">'+
+        '<div class="badge-line"><span class="pill">오늘의 카드</span><span class="small">'+esc(sc.name)+'</span><span class="pill gray">3분</span></div>'+
+        '<div class="qb">'+T(t.card.q)+'</div>'+
+        '<div class="row"><span class="small">'+esc(growName(t.card.grow))+' 단계 · 질문 하나에 한 줄</span><span class="go">열기'+CHEV+'</span></div>'+
+      '</a>';
+  } else if(t.state === 'done'){
     body += '<div class="card">'+
-        '<div class="badge-line"><span class="pill">먼저</span><span class="small">진단 전</span></div>'+
-        '<h3 class="h-m" style="margin:10px 0 6px">5분 진단으로 시작합니다</h3>'+
-        '<p class="lead" style="font-size:14px">20문항이면 지금 주로 쓰는 방식을 한 장으로 볼 수 있습니다. 중간에 나가도 이어서 할 수 있습니다.</p>'+
-        '<div style="margin-top:14px"><a class="btn btn-pri" href="#/diag">진단 시작</a></div>'+
+        '<div class="badge-line"><span class="pill pine">오늘 카드 완료</span><span class="small">'+esc(sc.name)+'</span></div>'+
+        '<p class="lead" style="font-size:14px; margin-top:10px">오늘은 끝났습니다. 내일 새 카드가 옵니다.</p>'+
+        '<div class="btn-row" style="margin-top:14px"><a class="btn btn-quiet btn-sm" href="#/cards">지난 카드 보기</a><a class="btn btn-quiet btn-sm" href="#/sessions">세션 기록</a></div>'+
       '</div>';
   } else {
-    if(gap >= 3){
-      body += '<div class="card" style="padding:12px 14px"><p class="small">3분이면 다시 이어집니다. 오늘 카드 한 장부터.</p></div>';
-    }
-    if(t.state === 'open'){
-      body += '<a class="card cardblock" href="#/card">'+
-          '<div class="badge-line"><span class="pill">오늘의 카드</span><span class="small">'+esc(sc.name)+'</span><span class="pill gray">3분</span></div>'+
-          '<div class="qb">'+T(t.card.q)+'</div>'+
-          '<div class="row"><span class="small">'+esc(growName(t.card.grow))+' 단계 · 질문 하나에 한 줄</span><span class="go">열기'+CHEV+'</span></div>'+
-        '</a>';
-    } else if(t.state === 'done'){
-      body += '<div class="card">'+
-          '<div class="badge-line"><span class="pill pine">오늘 카드 완료</span><span class="small">'+esc(sc.name)+'</span></div>'+
-          '<p class="lead" style="font-size:14px; margin-top:10px">오늘은 끝났습니다. 내일 새 카드가 옵니다.</p>'+
-          '<div class="btn-row" style="margin-top:14px"><a class="btn btn-quiet btn-sm" href="#/cards">지난 카드 보기</a><a class="btn btn-quiet btn-sm" href="#/sessions">세션 기록</a></div>'+
-        '</div>';
-    } else {
-      body += '<div class="card">'+
-          '<div class="badge-line"><span class="pill gray">장면 마침</span></div>'+
-          '<h3 class="h-m" style="margin:10px 0 6px">이 장면의 카드 네 장을 모두 마쳤습니다</h3>'+
-          '<p class="lead" style="font-size:14px">장면을 바꾸면 그 장면의 질문이 이어집니다.</p>'+
-          '<div style="margin-top:14px"><button class="btn btn-quiet btn-sm" data-act="scene-modal">장면 바꾸기</button></div>'+
-        '</div>';
-    }
+    body += '<div class="card">'+
+        '<div class="badge-line"><span class="pill gray">장면 마침</span></div>'+
+        '<h3 class="h-m" style="margin:10px 0 6px">이 장면의 카드 네 장을 모두 마쳤습니다</h3>'+
+        '<p class="lead" style="font-size:14px">장면을 바꾸면 그 장면의 질문이 이어집니다.</p>'+
+        '<div style="margin-top:14px"><button class="btn btn-quiet btn-sm" data-act="scene-modal">장면 바꾸기</button></div>'+
+      '</div>';
   }
 
   body += '<div class="sect"><h2>점검</h2></div>';
@@ -1045,6 +1044,7 @@ function viewDiag(){
         ? '<button class="btn btn-pri" data-act="diag-finish" '+(done===20?'':'disabled')+'>결과 보기</button>'
         : '<button class="btn btn-quiet" data-act="diag-next" '+(D.answers[D.i]?'':'disabled')+'>다음</button>')+
     '</div>'+
+    '<div style="margin-top:12px; text-align:center"><a class="btn btn-quiet btn-sm" href="#/home">나중에 하기 · 홈으로</a></div>'+
     (done>0 && done<20 ? '<p class="small center" style="margin-top:10px">여기까지 저장됩니다. 나가도 이어서 할 수 있습니다.</p>' : '');
   layout({body:body, title:'셀프 진단', back:'#/home'});
 }
@@ -2538,7 +2538,7 @@ document.addEventListener('click', function(e){
       if(!sg('lcr.settings.anon','')) ss('lcr.settings.anon','on');
       sendStart(true);
       S.lastHash = ''; S.routeKey = ''; S.local = null; S.diag = null;
-      nav('#/diag');
+      nav('#/home');
       break;
     }
     case 'diag-answer': {
