@@ -843,10 +843,12 @@ function viewOnboard(){
       '<div class="sig">Leadership Coaching Room</div>'+
     '</div>'+
     '<div class="card" style="margin-top:18px">'+
+      '<div class="kicker" style="margin-bottom:8px">처음 이용 순서 · 회원가입 없음</div>'+
       '<div class="steps">'+
-        '<div class="step"><div class="step-n">1</div><div><b>5분 진단</b><span>리더십 스타일 6가지와 감정 다루는 힘 4가지를 20문항으로 봅니다.</span></div></div>'+
-        '<div class="step"><div class="step-n">2</div><div><b>매일 카드 3분</b><span>지금 자주 부딪히는 장면의 질문 한 장에 답합니다.</span></div></div>'+
-        '<div class="step"><div class="step-n">3</div><div><b>세션 전 요약</b><span>무엇이 나가는지 확인하고 직접 눌러 코치에게 보냅니다.</span></div></div>'+
+        '<div class="step"><div class="step-n">1</div><div><b>이름 적고 바로 시작</b><span>별도 가입·로그인 없이 아래에서 부를 이름(가명)과 동의만 체크하고 [시작하기]를 누르면 이 기기에 바로 연결됩니다.</span></div></div>'+
+        '<div class="step"><div class="step-n">2</div><div><b>진단(선택) · 오늘의 카드</b><span>홈에서 5분 셀프 진단을 하거나 건너뛰고 바로 오늘의 질문 카드·세션 기록을 씁니다. 적은 글은 이 휴대폰에만 저장됩니다.</span></div></div>'+
+        '<div class="step"><div class="step-n">3</div><div><b>코치에게 보내기</b><span>요약 화면에서 보낼 항목을 직접 고르고 [코치에게 보내기]를 누르면 코치에게 전달됩니다.</span></div></div>'+
+        '<div class="step"><div class="step-n">4</div><div><b>함께 보기 (6자리 PIN)</b><span>전용 링크를 받으신 분은 따로 안내받은 6자리 PIN으로 [함께 보기]를 열어 코치의 세션 메모를 확인합니다.</span></div></div>'+
       '</div>'+
     '</div>'+
     (Music.supported() ? '<div class="music-hint">'+musicButton()+'<p>피아노, 하프, 기타 등 잔잔한 연주곡 다섯 곡이 차례 없이 이어집니다. 이 버튼이나 화면 오른쪽 위 버튼으로 언제든 켜고 끕니다.</p></div>' : '')+
@@ -2062,7 +2064,16 @@ function viewSettings(){
 /* ============ guide / about ============ */
 function viewGuide(){
   var body = '<h1 class="h-l">코칭 안내</h1>'+
-    '<div class="card" style="margin-top:14px"><div class="stack" style="gap:10px">'+
+    '<div class="card" style="margin-top:14px">'+
+      '<div class="kicker" style="margin-bottom:8px">코칭룸 이용 순서</div>'+
+      '<div class="steps">'+
+        '<div class="step"><div class="step-n">1</div><div><b>전용 링크 열기 · 등록</b><span>별도 회원가입이나 비밀번호 설정 없이, 전용 링크(또는 QR)를 열고 가명·동의만 체크해 [시작하기]를 누르면 이 기기에 자동 등록됩니다.</span></div></div>'+
+        '<div class="step"><div class="step-n">2</div><div><b>진단(선택) 및 일상 기록</b><span>원하실 때 5분 셀프 진단(20문항)을 하거나 건너뛰고, [오늘의 카드]·[세션 기록]·[실행 약속]에 생각을 남깁니다.</span></div></div>'+
+        '<div class="step"><div class="step-n">3</div><div><b>코치에게 전달하기</b><span>[요약 미리보기]에서 공유할 항목만 켜고 [코치에게 보내기]를 누르면 코치에게 알림과 함께 전달됩니다.</span></div></div>'+
+        '<div class="step"><div class="step-n">4</div><div><b>함께 보기 확인 (6자리 PIN)</b><span>전용 링크와 별도로 받은 6자리 PIN을 [함께 보기]에 입력하면, 코치가 남긴 세션 메모와 내가 보낸 기록을 함께 볼 수 있습니다.</span></div></div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="card" style="margin-top:12px"><div class="stack" style="gap:10px">'+
       '<p class="lead" style="font-size:14.5px">· 리더십 코칭은 60분 세션으로 진행합니다.</p>'+
       '<p class="lead" style="font-size:14.5px">· 앱에서 쌓인 기록을 함께 보며 시작하므로, 첫 세션부터 정리가 된 상태로 대화합니다.</p>'+
       '<p class="lead" style="font-size:14.5px">· 진행 횟수와 비용, 첫 세션 구성은 협의 후 안내드립니다.</p>'+
