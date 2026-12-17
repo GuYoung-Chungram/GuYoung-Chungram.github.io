@@ -443,6 +443,36 @@ pre.sum{
 .slider-row{display:flex; align-items:center; gap:12px}
 .slider-row .sv{font-size:15px; font-weight:600; color:var(--pine); width:30px; text-align:right; flex:none; font-variant-numeric:tabular-nums}
 .link{color:var(--pine); text-decoration:underline; text-decoration-color:var(--gold-soft); text-decoration-thickness:1px; text-underline-offset:4px}
+/* v1.5 코칭 달력 */
+.cal{padding:16px 16px 14px}
+.cal-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.cal-top h3{margin:0}
+.cal-nav{display:flex; gap:4px}
+.cal-nav button{width:36px; height:36px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--ink2); font-size:16px; line-height:1}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-top:12px}
+.cal-wd{font-size:11.5px; color:var(--ink3); text-align:center; padding:2px 0 6px}
+.cal-wd.sun{color:var(--danger)}
+.cal-d{position:relative; height:44px; border:0; border-radius:10px; background:transparent; color:var(--ink); font:inherit; font-size:13.5px; font-variant-numeric:tabular-nums; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:6px; gap:3px}
+.cal-d.empty{pointer-events:none}
+.cal-d.in{background:var(--pine-wash)}
+.cal-d.out{color:var(--ink3)}
+.cal-d.today .n{box-shadow:0 0 0 1.5px var(--pine); border-radius:999px; padding:0 6px}
+.cal-d.sel{outline:2px solid var(--gold); outline-offset:-2px}
+.cal-d.end{background:var(--brass-wash)}
+.cal-d .flag{position:absolute; top:2px; right:4px; font-size:10px; color:var(--brass)}
+.cal-dots{display:flex; gap:3px; height:6px}
+.cal-dot{width:6px; height:6px; border-radius:50%}
+.cal-dot.diag{background:var(--gold)}
+.cal-dot.sent{background:var(--pine)}
+.cal-dot.coach{background:var(--blue)}
+.cal-legend{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12px; color:var(--ink3)}
+.cal-legend span{display:inline-flex; align-items:center; gap:5px}
+.cal-day{margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--paper2); font-size:13.5px; color:var(--ink2); line-height:1.6}
+.cal-prog{margin-top:12px; padding-top:12px; border-top:1px solid var(--line2)}
+.cal-bar{height:6px; border-radius:999px; background:var(--gray-wash); overflow:hidden; margin:8px 0 6px}
+.cal-bar i{display:block; height:100%; background:var(--pine); border-radius:999px}
+.cal-end{display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; border:1px solid var(--line); background:transparent; border-radius:10px; padding:10px 12px; color:var(--ink); font:inherit; font-size:14px; text-align:left}
+.cal-end .go{color:var(--brass); font-size:13px}
 </style>
 </head>
 <body>
@@ -856,7 +886,7 @@ function viewOnboard(){
       '<div class="kicker">이 앱이 지키는 것</div>'+
       '<div class="stack" style="gap:8px; margin-top:6px">'+
         '<p class="small">· 적은 내용은 이 기기에 남습니다. 자동으로 전송되지 않습니다.</p>'+
-        '<p class="small">· 코치에게 가는 것은 요약 화면에서 직접 확인하고 [코치에게 보내기]나 [복사]를 누른 내용뿐입니다. 보낼 항목은 처음에 모두 꺼져 있습니다.</p>'+
+        '<p class="small">· 코치에게 가는 것은 요약 화면에서 직접 확인하고 [코치에게 보내기]를 누른 내용뿐입니다. 보낼 항목은 처음에 모두 꺼져 있습니다.</p>'+
         '<p class="small">· 아래에 소속 조직 이름을 적어 두면 화면과 요약에서 “우리 기관”으로 바뀝니다. 사람 이름은 카드에 적으면 가명 등록을 권해 드립니다.</p>'+
         '<p class="small">· 언제든 전체 삭제할 수 있습니다. 이미 코치에게 보낸 요약은 코치의 기록에 남습니다.</p>'+
       '</div>'+
@@ -923,6 +953,101 @@ function nextSessionInfo(){
   return withDue.sort(function(a,b){ return a.due < b.due ? 1 : -1; })[0];
 }
 
+/* ============ 코칭 달력 (v1.5) ============ */
+function addMonthsY(s, n){
+  var d = parseD(s), day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth()+n);
+  var last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  d.setDate(Math.min(day, last)); return ymd(d);
+}
+function isoToYmd(s){ if(!s) return ''; var d = new Date(s); return isNaN(d.getTime()) ? '' : ymd(d); }
+function isYmd(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||'')); }
+function coachStart(){
+  var best = '';
+  diagIndex().forEach(function(r){ var sc = diagScores(r); if(sc && isYmd(sc.done) && (!best || sc.done < best)) best = sc.done; });
+  if(best) return best;
+  var m = jg('lcr.meta', null); return (m && isYmd(m.created)) ? m.created : today();
+}
+function coachEndDefault(){ return addMonthsY(coachStart(), 3); }
+function coachEnd(){ var v = sg('lcr.coach.end',''); return (isYmd(v) && v >= coachStart()) ? v : coachEndDefault(); }
+function coachDates(){ var L = coachLink(), o = jg('lcr.coach.dates', null); return (o && L && o.c === L.c && o.d && o.d.join) ? o.d : []; }
+function saveCoachDates(list){
+  var L = coachLink(); if(!L) return;
+  var m = {}; (list||[]).forEach(function(x){ if(isYmd(x)) m[x] = 1; });
+  js('lcr.coach.dates', {c:L.c, d:Object.keys(m).sort().slice(-200)});
+}
+function calEvents(){
+  var ev = {};
+  function at(d){ return ev[d] || (ev[d] = {diag:[], sent:0, coach:0}); }
+  diagIndex().forEach(function(r){ var sc = diagScores(r); if(sc && isYmd(sc.done)) at(sc.done).diag.push(r); });
+  sentList().forEach(function(x){ var d = isoToYmd(x && x.at); if(d) at(d).sent++; });
+  coachDates().forEach(function(d){ at(d).coach++; });
+  return ev;
+}
+function calDayText(d, e){
+  var out = [];
+  if(e && e.diag.length) out.push('셀프 진단 참여 ('+e.diag.join(', ')+')');
+  if(e && e.sent) out.push('코치에게 보냄'+(e.sent > 1 ? ' '+e.sent+'번' : ''));
+  if(e && e.coach) out.push('코치 피드백 받음');
+  if(d === coachStart()) out.unshift('코칭 시작');
+  if(d === coachEnd()) out.push('예상 코칭 종료일');
+  return out.length ? out.join(' · ') : '이날은 기록이 없습니다.';
+}
+function calCard(){
+  var t = today(), start = coachStart(), end = coachEnd(), ev = calEvents();
+  var m = S.calMonth || t.slice(0,7);
+  var y = +m.slice(0,4), mo = +m.slice(5,7) - 1;
+  var lead = new Date(y, mo, 1).getDay(), days = new Date(y, mo+1, 0).getDate();
+  var g = '';
+  WD.forEach(function(w, i){ g += '<span class="cal-wd'+(i === 0 ? ' sun' : '')+'">'+w+'</span>'; });
+  for(var i = 0; i < lead; i++) g += '<span class="cal-d empty"></span>';
+  for(var d = 1; d <= days; d++){
+    var ds = ymd(new Date(y, mo, d)), e = ev[ds];
+    var cls = 'cal-d';
+    if(ds >= start && ds <= end) cls += ' in'; else cls += ' out';
+    if(ds === end) cls += ' end';
+    if(ds === t) cls += ' today';
+    if(ds === S.calDay) cls += ' sel';
+    var dots = '';
+    if(e && e.diag.length) dots += '<i class="cal-dot diag"></i>';
+    if(e && e.sent) dots += '<i class="cal-dot sent"></i>';
+    if(e && e.coach) dots += '<i class="cal-dot coach"></i>';
+    g += '<button class="'+cls+'" data-act="cal-day" data-d="'+ds+'" aria-label="'+esc(mdKR(ds)+' '+calDayText(ds, e))+'">'+
+      (ds === end ? '<span class="flag">끝</span>' : '')+
+      '<span class="n">'+d+'</span><span class="cal-dots">'+dots+'</span></button>';
+  }
+  var total = Math.max(1, daysBetween(start, end));
+  var done = Math.min(total, Math.max(0, daysBetween(start, t)));
+  var left = daysBetween(t, end);
+  var leftTxt = left > 0 ? 'D-'+left : (left === 0 ? '오늘 종료 예정' : '예정일이 '+(-left)+'일 지났습니다');
+  var sentN = sentList().length, coachN = coachDates().length;
+  return '<div class="card cal" style="margin-bottom:12px">'+
+      '<div class="cal-top"><div><div class="kicker">나의 코칭 여정</div><h3 class="h-m">'+y+'년 '+(mo+1)+'월</h3></div>'+
+        '<div class="cal-nav"><button data-act="cal-prev" aria-label="이전 달">‹</button><button data-act="cal-today" aria-label="이번 달" style="width:auto; padding:0 10px; font-size:12.5px">오늘</button><button data-act="cal-next" aria-label="다음 달">›</button></div></div>'+
+      '<div class="cal-grid">'+g+'</div>'+
+      '<div class="cal-legend"><span><i class="cal-dot diag"></i>진단</span><span><i class="cal-dot sent"></i>코치에게 보냄</span><span><i class="cal-dot coach"></i>코치 피드백</span><span><span style="color:var(--brass); font-size:11px">끝</span>예상 종료일</span></div>'+
+      (S.calDay ? '<div class="cal-day"><b>'+esc(mdKR(S.calDay))+'</b> '+esc(calDayText(S.calDay, ev[S.calDay]))+'</div>' : '')+
+      '<div class="cal-prog">'+
+        '<div class="row"><span class="small">'+esc(mdKR(start))+' 시작 · 보냄 '+sentN+'번 · 피드백 '+coachN+'번</span><span class="small mono" style="color:var(--pine)">'+esc(leftTxt)+'</span></div>'+
+        '<div class="cal-bar"><i style="width:'+Math.round(done/total*100)+'%"></i></div>'+
+        '<button class="cal-end" data-act="cal-end"><span>예상 종료일 <b>'+esc(dateKR(end))+'</b></span><span class="go">바꾸기</span></button>'+
+      '</div>'+
+    '</div>';
+}
+function calShift(n){
+  var m = S.calMonth || today().slice(0,7);
+  var d = new Date(+m.slice(0,4), +m.slice(5,7) - 1 + n, 1);
+  S.calMonth = d.getFullYear()+'-'+pad(d.getMonth()+1); S.calDay = ''; render();
+}
+function openEndModal(){
+  openModal('<h3>예상 코칭 종료일</h3>'+
+    '<p class="small" style="margin-top:6px">코치와 정한 마지막 세션 날짜를 넣어 주세요. 이 휴대폰에만 저장되고 코치에게 보내지지 않습니다.</p>'+
+    '<input class="input" type="date" id="cal-end-in" value="'+esc(coachEnd())+'" min="'+esc(coachStart())+'" style="margin-top:12px">'+
+    '<div class="mact"><button class="btn btn-pri" data-act="cal-end-save">저장</button>'+
+    '<button class="btn btn-quiet" data-act="cal-end-reset">처음 값으로 (시작 후 3개월)</button>'+
+    '<button class="btn btn-quiet" data-act="modal-close">닫기</button></div>');
+}
+
 function viewHome(){
   checkCoachUpdates(false);
   var al = alias();
@@ -980,6 +1105,8 @@ function viewHome(){
         '<div style="margin-top:14px"><button class="btn btn-quiet btn-sm" data-act="scene-modal">장면 바꾸기</button></div>'+
       '</div>';
   }
+
+  if(round) body += calCard();
 
   body += '<div class="sect"><h2>점검</h2></div>';
   if(ags.length){
@@ -1822,7 +1949,7 @@ function viewSummary(){
   var st = S.local;
   if(!st){ st = {}; S.local = st; }
   var body = '<div class="kicker">코치에게 보낼 1장</div><h1 class="h-l">요약 미리보기</h1>'+
-    '<p class="lead" style="margin-top:6px; font-size:14px">보낼 항목을 직접 켜고, 아래 미리보기를 확인한 뒤 '+(coachLink() ? '[코치에게 보내기]를 누르거나 복사해서 보냅니다' : '복사해서 직접 보냅니다')+'. 누르기 전에는 아무것도 나가지 않습니다.</p>';
+    '<p class="lead" style="margin-top:6px; font-size:14px">보낼 항목을 직접 켜고, 아래 미리보기를 확인한 뒤 [코치에게 보내기]를 누르면 코치의 기록으로 바로 갑니다. 누르기 전에는 아무것도 나가지 않습니다.</p>';
 
   body += '<div class="sect"><h2>나갈 항목</h2></div><div class="card">'+
     DATA.shareFields.map(function(f){
@@ -1848,10 +1975,10 @@ function viewSummary(){
   var txt = buildSummary();
   body += '<div class="sect"><h2>미리보기 — 나가는 글 전부</h2></div>'+
     '<pre class="sum" id="sum-preview">'+esc(txt)+'</pre>'+
-    '<div class="charline"><span>접힘 없이 전부 표시합니다 · 길게 눌러 복사할 수 있습니다</span><span id="sum-count">'+txt.length+'자</span></div>'+
+    '<div class="charline"><span>접힘 없이 전부 표시합니다 · 이 글 그대로 코치에게 갑니다</span><span id="sum-count">'+txt.length+'자</span></div>'+
     '<div class="stack" style="margin-top:14px">'+
-      (coachLink() ? '<button class="btn btn-pri" data-act="send-open">코치에게 보내기</button>' : '')+
-      '<button class="btn '+(coachLink()?'btn-quiet':'btn-pri')+'" data-act="sum-copy">복사</button>'+
+      '<button class="btn btn-pri" data-act="send-open">코치에게 보내기</button>'+
+      (coachLink() ? '' : '<p class="small" style="text-align:center">코치에게 받은 전용 링크로 열면 바로 보낼 수 있습니다.</p>')+
       '<a class="btn btn-quiet" href="#/guide">코칭 안내</a>'+
     '</div>'+
     sentLine()+
@@ -2124,13 +2251,13 @@ function viewGuide(){
 }
 function viewAbout(){
   var body = '<div class="kicker">이 앱에 대해</div><h1 class="h-l">리더십 코칭룸</h1>'+
-    '<p class="lead" style="margin-top:6px">1.4 버전 · 셀프 코칭 도구</p>'+
+    '<p class="lead" style="margin-top:6px">1.5 버전 · 셀프 코칭 도구</p>'+
     '<div class="card" style="margin-top:14px">'+
       '<div class="kicker">알아 두실 것</div>'+
       '<div class="stack" style="gap:8px; margin-top:8px">'+
         '<p class="small">· '+ICF_LINE+'</p>'+
         '<p class="small">· 적은 내용은 이 기기에 남습니다. 자동으로 전송되지 않습니다.</p>'+
-        '<p class="small">· 코치에게 가는 것은 요약 화면에서 미리보기를 확인하고 [코치에게 보내기]나 [복사]를 누른 내용뿐입니다. 보낸 요약은 코치의 구글 시트에 저장됩니다.</p>'+
+        '<p class="small">· 코치에게 가는 것은 요약 화면에서 미리보기를 확인하고 [코치에게 보내기]를 누른 내용뿐입니다. 보낸 요약은 코치의 구글 시트에 저장되고, 코치에게는 텔레그램으로 이름과 시각만 알림이 갑니다.</p>'+
         '<p class="small">· [함께 보기]는 코치에게 따로 받은 핀 6자리를 넣어야 열립니다. 5번 틀리면 잠기고, 코치가 풀어 드립니다. 보낸 요약은 거기서 언제든 거둬들일 수 있습니다.</p>'+
         '<p class="small">· 가명 사전에 등록한 조직·사람 이름은 화면과 요약에서 가명으로 바뀝니다.</p>'+
         '<p class="small">· 힘든 마음이 오래 이어지거나 위험하다고 느껴지면 코치와 별개로 전문 상담을 받으세요. 정신건강 위기상담 109, 정신건강상담 1577-0199에서 24시간 도움을 받을 수 있습니다.</p>'+
@@ -2142,7 +2269,7 @@ function viewAbout(){
       '<p class="small" style="margin-top:8px">진단은 <b>자기성찰용 간이 도구</b>입니다. 표준화된 심리검사나 인사평가 자료가 아니며, 점수는 능력의 우열이 아니라 “요즘 내가 자주 쓰는 방식”을 보여 줍니다.</p>'+
       '<p class="small" style="margin-top:8px">문항 설계의 뼈대로 Goleman(2000)의 6가지 리더십 스타일과 Goleman·Boyatzis·McKee(2002)의 EQ 4영역 구분을 참고했고, 질문 카드는 Whitmore의 GROW 모델을 따랐습니다. 어떤 표준화 검사의 문항도 옮겨 쓰지 않았습니다.</p>'+
       '<div class="rule"></div>'+
-      '<div class="kv"><div class="k">버전</div><div class="v">1.4</div></div>'+
+      '<div class="kv"><div class="k">버전</div><div class="v">1.5</div></div>'+
       '<div class="kv"><div class="k">저장 위치</div><div class="v">이 기기 · 보낸 요약과 동의 기록만 코치의 시트</div></div>'+
       '<div class="kv"><div class="k">만든 이</div><div class="v">정구영 · 김수지</div></div>'+
     '</div>'+
@@ -2167,9 +2294,13 @@ function openSceneModal(){
 /* 코치가 보낸 링크(?c=고객코드&k=열쇠&s=시트 배포ID)로 열면 이 기기에 기억한다.
    보내기는 사용자가 미리보기를 확인하고 [보내기]를 누를 때만, script.google.com 으로만 간다. */
 var DEFAULT_SHEET_ID = 'AKfycbw0aFM1O-foUaCkv0bdOFR9wmJBcrJL0sdjQcXWKyJjdVpoTTWMYBwvve9yKkNcs69w';
-function captureLink(){
-  var q = location.search || '';
-  if(q.length < 2) return;
+function captureLink(){ return linkFromQuery(location.search || ''); }
+/* 전용 링크(또는 그 ?뒤 부분)를 읽어 코드·열쇠를 저장한다. 저장하면 true. */
+function linkFromQuery(q){
+  q = String(q || '');
+  var qi = q.indexOf('?'); if(qi >= 0) q = q.slice(qi);
+  var hi = q.indexOf('#'); if(hi >= 0) q = q.slice(0, hi);
+  if(q.length < 2) return false;
   var p = {};
   q.slice(1).split('&').forEach(function(kv){
     var i = kv.indexOf('='); if(i <= 0) return;
@@ -2179,7 +2310,9 @@ function captureLink(){
   if(p.c && p.k && s &&
      /^[A-Za-z0-9_-]{1,24}$/.test(p.c) && /^[A-Za-z0-9]{8,64}$/.test(p.k) && /^[A-Za-z0-9_-]{20,120}$/.test(s)){
     ss('lcr.coach.c', p.c); ss('lcr.coach.k', p.k); ss('lcr.coach.s', s);
+    return true;
   }
+  return false;
 }
 function coachLink(){
   var c = sg('lcr.coach.c',''), k = sg('lcr.coach.k',''), s = sg('lcr.coach.s','') || DEFAULT_SHEET_ID;
@@ -2193,7 +2326,7 @@ function sendStart(fromButton){
   if(PREVIEW){ if(fromButton) setTimeout(function(){ toast('시험 모드: 실제 링크라면 지금 코치 시트에 “시작했습니다” 한 줄이 들어갑니다.'); }, 300); return; }
   if(typeof fetch !== 'function' || S.startSending) return;
   S.startSending = true;
-  var payload = {v:1, app:'1.4', type:'start', sid:'st' + L.c + Date.now().toString(36), c:L.c, k:L.k,
+  var payload = {v:1, app:'1.5', type:'start', sid:'st' + L.c + Date.now().toString(36), c:L.c, k:L.k,
     alias: anonize(alias()), sent_at: new Date().toISOString(), consent: consentInfo()};
   fetch('https://script.google.com/macros/s/' + L.s + '/exec', {
     method:'POST', body: JSON.stringify(payload), headers:{'Content-Type':'text/plain;charset=utf-8'}, redirect:'follow'
@@ -2207,11 +2340,11 @@ function sentLine(){
   var l = sentList();
   if(!l.length) return '';
   var last = l[l.length-1];
-  return '<p class="small" style="margin-top:10px">마지막으로 코치에게 보낸 때: '+esc(String(last.at||'').replace('T',' ').slice(0,16))+' · 지금까지 '+l.length+'번</p>';
+  return '<p class="small" style="margin-top:10px">마지막으로 코치에게 보낸 때: '+esc(isoToYmd(last.at) ? isoToYmd(last.at)+' '+pad(new Date(last.at).getHours())+':'+pad(new Date(last.at).getMinutes()) : '')+' · 지금까지 '+l.length+'번</p>';
 }
 function openSend(){
   var L = coachLink();
-  if(!L){ toast('코치에게 받은 링크로 열어야 보낼 수 있습니다.'); return; }
+  if(!L){ openLinkModal(); return; }
   if(!consentInfo()){ openConsentModal('send'); return; }
   var parts = summaryParts();
   openModal('<h3>코치에게 보낼까요?</h3>'+
@@ -2220,6 +2353,14 @@ function openSend(){
     '<pre class="sum" style="max-height:40vh; overflow:auto; margin-top:10px">'+esc(parts.text)+'</pre>'+
     '<div class="mact"><button class="btn btn-pri" data-act="send-go" id="send-go">보내기</button>'+
     '<button class="btn btn-quiet" data-act="modal-close">취소</button></div>');
+}
+function openLinkModal(){
+  openModal('<h3>전용 링크로 연결해 주세요</h3>'+
+    '<p class="lead">보내기는 코치에게 받은 전용 링크로 열었을 때만 켜집니다. 누가 보낸 글인지 코치가 알 수 있도록 하기 위해서입니다.</p>'+
+    '<p class="small" style="margin-top:8px">· 받은 문자나 메일의 링크를 눌러 다시 열면 바로 됩니다.<br>· 또는 그 링크를 아래에 붙여 넣어도 됩니다. 지금까지 적은 기록은 그대로 남습니다.</p>'+
+    '<input class="input" id="link-in" inputmode="url" autocomplete="off" placeholder="https://www.crmc.co.kr/coaching-room/?c=..." style="margin-top:10px">'+
+    '<div class="mact"><button class="btn btn-pri" data-act="link-save">연결하고 보내기</button>'+
+    '<button class="btn btn-quiet" data-act="modal-close">닫기</button></div>');
 }
 function flowStepsHtml(steps){
   return '<div class="stack" style="gap:8px; margin-top:12px">'+steps.map(function(s, i){
@@ -2282,7 +2423,7 @@ function sendSummary(){
   if(!L) return;
   var parts = summaryParts();
   var sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
-  var payload = {v:1, app:'1.4', sid:sid, c:L.c, k:L.k, alias: anonize(alias()), sent_at: new Date().toISOString(),
+  var payload = {v:1, app:'1.5', sid:sid, c:L.c, k:L.k, alias: anonize(alias()), sent_at: new Date().toISOString(),
     round: parts.round, fields: parts.fields, topic: parts.topic, ask: parts.ask, text: parts.text};
   var btn = document.getElementById('send-go');
   if(btn){ btn.disabled = true; btn.textContent = '보내는 중…'; }
@@ -2349,7 +2490,7 @@ function openConsentModal(then){
 function sendConsent(){
   var L = coachLink(); var c = consentInfo();
   if(!L || !c) return;
-  api({v:1, app:'1.4', type:'consent', sid:'cs' + L.c + Date.now().toString(36), c:L.c, k:L.k, consent:c, sent_at:new Date().toISOString()}).catch(function(){});
+  api({v:1, app:'1.5', type:'consent', sid:'cs' + L.c + Date.now().toString(36), c:L.c, k:L.k, consent:c, sent_at:new Date().toISOString()}).catch(function(){});
 }
 
 /* ============ server call ============ */
@@ -2485,6 +2626,8 @@ function checkCoachUpdates(force){
     if(j && j.ok){
       S.unreadCoach.count = Number(j.count) || 0;
       S.unreadCoach.latest = j.latest || '';
+      if(j.dates && j.dates.join) saveCoachDates(j.dates);
+      else if(j.latest) saveCoachDates(coachDates().concat([isoToYmd(j.latest)]));
       S.unreadCoach.has_email = !!j.has_email;
       if(curRoute() === '#/home' || curRoute() === '#/settings') render();
     }
@@ -2516,6 +2659,7 @@ function roomLoad(manual){
     R.loading = false;
     if(j && j.ok){
       roomMerge(R, j.items || []);
+      saveCoachDates(coachDates().concat((R.items || []).filter(function(it){ return it && it.by === 'coach' && !it.gone; }).map(function(it){ return isoToYmd(it.at); })));
       var cand = j.server_time ? String(j.server_time) : roomMaxAt(R.items);
       if(cand && (!R.since || cand > R.since)) R.since = cand;
       if(cand) ss('lcr.notify.seen', cand);
@@ -2762,6 +2906,23 @@ document.addEventListener('click', function(e){
       ss('lcr.settings.scene', el.getAttribute('data-scene')); toast('장면을 바꿨습니다.'); render(); break;
     }
     case 'flow-go': closeModal(); nav(el.getAttribute('data-to')||'#/home'); break;
+    case 'link-save': {
+      var lv = (document.getElementById('link-in')||{}).value || '';
+      if(!linkFromQuery(lv)){ toast('전용 링크가 아닌 것 같습니다. 받은 링크 전체를 붙여 넣어 주세요.'); break; }
+      sendStart(false); closeModal(); toast('코치와 연결했습니다.'); render(); openSend(); break;
+    }
+    case 'cal-prev': calShift(-1); break;
+    case 'cal-next': calShift(1); break;
+    case 'cal-today': S.calMonth = ''; S.calDay = today(); render(); break;
+    case 'cal-day': { var dd = el.getAttribute('data-d'); S.calDay = (S.calDay === dd) ? '' : dd; render(); break; }
+    case 'cal-end': openEndModal(); break;
+    case 'cal-end-save': {
+      var ev2 = (document.getElementById('cal-end-in')||{}).value || '';
+      if(!isYmd(ev2)){ toast('날짜를 골라 주세요.'); break; }
+      if(ev2 < coachStart()){ toast('시작일('+mdKR(coachStart())+')보다 뒤의 날짜를 골라 주세요.'); break; }
+      ss('lcr.coach.end', ev2); closeModal(); S.calMonth = ev2.slice(0,7); S.calDay = ev2; toast('예상 종료일을 '+mdKR(ev2)+'로 바꿨습니다.'); render(); break;
+    }
+    case 'cal-end-reset': rm('lcr.coach.end'); closeModal(); S.calMonth = ''; S.calDay = ''; toast('시작 후 3개월로 되돌렸습니다.'); render(); break;
     case 'export': exportJSON(); break;
     case 'del-open': openDelete(); break;
     case 'del-check': S.delChecked = !S.delChecked; renderDelete(); break;
