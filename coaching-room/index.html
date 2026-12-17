@@ -1305,7 +1305,7 @@ function nextAliasProposal(){
   var map = aliasMap();
   while(list.length && map[list[0]]) list.shift();
   if(list.length) proposeAlias(list.shift());
-  else { closeModal(); nav('#/home'); }
+  else { nav('#/home'); openFlowModal('card'); }
 }
 function proposeAlias(name){
   var map = aliasMap();
@@ -1570,6 +1570,7 @@ function commitSession(isNew, sessId, rows){
   S.local = null; S.routeKey = '';
   toast(isNew ? '세션 기록을 저장했습니다.' : '수정했습니다.');
   nav('#/session/'+sid);
+  if(isNew) openFlowModal('session');
 }
 
 /* ============ S7 agreement board ============ */
@@ -2126,6 +2127,7 @@ function openSceneModal(){
 /* ============ coach link & send ============ */
 /* 코치가 보낸 링크(?c=고객코드&k=열쇠&s=시트 배포ID)로 열면 이 기기에 기억한다.
    보내기는 사용자가 미리보기를 확인하고 [보내기]를 누를 때만, script.google.com 으로만 간다. */
+var DEFAULT_SHEET_ID = 'AKfycbw0aFM1O-foUaCkv0bdOFR9wmJBcrJL0sdjQcXWKyJjdVpoTTWMYBwvve9yKkNcs69w';
 function captureLink(){
   var q = location.search || '';
   if(q.length < 2) return;
@@ -2134,13 +2136,14 @@ function captureLink(){
     var i = kv.indexOf('='); if(i <= 0) return;
     try{ p[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1).replace(/\+/g,' ')); }catch(e){}
   });
-  if(p.c && p.k && p.s &&
-     /^[A-Za-z0-9_-]{1,24}$/.test(p.c) && /^[A-Za-z0-9]{8,64}$/.test(p.k) && /^[A-Za-z0-9_-]{20,120}$/.test(p.s)){
-    ss('lcr.coach.c', p.c); ss('lcr.coach.k', p.k); ss('lcr.coach.s', p.s);
+  var s = p.s || DEFAULT_SHEET_ID;
+  if(p.c && p.k && s &&
+     /^[A-Za-z0-9_-]{1,24}$/.test(p.c) && /^[A-Za-z0-9]{8,64}$/.test(p.k) && /^[A-Za-z0-9_-]{20,120}$/.test(s)){
+    ss('lcr.coach.c', p.c); ss('lcr.coach.k', p.k); ss('lcr.coach.s', s);
   }
 }
 function coachLink(){
-  var c = sg('lcr.coach.c',''), k = sg('lcr.coach.k',''), s = sg('lcr.coach.s','');
+  var c = sg('lcr.coach.c',''), k = sg('lcr.coach.k',''), s = sg('lcr.coach.s','') || DEFAULT_SHEET_ID;
   return (c && k && s) ? {c:c, k:k, s:s} : null;
 }
 /* 시작 알림: 링크로 연 고객이 [시작하기]를 누르면 코드·열쇠·가명·시각만 한 번 보낸다.
@@ -2179,10 +2182,59 @@ function openSend(){
     '<div class="mact"><button class="btn btn-pri" data-act="send-go" id="send-go">보내기</button>'+
     '<button class="btn btn-quiet" data-act="modal-close">취소</button></div>');
 }
+function flowStepsHtml(steps){
+  return '<div class="stack" style="gap:8px; margin-top:12px">'+steps.map(function(s, i){
+    return '<div style="display:flex; gap:10px; align-items:flex-start; padding:9px 11px; border-radius:10px; background:var(--paper2); border:1px solid var(--line2)">'+
+      '<span class="pill pine" style="flex:none">'+(i+1)+'</span>'+
+      '<div class="small" style="line-height:1.5"><b>'+esc(s[0])+'</b><br>'+esc(s[1])+'</div>'+
+    '</div>';
+  }).join('')+'</div>';
+}
+function openFlowModal(kind){
+  if(kind === 'card'){
+    openModal('<h3>오늘 카드를 남겼습니다</h3>'+
+      '<p class="lead">적은 내용은 이 휴대폰에만 안전하게 저장됩니다.</p>'+
+      flowStepsHtml([
+        ['지금 한 일', '오늘의 질문에 답을 남겼어요.'],
+        ['코치에게 알리고 싶다면', '[코치에게 보낼 요약]에서 보낼 항목을 켜고 직접 보내세요. 누르기 전엔 나가지 않습니다.'],
+        ['다음 흐름', '내일 새로운 질문 카드가 열립니다.']
+      ])+
+      '<div class="mact">'+
+        '<button class="btn btn-pri" data-act="flow-go" data-to="#/summary">코치에게 보낼 요약 보기</button>'+
+        '<button class="btn btn-quiet" data-act="flow-go" data-to="#/home">홈으로</button>'+
+      '</div>');
+  } else if(kind === 'session'){
+    openModal('<h3>세션 기록을 저장했습니다</h3>'+
+      '<p class="lead">정한 실행 약속은 홈 화면과 약속 보드에서 계속 점검할 수 있습니다.</p>'+
+      flowStepsHtml([
+        ['실행 약속 점검', '홈 화면에서 미시작·진행 상태를 바로 바꿀 수 있어요.'],
+        ['주간 체크', '에너지·부담감을 남기면 변화 흐름이 대시보드에 쌓입니다.'],
+        ['다음 세션 전', '[코치에게 보낼 요약]으로 약속 이행률을 코치에게 보낼 수 있어요.']
+      ])+
+      '<div class="mact">'+
+        '<button class="btn btn-pri" data-act="flow-go" data-to="#/summary">코치에게 보낼 요약 보기</button>'+
+        '<button class="btn btn-quiet" data-act="modal-close">기록 보기</button>'+
+      '</div>');
+  }
+}
 function sendResult(ok, msg){
-  openModal('<h3>'+(ok ? '코치에게 보냈습니다' : '보내지 못했습니다')+'</h3>'+
+  if(ok){
+    openModal('<h3>코치에게 보냈습니다</h3>'+
+      '<p class="lead">방금 고른 요약이 코치에게 전달되었습니다.</p>'+
+      flowStepsHtml([
+        ['코치 확인', '코치가 내용을 읽고 세션 메모를 남깁니다.'],
+        ['함께 보기', '코치가 남긴 메모와 내가 보낸 글은 [함께 보기]에서 핀 6자리를 넣고 확인할 수 있습니다.'],
+        ['언제든 거둬들이기', '보낸 요약은 [함께 보기]에서 거둬들일 수 있고, 내일은 새 카드가 열립니다.']
+      ])+
+      '<div class="mact">'+
+        (coachLink() ? '<button class="btn btn-pri" data-act="flow-go" data-to="#/room">함께 보기 열기</button>' : '')+
+        '<button class="btn btn-quiet" data-act="modal-close">닫기</button>'+
+      '</div>');
+    return;
+  }
+  openModal('<h3>보내지 못했습니다</h3>'+
     '<p class="lead">'+esc(msg)+'</p>'+
-    '<div class="mact">'+(ok ? '' : '<button class="btn btn-pri" data-act="send-open">다시 시도</button><button class="btn btn-quiet" data-act="sum-copy">복사해서 보내기</button>')+
+    '<div class="mact"><button class="btn btn-pri" data-act="send-open">다시 시도</button><button class="btn btn-quiet" data-act="sum-copy">복사해서 보내기</button>'+
     '<button class="btn btn-quiet" data-act="modal-close">닫기</button></div>');
 }
 function sendSummary(){
@@ -2205,7 +2257,7 @@ function sendSummary(){
     if(ok){
       var RR = roomState();
       if(RR && RR.t) roomLoad(false);
-      setTimeout(function(){ closeModal(); render(); }, 1800);
+      render();
     }
   };
   if(typeof fetch !== 'function'){ done(false, '이 화면에서는 보내기를 쓸 수 없습니다. 복사해서 보내 주세요.'); return; }
@@ -2612,6 +2664,7 @@ document.addEventListener('click', function(e){
     case 'scene-set': {
       ss('lcr.settings.scene', el.getAttribute('data-scene')); toast('장면을 바꿨습니다.'); render(); break;
     }
+    case 'flow-go': closeModal(); nav(el.getAttribute('data-to')||'#/home'); break;
     case 'export': exportJSON(); break;
     case 'del-open': openDelete(); break;
     case 'del-check': S.delChecked = !S.delChecked; renderDelete(); break;
