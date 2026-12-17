@@ -924,6 +924,7 @@ function nextSessionInfo(){
 }
 
 function viewHome(){
+  checkCoachUpdates(false);
   var al = alias();
   var d = today();
   var t = todaysCard();
@@ -939,6 +940,14 @@ function viewHome(){
   var body = '<div class="today-head">'+
       '<div><div class="kicker">오늘의 방</div><h1>'+esc(dateKR(d))+'</h1></div>'+
     '</div>';
+
+  if(coachLink() && notifyInAppOn() && S.unreadCoach && S.unreadCoach.count > 0){
+    body += '<a class="card cardblock" href="#/room" style="border-color:var(--pine); background:rgba(36,89,75,.06); margin-bottom:12px">'+
+        '<div class="badge-line"><span class="pill pine">코치 새 답변 '+S.unreadCoach.count+'건</span><span class="small">함께 보기</span></div>'+
+        '<p class="lead" style="font-size:14px; margin-top:8px">코치님이 새로운 세션 메모를 남겼습니다. 6자리 PIN으로 바로 확인할 수 있습니다.</p>'+
+        '<div class="row" style="margin-top:6px"><span class="small">눌러서 [함께 보기] 열기</span><span class="go">열기'+CHEV+'</span></div>'+
+      '</a>';
+  }
 
   if(!round){
     body += '<div class="card" style="margin-bottom:12px">'+
@@ -1001,7 +1010,7 @@ function viewHome(){
       '<a class="mini-row" href="#/dashboard"><div class="t">대시보드 — 이번 주와 병목</div><span class="go">'+CHEV+'</span></a>'+
       '<a class="mini-row" href="#/sessions"><div class="t">세션 기록</div><span class="mono">'+(sessionList().length)+'</span></a>'+
       '<a class="mini-row" href="#/summary"><div class="t">코치에게 보낼 요약</div><span class="go">'+CHEV+'</span></a>'+
-      (coachLink() ? '<a class="mini-row" href="#/room"><div class="t">함께 보기 — 코치와 나누는 기록</div><span class="go">'+CHEV+'</span></a>' : '')+
+      (coachLink() ? '<a class="mini-row" href="#/room"><div class="t">함께 보기 — 코치와 나누는 기록'+((notifyInAppOn() && S.unreadCoach && S.unreadCoach.count > 0) ? ' <span class="pill pine" style="margin-left:6px">새 글 '+S.unreadCoach.count+'</span>' : '')+'</div><span class="go">'+CHEV+'</span></a>' : '')+
     '</div></div>';
 
   layout({body:body, title:'오늘', tab:true, active:'home'});
@@ -1987,6 +1996,7 @@ function bottleneck(){
 
 /* ============ S10 settings ============ */
 function viewSettings(){
+  checkCoachUpdates(false);
   var al = alias();
   var map = aliasMap();
   var anon = anonOn();
@@ -2011,6 +2021,24 @@ function viewSettings(){
       '<div class="tracks">'+Music.pieces.map(function(p){ return '<div class="trk"><span class="trk-n">'+esc(p.name)+'</span><span class="trk-i">'+esc(p.inst)+'</span></div>'; }).join('')+'</div>'+
       '<button class="btn btn-sm btn-quiet" id="music-next" data-act="music-next" style="margin-top:12px"'+(Music.isOn()?'':' disabled')+'>다른 곡 듣기</button>'+
       '<p class="hintline" style="margin-top:10px">다섯 곡이 차례 없이 이어지고, 곡마다 끝까지 연주한 뒤 잠시 쉬었다가 다음 곡으로 넘어갑니다. 화면을 닫거나 다른 앱으로 가면 조용히 멈춥니다.</p>'+
+    '</div>';
+  }
+
+  if(coachLink()){
+    var inappOn = notifyInAppOn();
+    var savedEmail = sg('lcr.notify.email', '');
+    var hasSrvEmail = (S.unreadCoach && S.unreadCoach.checked) ? !!S.unreadCoach.has_email : !!savedEmail;
+    body += '<div class="sect"><h2>코치 답변 알림</h2></div><div class="card">'+
+      '<div class="sw"><div class="sw-t"><b>앱 내 새 답변 알림</b><span>코치님이 새 세션 메모를 남기면 홈 화면에 알려 드립니다. 기본 켜짐.</span></div>'+
+        '<button class="tog" data-act="notify-inapp-set" data-on="'+(inappOn?1:0)+'" aria-label="앱 내 새 답변 알림"></button></div>'+
+      '<div class="rule"></div>'+
+      '<div class="label">이메일로도 알림 받기 (선택)</div>'+
+      '<p class="hintline" style="margin-top:4px">앱을 열지 않아도 코치님이 세션 메모를 남기면 메일로 안내합니다. 메모 내용은 포함되지 않습니다.'+(hasSrvEmail ? ' (현재 등록됨)' : '')+'</p>'+
+      '<div class="row" style="margin-top:10px; gap:6px">'+
+        '<input class="input" id="notify-email" type="email" value="'+esc(savedEmail)+'" placeholder="example@email.com" maxlength="120" style="flex:1">'+
+        '<button class="btn btn-sm btn-quiet" data-act="notify-email-save" style="width:auto">저장</button>'+
+        (hasSrvEmail ? '<button class="btn btn-sm btn-quiet" data-act="notify-email-clear" style="width:auto; color:var(--danger)">끄기</button>' : '')+
+      '</div>'+
     '</div>';
   }
 
@@ -2443,6 +2471,26 @@ function openRoomHelp(){
     '</div>'+
     '<div class="mact"><button class="btn btn-quiet" data-act="modal-close">닫기</button></div>');
 }
+function notifyInAppOn(){ return sg('lcr.notify.inapp', '1') !== '0'; }
+function checkCoachUpdates(force){
+  var L = coachLink();
+  if(!L || PREVIEW) return;
+  if(!force && S.unreadCoach && (S.unreadCoach.checked || S.unreadCoach.busy)) return;
+  if(!S.unreadCoach) S.unreadCoach = {count:0, checked:false, busy:true, has_email:false};
+  else S.unreadCoach.busy = true;
+  api({a:'check', c:L.c, k:L.k, since: sg('lcr.notify.seen', '')}).then(function(j){
+    if(!S.unreadCoach) S.unreadCoach = {};
+    S.unreadCoach.busy = false;
+    S.unreadCoach.checked = true;
+    if(j && j.ok){
+      S.unreadCoach.count = Number(j.count) || 0;
+      S.unreadCoach.latest = j.latest || '';
+      S.unreadCoach.has_email = !!j.has_email;
+      if(curRoute() === '#/home' || curRoute() === '#/settings') render();
+    }
+  }).catch(function(){ if(S.unreadCoach) S.unreadCoach.busy = false; });
+}
+
 function roomAuth(){
   var R = roomState(); var L = coachLink();
   var inp = document.getElementById('room-pin');
@@ -2470,6 +2518,8 @@ function roomLoad(manual){
       roomMerge(R, j.items || []);
       var cand = j.server_time ? String(j.server_time) : roomMaxAt(R.items);
       if(cand && (!R.since || cand > R.since)) R.since = cand;
+      if(cand) ss('lcr.notify.seen', cand);
+      if(S.unreadCoach) S.unreadCoach.count = 0;
       if(manual) toast('새로 불러왔습니다.');
     }
     else if(j && j.expired){ S.room = {msg:j.msg}; }
@@ -2533,6 +2583,42 @@ document.addEventListener('click', function(e){
       break;
     }
     case 'music-next': Music.next(); break;
+    case 'notify-inapp-set': {
+      var curN = notifyInAppOn();
+      ss('lcr.notify.inapp', curN ? '0' : '1');
+      if(!curN){ S.unreadCoach = null; checkCoachUpdates(true); }
+      render();
+      toast(curN ? '앱 내 새 답변 알림을 껐습니다.' : '앱 내 새 답변 알림을 켰습니다.');
+      break;
+    }
+    case 'notify-email-save': {
+      var L = coachLink(); if(!L) break;
+      var emEl = document.getElementById('notify-email');
+      var em = (emEl && emEl.value || '').trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ toast('올바른 이메일 주소를 입력해 주세요.'); break; }
+      api({a:'notify-email', c:L.c, k:L.k, email:em}).then(function(j){
+        if(j && j.ok){
+          ss('lcr.notify.email', em);
+          if(!S.unreadCoach) S.unreadCoach = {count:0, checked:true};
+          S.unreadCoach.has_email = true;
+          toast('코치 답변 이메일 알림을 등록했습니다.');
+          render();
+        } else toast((j && j.msg) || '저장하지 못했습니다.');
+      }).catch(function(){ toast('인터넷 연결을 확인해 주세요.'); });
+      break;
+    }
+    case 'notify-email-clear': {
+      var L = coachLink(); if(!L) break;
+      api({a:'notify-email', c:L.c, k:L.k, email:''}).then(function(j){
+        if(j && j.ok){
+          ss('lcr.notify.email', '');
+          if(S.unreadCoach) S.unreadCoach.has_email = false;
+          toast('이메일 알림을 껐습니다.');
+          render();
+        } else toast((j && j.msg) || '끄지 못했습니다.');
+      }).catch(function(){ toast('인터넷 연결을 확인해 주세요.'); });
+      break;
+    }
     case 'start': {
       if(coachLink()){
         var agree = document.getElementById('ob-agree');
