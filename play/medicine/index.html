@@ -194,6 +194,22 @@ input,textarea{caret-color:var(--accent)}
   transition:opacity .3s var(--ease),transform .4s var(--ease),visibility 0s .3s;
 }
 .screen:focus{outline:none}
+.tabbar{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -10px 24px -18px rgba(20,30,60,.35)}
+.tabbar button{height:64px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:calc(17px*var(--fs,1));font-weight:700;color:var(--muted)}
+.tabbar svg{width:28px;height:28px}
+.tabbar button[aria-current]{color:var(--accent-deep);background:var(--accent-soft)}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body.full .tabbar{display:none}
+.screen.sheet{bottom:calc(76px + env(safe-area-inset-bottom))}
+.sheet .row2{padding-bottom:12px !important}
+.dock{padding-bottom:12px !important}
+.howto{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:12px;padding:0;margin:0}
+.howto li{counter-increment:n;position:relative;background:var(--paper);border-radius:22px;padding:16px 16px 16px 64px;box-shadow:var(--lift);font-size:calc(18px*var(--fs,1));line-height:1.55;color:var(--muted)}
+.howto li::before{content:counter(n);position:absolute;left:16px;top:16px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:calc(18px*var(--fs,1))}
+.howto b{display:block;color:var(--ink);font-size:calc(20px*var(--fs,1));margin-bottom:4px}
+.howto em,.tip2 em{font-style:normal;font-weight:700;color:var(--accent-deep)}
+.tip2{font-size:calc(18px*var(--fs,1));line-height:1.55;margin-top:6px;color:var(--muted)}
+.tip2 b{color:var(--ink);margin-right:6px}
 .screen.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s var(--ease),transform .4s var(--ease)}
 .screen .body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(env(safe-area-inset-top) + 20px) 24px 20px;gap:14px}
 
@@ -281,12 +297,14 @@ input,textarea{caret-color:var(--accent)}
 .read.miss{background:var(--seal-soft);color:var(--ink)}
 .stepper{display:flex;align-items:center;gap:12px}
 .times{display:flex;flex-direction:column;gap:10px}
-.trow{display:flex;align-items:center;gap:10px}
-.trow .tn{display:flex;align-items:center;gap:6px;width:5.2em;flex:none;font-family:var(--display);font-weight:700;font-size:calc(21px*var(--fs,1))}
-.trow .tn svg{width:24px;height:24px;flex:none}
-.trow .stepper{flex:1;gap:8px}
-.trow .stepper button{width:56px;height:56px}
-.trow .stepper output{font-size:calc(26px*var(--fs,1))}
+.trow{border:1px solid var(--line-2);border-radius:20px;padding:12px 12px 12px 14px}
+.trow .tt{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.trow .tn{display:flex;align-items:center;gap:8px;min-width:0;font-family:var(--display);font-weight:700;font-size:calc(21px*var(--fs,1));white-space:nowrap}
+.trow .tn svg{width:24px;height:24px;flex:none;color:var(--accent)}
+.trow output{flex:none;white-space:nowrap;font-family:var(--display);font-weight:700;font-size:calc(30px*var(--fs,1));line-height:1;color:var(--ink)}
+.trow .tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.trow .tb button{height:54px;border-radius:999px;background:var(--accent-soft);color:var(--accent-deep);font-size:calc(19px*var(--fs,1));font-weight:700;white-space:nowrap}
+.trow .tb button:active{filter:brightness(.94)}
 .hint2.warnt{color:#B3261E;font-weight:700}
 .stepper button{width:68px;height:68px;border-radius:50%;background:var(--accent-soft);font-size:calc(32px*var(--fs,1));font-weight:500;line-height:1;color:var(--accent-deep)}
 .stepper output{flex:1;text-align:center;font-family:var(--display);font-weight:700;font-size:calc(40px*var(--fs,1));line-height:1}
@@ -527,6 +545,9 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
     <symbol id="i-send" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="M21 3l-6.5 18-4-8.5L2 8.5Z"/></g></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-chevL" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></g></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".6" fill="currentColor"/><circle cx="12" cy="14.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".6" fill="currentColor"/></g></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15H7a2.5 2.5 0 0 0-2.5 2.5Z"/><path d="M4.5 20.5A2.5 2.5 0 0 1 7 18h12.5v3H7"/><path d="M9 8h6.5M9 11.5h4.5"/></g></symbol>
   </defs>
 </svg>
 
@@ -553,6 +574,13 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
 <footer class="dock">
   <button class="big" id="big" type="button"><span class="bk" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-check"/></svg></span><span id="bigLabel">약 먹었어요</span></button>
 </footer>
+
+<nav class="tabbar" id="tabbar" aria-label="아래 메뉴">
+  <button type="button" data-go="home" aria-current="page"><svg aria-hidden="true"><use href="#i-home"/></svg>홈</button>
+  <button type="button" data-go="calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg>달력</button>
+  <button type="button" data-go="help"><svg aria-hidden="true"><use href="#i-help"/></svg>사용법</button>
+  <button type="button" data-go="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg>설정</button>
+</nav>
 
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -683,7 +711,7 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
       <div class="setgrp">
         <p class="lbl">약 먹는 시간</p>
         <div class="times" id="setTimes"></div>
-        <p class="hint2" id="timeHint">− + 를 누르면 10분씩 바뀌어요. 이 시간에 알려 드려요</p>
+        <p class="hint2" id="timeHint">'− 10분', '+ 10분'을 누르면 바뀌어요. 이 시간에 알려 드려요</p>
       </div>
       <div class="setgrp">
         <p class="lbl">글자 크기</p>
@@ -700,6 +728,30 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
     </div>
   </div>
   <div class="row2"><button class="pri" id="setClose" type="button">다 했어요</button></div>
+</section>
+
+<!-- 사용법 -->
+<section tabindex="-1" class="screen sheet" id="help" role="dialog" aria-labelledby="helpH">
+  <div class="scroll">
+    <p class="h" id="helpH">이렇게 쓰세요</p>
+    <ol class="howto">
+      <li><b>약 드실 시간이 되면 알려 드려요</b>소리와 함께 화면이 바뀌어요. 약을 드시고 <em>'약 먹었어요'</em> 큰 버튼을 눌러 주세요. 안 누르시면 10분, 30분, 1시간 뒤에 다시 알려 드려요.</li>
+      <li><b>잘못 누르셨나요?</b>5초 안에 <em>'방금 누른 것 취소'</em>를 누르면 없던 일이 돼요.</li>
+      <li><b>새 약을 받아 오셨나요?</b><em>'봉투 찍기'</em>를 누르면 카메라가 켜져요. 약 봉투를 찍고, 며칠분인지와 언제 드시는지 확인한 뒤 <em>'맞아요'</em>를 눌러 주세요. 남은 약을 세어 드려요.</li>
+      <li><b>무슨 약인지 궁금하세요?</b>홈 화면의 <em>'남은 약'</em> 칸을 누르면 봉투에서 찾은 약 이름이 나와요. 이름을 누르면 식약처 '의약품안전나라' 설명을 볼 수 있어요.</li>
+      <li><b>지난 기록은 '달력'에서</b>약을 드신 날에 도장이 찍혀 있어요. 날짜를 누르면 몇 시에 드셨는지 보여요.</li>
+      <li><b>가족에게 알리기</b>홈 화면 위쪽의 <em>'가족에게 보내기'</em>를 누르면 오늘 드신 기록을 문자나 카톡으로 보낼 수 있어요.</li>
+      <li><b>시간·글자 크기는 '설정'에서</b>약 먹는 시간, 글자 크기, 부르는 호칭, 앱 색을 바꿀 수 있어요.</li>
+    </ol>
+    <div class="box">
+      <p class="lbl">폰 바탕화면에 앱처럼 두기</p>
+      <p class="tip2"><b>아이폰</b> 아래쪽 공유 버튼 → '홈 화면에 추가'</p>
+      <p class="tip2"><b>갤럭시</b> 오른쪽 위 점 세 개(⋮) → '홈 화면에 추가'</p>
+      <p class="tip2">그다음 설정에서 <em>'알림 허용하기'</em>를 눌러 두시면 다른 앱을 보고 계실 때도 알려 드려요.</p>
+    </div>
+    <p class="caution">약 먹는 방법은 꼭 약사·의사에게 물어보세요.</p>
+  </div>
+  <div class="row2"><button class="pri" id="helpClose" type="button">알겠어요</button></div>
 </section>
 
 <!-- 누가 쓰시나요 -->
@@ -872,6 +924,10 @@ function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
 function show(id){
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
   if (id){ $(id).focus({preventScroll:true}) }
+  const full = id && !$(id).classList.contains('sheet');   // 알람·완료 화면에서는 아래 메뉴 숨김
+  document.body.classList.toggle('full', !!full);
+  const cur = !id ? 'home' : ['calendar','help','settings'].includes(id) ? id : '';
+  for (const b of document.querySelectorAll('#tabbar button')) b.toggleAttribute('aria-current', b.dataset.go === cur), cur === b.dataset.go && b.setAttribute('aria-current','page');
 }
 function home(){ clearTimers(); stopAlarm(); show(null); render(); }
 
@@ -1027,7 +1083,7 @@ function lateSlot(){
   const n = nowMin(), l = log(), a = activeSlot();
   return a && !l[a.id] && n - mins(a.time) >= LATE_MIN ? a : null;
 }
-const busy = () => !!document.querySelector('#rx.on,#info.on,#settings.on,#calendar.on,#done.on,#who.on,#viewer.on');
+const busy = () => !!document.querySelector('#rx.on,#info.on,#settings.on,#calendar.on,#done.on,#who.on,#viewer.on,#help.on');
 function watch(){
   const today = dayKey(), d = dueSlot();
   if (d && (!alarmSlot || alarmSlot.id === d.slot.id) && !busy()){   // 알람 화면을 그대로 두셨어도 다시 울림
@@ -1388,13 +1444,20 @@ $('tally').addEventListener('click', openCalendar);
 $('calPrev').addEventListener('click', () => { calSel = null; calDate = new Date(calDate.getFullYear(), calDate.getMonth()-1, 1); renderCalendar() });
 $('calNext').addEventListener('click', () => { if ($('calNext').disabled) return; calSel = null; calDate = new Date(calDate.getFullYear(), calDate.getMonth()+1, 1); renderCalendar() });
 $('calClose').addEventListener('click', home);
+$('helpClose').addEventListener('click', home);
+$('tabbar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-go]'); if (!b) return; unlock();
+  const go = b.dataset.go;
+  if (go === 'home') home(); else if (go === 'calendar') openCalendar(); else if (go === 'settings') openSettings();
+  else { clearTimers(); $('help').querySelector('.scroll').scrollTop = 0; show('help') }
+});
 
 const SIZES = [['1','보통'],['1.15','크게'],['1.3','더 크게']];
 let fontScale = (()=>{ try { return localStorage.getItem('fontScale') } catch { return null } })() || '1';
 function applySize(v){ fontScale = SIZES.some(([k]) => k === v) ? v : '1'; document.documentElement.style.setProperty('--fs', fontScale); fitPhoto() }
 applySize(fontScale);
 function paintSettings(){
-  $('setTimes').innerHTML = SLOTS.map(s => `<div class="trow"><span class="tn"><svg aria-hidden="true"><use href="#${s.icon}"/></svg>${s.name}</span><div class="stepper"><button type="button" data-t="${s.id}" data-d="-10" aria-label="${s.name} 10분 앞당기기">−</button><output class="num">${clock(s.time)}</output><button type="button" data-t="${s.id}" data-d="10" aria-label="${s.name} 10분 늦추기">+</button></div></div>`).join('');
+  $('setTimes').innerHTML = SLOTS.map(s => `<div class="trow"><div class="tt"><span class="tn"><svg aria-hidden="true"><use href="#${s.icon}"/></svg>${s.name}</span><output class="num">${clock(s.time)}</output></div><div class="tb"><button type="button" data-t="${s.id}" data-d="-10" aria-label="${s.name} 10분 앞당기기">− 10분</button><button type="button" data-t="${s.id}" data-d="10" aria-label="${s.name} 10분 늦추기">+ 10분</button></div></div>`).join('');
   $('setSize').innerHTML = SIZES.map(([k, label]) => `<button type="button" data-size="${k}" aria-pressed="${k === fontScale}"><i style="font-size:${Math.round(26*k)}px">가</i><span>${label}</span></button>`).join('');
   $('setWho').innerHTML = CHOICES.map(c => `<button type="button" data-who="${c}" aria-pressed="${c === HONORIFIC}">${c}</button>`).join('');
   $('setTheme').innerHTML = Object.entries(THEMES).map(([id,t]) => `<button type="button" data-theme="${id}" aria-pressed="${id === themeId}" aria-label="${t.label}">
@@ -1426,7 +1489,7 @@ $('setTimes').addEventListener('click', e => {
   const lo = i ? mins(SLOTS[i-1].time) + 30 : 4*60, hi = i < SLOTS.length-1 ? mins(SLOTS[i+1].time) - 30 : 23*60+50;
   const hint = $('timeHint');
   if (t < lo || t > hi){ hint.textContent = i && t < lo ? `${SLOTS[i-1].name}보다 30분은 늦어야 해요` : i < SLOTS.length-1 && t > hi ? `${SLOTS[i+1].name}보다 30분은 일러야 해요` : '더는 바꿀 수 없어요'; hint.classList.add('warnt'); return }
-  hint.textContent = '− + 를 누르면 10분씩 바뀌어요. 이 시간에 알려 드려요'; hint.classList.remove('warnt');
+  hint.textContent = "'− 10분', '+ 10분'을 누르면 바뀌어요. 이 시간에 알려 드려요"; hint.classList.remove('warnt');
   s.time = `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
   try { const all = {}; for (const x of SLOTS) all[x.id] = x.time; localStorage.setItem('slotTimes', JSON.stringify(all)) } catch {}
   paintSettings();
