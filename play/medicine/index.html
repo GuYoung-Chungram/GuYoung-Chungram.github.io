@@ -280,6 +280,14 @@ input,textarea{caret-color:var(--accent)}
 .read{font-size:calc(18px*var(--fs,1));font-weight:600;line-height:1.5;background:var(--accent-soft);color:var(--accent-deep);border-radius:18px;padding:12px 16px}
 .read.miss{background:var(--seal-soft);color:var(--ink)}
 .stepper{display:flex;align-items:center;gap:12px}
+.times{display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:10px}
+.trow .tn{display:flex;align-items:center;gap:6px;width:5.2em;flex:none;font-family:var(--display);font-weight:700;font-size:calc(21px*var(--fs,1))}
+.trow .tn svg{width:24px;height:24px;flex:none}
+.trow .stepper{flex:1;gap:8px}
+.trow .stepper button{width:56px;height:56px}
+.trow .stepper output{font-size:calc(26px*var(--fs,1))}
+.hint2.warnt{color:#B3261E;font-weight:700}
 .stepper button{width:68px;height:68px;border-radius:50%;background:var(--accent-soft);font-size:calc(32px*var(--fs,1));font-weight:500;line-height:1;color:var(--accent-deep)}
 .stepper output{flex:1;text-align:center;font-family:var(--display);font-weight:700;font-size:calc(40px*var(--fs,1));line-height:1}
 .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
@@ -547,6 +555,7 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
 </footer>
 
 <input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <div class="sr" id="live" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -672,6 +681,11 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
         <div class="who4" id="setWho"></div>
       </div>
       <div class="setgrp">
+        <p class="lbl">약 먹는 시간</p>
+        <div class="times" id="setTimes"></div>
+        <p class="hint2" id="timeHint">− + 를 누르면 10분씩 바뀌어요. 이 시간에 알려 드려요</p>
+      </div>
+      <div class="setgrp">
         <p class="lbl">글자 크기</p>
         <div class="sizes" id="setSize"></div>
       </div>
@@ -716,6 +730,8 @@ const SLOTS = [
   { id:'dinner',  name:'저녁', say:'저녁',  time:'18:30', icon:'i-moon' },
   { id:'night',   name:'취침', say:'자기 전', time:'21:30', icon:'i-star' },
 ];
+/* 설정에서 바꾼 약 시간 불러오기 */
+try { const saved = JSON.parse(localStorage.getItem('slotTimes') || '{}'); for (const s of SLOTS) if (/^\d\d:\d\d$/.test(saved[s.id] || '')) s.time = saved[s.id] } catch {}
 const GREET = h => h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : h < 21 ? '좋은 저녁이에요' : '편안한 밤 되세요';
 const EARLY_MIN = 60;   // 정해진 시간 1시간 전부터 먹은 걸로 칠 수 있음
 const UNDO_MS = 5000;
@@ -969,7 +985,7 @@ function openPhoto(){
   if (!src){ photoFor = id; $('file').click(); return }
   $('viewImg').src = src; photoFor = id; show('viewer');
 }
-$('file').addEventListener('change', e => {
+function onPicked(e){
   const f = e.target.files[0]; e.target.value = '';
   if (!f || !photoFor) return;
   const img = new Image(), url = URL.createObjectURL(f);
@@ -983,7 +999,9 @@ $('file').addEventListener('change', e => {
     URL.revokeObjectURL(url); home();
   };
   img.src = url;
-});
+}
+$('file').addEventListener('change', onPicked);
+$('cam').addEventListener('change', onPicked);
 
 /* ── 정각 알람 감시 (앱이 열려 있을 때) ── */
 function dueSlot(){
@@ -1061,7 +1079,7 @@ $('againOk').addEventListener('click', home);
 $('photo').addEventListener('click', openPhoto);
 $('viewImg').addEventListener('click', home);
 $('close').addEventListener('click', home);
-$('swap').addEventListener('click', () => { if (photoFor === '__rx') rxStart(); $('file').click() });
+$('swap').addEventListener('click', () => { if (photoFor === '__rx'){ rxStart(); $('cam').click() } else $('file').click() });
 addEventListener('resize', fitPhoto);
 try { speechSynthesis.onvoiceschanged = () => {} } catch {}
 document.fonts && document.fonts.ready.then(fitPhoto);
@@ -1105,7 +1123,7 @@ $('rxDock').addEventListener('click', e => {
   const a = e.target.closest('button')?.dataset.a; if (!a) return;
   if (a === 'close') home();
   if (a === 'again') rxStart();   // 다시 찍기 = 앞에서 읽은 것 모두 비우고 처음부터
-  if (a === 'shoot' || a === 'again'){ photoFor = '__rx'; $('file').click() }
+  if (a === 'shoot' || a === 'again'){ photoFor = '__rx'; $('cam').click() }   // 봉투는 바로 카메라로
   if (a === 'manual'){ ocrRun++; rx.found = ''; rxStep(3) }
   if (a === 'save') rxSave();
 });
@@ -1376,6 +1394,7 @@ let fontScale = (()=>{ try { return localStorage.getItem('fontScale') } catch { 
 function applySize(v){ fontScale = SIZES.some(([k]) => k === v) ? v : '1'; document.documentElement.style.setProperty('--fs', fontScale); fitPhoto() }
 applySize(fontScale);
 function paintSettings(){
+  $('setTimes').innerHTML = SLOTS.map(s => `<div class="trow"><span class="tn"><svg aria-hidden="true"><use href="#${s.icon}"/></svg>${s.name}</span><div class="stepper"><button type="button" data-t="${s.id}" data-d="-10" aria-label="${s.name} 10분 앞당기기">−</button><output class="num">${clock(s.time)}</output><button type="button" data-t="${s.id}" data-d="10" aria-label="${s.name} 10분 늦추기">+</button></div></div>`).join('');
   $('setSize').innerHTML = SIZES.map(([k, label]) => `<button type="button" data-size="${k}" aria-pressed="${k === fontScale}"><i style="font-size:${Math.round(26*k)}px">가</i><span>${label}</span></button>`).join('');
   $('setWho').innerHTML = CHOICES.map(c => `<button type="button" data-who="${c}" aria-pressed="${c === HONORIFIC}">${c}</button>`).join('');
   $('setTheme').innerHTML = Object.entries(THEMES).map(([id,t]) => `<button type="button" data-theme="${id}" aria-pressed="${id === themeId}" aria-label="${t.label}">
@@ -1400,6 +1419,18 @@ function openSettings(){
   paintSettings(); paintNotif(); show('settings');
 }
 $('setbtn').addEventListener('click', e => { e.stopPropagation(); openSettings() });
+$('setTimes').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  const i = SLOTS.findIndex(s => s.id === b.dataset.t), s = SLOTS[i];
+  const t = mins(s.time) + +b.dataset.d;
+  const lo = i ? mins(SLOTS[i-1].time) + 30 : 4*60, hi = i < SLOTS.length-1 ? mins(SLOTS[i+1].time) - 30 : 23*60+50;
+  const hint = $('timeHint');
+  if (t < lo || t > hi){ hint.textContent = i && t < lo ? `${SLOTS[i-1].name}보다 30분은 늦어야 해요` : i < SLOTS.length-1 && t > hi ? `${SLOTS[i+1].name}보다 30분은 일러야 해요` : '더는 바꿀 수 없어요'; hint.classList.add('warnt'); return }
+  hint.textContent = '− + 를 누르면 10분씩 바뀌어요. 이 시간에 알려 드려요'; hint.classList.remove('warnt');
+  s.time = `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+  try { const all = {}; for (const x of SLOTS) all[x.id] = x.time; localStorage.setItem('slotTimes', JSON.stringify(all)) } catch {}
+  paintSettings();
+});
 $('setWho').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   HONORIFIC = b.dataset.who; try { localStorage.setItem('honorific', HONORIFIC) } catch {}
