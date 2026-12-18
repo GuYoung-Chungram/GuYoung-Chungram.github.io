@@ -194,6 +194,32 @@ input,textarea{caret-color:var(--accent)}
   transition:opacity .3s var(--ease),transform .4s var(--ease),visibility 0s .3s;
 }
 .screen:focus{outline:none}
+button.cell{font:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.cell:active{background:var(--accent-soft)}
+.cell .cnt{position:absolute;top:6px;right:8px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:800;display:grid;place-items:center}
+.boardtip{flex:none;text-align:center;font-size:calc(16px*var(--fs,1));color:var(--muted);margin:-4px 0 0}
+.boardtip b{color:var(--accent-deep)}
+.alitems{font-size:calc(20px*var(--fs,1));font-weight:700;color:var(--accent-deep);background:var(--accent-soft);border-radius:16px;padding:10px 16px;line-height:1.5;max-width:100%}
+.itabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.itabs button{height:68px;border-radius:18px;background:var(--paper);box-shadow:var(--lift);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(17px*var(--fs,1));font-weight:700;color:var(--muted)}
+.itabs svg{width:24px;height:24px}
+.itabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.lbl2{font-weight:500;font-size:calc(15px*var(--fs,1));color:var(--muted);margin-left:6px}
+.itlist{display:flex;flex-direction:column;gap:8px}
+.itrow{display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 6px 6px 10px;border:1px solid var(--line-2);border-radius:16px}
+.itrow .kd{flex:none;font-size:calc(14px*var(--fs,1));font-weight:700;border-radius:999px;padding:4px 10px;background:#E6F4EA;color:#1E6B3A}
+.itrow .kd.med,.itrow.env .kd{background:var(--accent-soft);color:var(--accent-deep)}
+.itrow .nm2{flex:1;min-width:0;font-size:calc(20px*var(--fs,1));font-weight:700;word-break:keep-all}
+.itrow.env .nm2{font-size:calc(17px*var(--fs,1));font-weight:600;color:var(--muted)}
+.itrow button{flex:none;height:48px;padding:0 16px;border-radius:999px;background:var(--ground);color:var(--ink);font-size:calc(17px*var(--fs,1));font-weight:700;box-shadow:inset 0 0 0 1px var(--line-2)}
+.itempty{font-size:calc(17px*var(--fs,1));color:var(--muted);line-height:1.5}
+.ichips{display:flex;flex-wrap:wrap;gap:8px}
+.ichips button{min-height:52px;padding:0 16px;border-radius:999px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line-2);font-size:calc(18px*var(--fs,1));font-weight:700;color:var(--ink)}
+.ichips button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.ichips button[aria-pressed=true]::before{content:"✓ "}
+.iadd{display:flex;gap:8px}
+.iadd .field{flex:1;min-width:0}
+.iadd button{flex:none;width:84px;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-size:calc(19px*var(--fs,1));font-weight:700}
 .tabbar{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -10px 24px -18px rgba(20,30,60,.35)}
 .tabbar button{height:64px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:calc(17px*var(--fs,1));font-weight:700;color:var(--muted)}
 .tabbar svg{width:28px;height:28px}
@@ -302,6 +328,15 @@ body.full .tabbar{display:none}
 .trow .tn{display:flex;align-items:center;gap:8px;min-width:0;font-family:var(--display);font-weight:700;font-size:calc(21px*var(--fs,1));white-space:nowrap}
 .trow .tn svg{width:24px;height:24px;flex:none;color:var(--accent)}
 .trow output{flex:none;white-space:nowrap;font-family:var(--display);font-weight:700;font-size:calc(30px*var(--fs,1));line-height:1;color:var(--ink)}
+.tsum{font-family:var(--display);font-size:calc(20px*var(--fs,1));color:var(--accent-deep);background:var(--accent-soft);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.tsum b{font-size:calc(24px*var(--fs,1))}
+.trow .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;border:1.5px solid var(--line-2);border-radius:999px;padding:3px;background:var(--ground)}
+.trow .seg button{height:50px;border-radius:999px;font-size:calc(19px*var(--fs,1));font-weight:700;color:var(--muted);white-space:nowrap}
+.trow .seg button[data-v="1"][aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 14px -8px var(--accent)}
+.trow .seg button[data-v="0"][aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:var(--lift)}
+.trow.off{background:var(--ground);border-style:dashed}
+.trow.off .tn,.trow.off output{color:var(--muted)}
+.trow.off output{font-family:var(--body);font-size:calc(18px*var(--fs,1));font-weight:600}
 .trow .tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .trow .tb button{height:54px;border-radius:999px;background:var(--accent-soft);color:var(--accent-deep);font-size:calc(19px*var(--fs,1));font-weight:700;white-space:nowrap}
 .trow .tb button:active{filter:brightness(.94)}
@@ -566,6 +601,7 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
 
 <main class="middle">
   <section class="board" id="board" aria-label="오늘의 약"></section>
+  <p class="boardtip">칸을 누르면 <b>약·영양제</b>를 정할 수 있어요</p>
   <button class="supply" id="supply" type="button"></button>
   <button class="photo" id="photo" type="button"></button>
   <button class="undo" id="undo" type="button" hidden>방금 누른 것 취소 <span class="cd num" id="cd">5</span></button>
@@ -593,6 +629,7 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
     <div class="head"><span class="disc"><svg aria-hidden="true"><use id="alarmIco" href="#i-sun"/></svg></span></div><span class="slotname" id="alarmName">아침</span>
     <p class="msg" id="alarmMsg">어머니, 아침 약<br>드실 시간이에요</p>
     <p class="sub2" id="alarmSub"></p>
+    <p class="alitems" id="alarmItems" hidden></p>
     <p class="tapchip" id="alarmTap" hidden><svg aria-hidden="true"><use href="#i-sound"/></svg>화면을 누르면 소리가 나요</p>
     <div class="pic" id="alarmPic"></div>
   </div>
@@ -710,6 +747,7 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
       </div>
       <div class="setgrp">
         <p class="lbl">약 먹는 시간</p>
+        <p class="tsum" id="timeSum"></p>
         <div class="times" id="setTimes"></div>
         <p class="hint2" id="timeHint">'− 10분', '+ 10분'을 누르면 바뀌어요. 이 시간에 알려 드려요</p>
       </div>
@@ -730,6 +768,27 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
   <div class="row2"><button class="pri" id="setClose" type="button">다 했어요</button></div>
 </section>
 
+<!-- 그때 드시는 약·영양제 -->
+<section tabindex="-1" class="screen sheet" id="items" role="dialog" aria-labelledby="itH">
+  <div class="scroll">
+    <p class="h" id="itH">아침에 드시는 것</p>
+    <div class="itabs" id="itTabs" role="group" aria-label="때 고르기"></div>
+    <div class="box">
+      <p class="lbl">지금 정해 둔 것</p>
+      <div class="itlist" id="itList"></div>
+    </div>
+    <div class="box">
+      <p class="lbl">영양제 · 건강식품 <span class="lbl2">누르면 바로 들어가요</span></p>
+      <div class="ichips" id="itSupp"></div>
+      <p class="lbl" style="margin-top:18px">자주 드시는 약</p>
+      <div class="ichips" id="itMed"></div>
+      <p class="lbl" style="margin-top:18px">목록에 없으면 직접 써 주세요</p>
+      <div class="iadd"><input class="field" id="itInput" type="text" maxlength="14" placeholder="예: 홍삼정" enterkeyhint="done"><button type="button" id="itAdd">넣기</button></div>
+    </div>
+  </div>
+  <div class="row2"><button class="pri" id="itClose" type="button">다 했어요</button></div>
+</section>
+
 <!-- 사용법 -->
 <section tabindex="-1" class="screen sheet" id="help" role="dialog" aria-labelledby="helpH">
   <div class="scroll">
@@ -741,6 +800,8 @@ button.calcell{font:inherit;color:inherit;cursor:pointer;width:100%}
       <li><b>무슨 약인지 궁금하세요?</b>홈 화면의 <em>'남은 약'</em> 칸을 누르면 봉투에서 찾은 약 이름이 나와요. 이름을 누르면 식약처 '의약품안전나라' 설명을 볼 수 있어요.</li>
       <li><b>지난 기록은 '달력'에서</b>약을 드신 날에 도장이 찍혀 있어요. 날짜를 누르면 몇 시에 드셨는지 보여요.</li>
       <li><b>가족에게 알리기</b>홈 화면 위쪽의 <em>'가족에게 보내기'</em>를 누르면 오늘 드신 기록을 문자나 카톡으로 보낼 수 있어요.</li>
+      <li><b>비타민·영양제도 함께 챙기세요</b>홈 화면의 <em>아침·점심·저녁 칸</em>을 누르면 그때 드시는 약과 영양제를 버튼으로 넣을 수 있어요. 알람이 울릴 때 함께 보여 드려요.</li>
+      <li><b>하루 1번만, 아침·저녁만 드시나요?</b>'설정'의 약 먹는 시간에서 드시지 않는 때를 <em>'안 먹어요'</em>로 눌러 두세요. 그때는 알림이 울리지 않아요. 봉투를 찍으면 봉투에 적힌 대로 자동으로 맞춰져요.</li>
       <li><b>시간·글자 크기는 '설정'에서</b>약 먹는 시간, 글자 크기, 부르는 호칭, 앱 색을 바꿀 수 있어요.</li>
     </ol>
     <div class="box">
@@ -782,6 +843,9 @@ const SLOTS = [
   { id:'dinner',  name:'저녁', say:'저녁',  time:'18:30', icon:'i-moon' },
   { id:'night',   name:'취침', say:'자기 전', time:'21:30', icon:'i-star' },
 ];
+/* ✏️ 여기를 고치면 버튼 목록이 바뀝니다 ④ 영양제·약 빠른 버튼 */
+const SUPP_CHIPS = ['종합비타민','비타민C','비타민D','오메가3','유산균','칼슘','마그네슘','루테인','홍삼','철분'];
+const MED_CHIPS = ['혈압약','당뇨약','고지혈증약','위장약','관절약','수면제'];
 /* 설정에서 바꾼 약 시간 불러오기 */
 try { const saved = JSON.parse(localStorage.getItem('slotTimes') || '{}'); for (const s of SLOTS) if (/^\d\d:\d\d$/.test(saved[s.id] || '')) s.time = saved[s.id] } catch {}
 const GREET = h => h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : h < 21 ? '좋은 저녁이에요' : '편안한 밤 되세요';
@@ -813,7 +877,43 @@ function setLog(day){
 }
 const photos = () => store.get('dosePhotos', {});
 const supply = () => store.get('supply', null);           // 새로 받아 온 약: 며칠분 · 하루 몇 번 · 남은 횟수
-const ACTIVE = () => { const sp = supply(); return sp && sp.slots && sp.slots.length ? SLOTS.filter(s => sp.slots.includes(s.id)) : SLOTS };
+/* 약 먹는 때: 설정의 '먹어요/안 먹어요' → 없으면 봉투에 적힌 대로 → 없으면 4번 모두 */
+const ACTIVE = () => {
+  const on = store.get('onSlots', null), sp = supply();
+  const ids = Array.isArray(on) && on.length ? on : sp && sp.slots && sp.slots.length ? sp.slots : null;
+  return ids ? SLOTS.filter(s => ids.includes(s.id)) : SLOTS;
+};
+const itemsAll = () => store.get('slotItems', {});
+const itemsOf = id => itemsAll()[id] || [];
+function setItems(id, list){ const all = itemsAll(); all[id] = list; store.set('slotItems', all) }
+let itSlot = 'morning';
+function openItems(id){ clearTimers(); unlock(); itSlot = id; paintItems(); $('items').querySelector('.scroll').scrollTop = 0; show('items') }
+function paintItems(){
+  const s = SLOTS.find(x => x.id === itSlot), on = ACTIVE().some(x => x.id === itSlot), list = itemsOf(itSlot);
+  $('itH').textContent = `${s.name}에 드시는 것`;
+  $('itTabs').innerHTML = SLOTS.map(x => `<button type="button" data-it="${x.id}" aria-pressed="${x.id === itSlot}"><svg aria-hidden="true"><use href="#${x.icon}"/></svg>${x.name}</button>`).join('');
+  const sp = supply(), env = sp && on && sp.slots && sp.slots.includes(itSlot) && sp.names && sp.names.length ? sp.names : [];
+  const esc = t => t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  $('itList').innerHTML = (env.length ? `<div class="itrow env"><span class="kd">봉투 약</span><span class="nm2">${env.map(esc).join(', ')}</span></div>` : '')
+    + list.map((it, i) => `<div class="itrow"><span class="kd ${it.kind}">${it.kind === 'med' ? '약' : '영양제'}</span><span class="nm2">${esc(it.name)}</span><button type="button" data-del="${i}" aria-label="${esc(it.name)} 빼기">빼기</button></div>`).join('')
+    || `<p class="itempty">${on ? '아직 정해 둔 것이 없어요. 아래에서 눌러 넣어 주세요' : `지금은 ${s.name}에 알림이 없어요. 아래에서 하나를 넣으면 ${s.name} 알림이 켜져요`}</p>`;
+  const has = n => list.some(it => it.name === n);
+  $('itSupp').innerHTML = SUPP_CHIPS.map(n => `<button type="button" data-add="${n}" data-kind="supp" aria-pressed="${has(n)}">${n}</button>`).join('');
+  $('itMed').innerHTML = MED_CHIPS.map(n => `<button type="button" data-add="${n}" data-kind="med" aria-pressed="${has(n)}">${n}</button>`).join('');
+}
+function addItem(name, kind){
+  name = (name || '').trim().slice(0, 14); if (!name) return;
+  const list = itemsOf(itSlot);
+  if (list.some(it => it.name === name)) return;
+  list.push({ name, kind }); setItems(itSlot, list);
+  const ids = ACTIVE().map(s => s.id);
+  if (!ids.includes(itSlot)){ setOnSlots(SLOTS.map(s => s.id).filter(id => id === itSlot || ids.includes(id))); toast(`${SLOTS.find(s => s.id === itSlot).name} 알림을 켰어요`) }
+  paintItems();
+}
+function setOnSlots(ids){
+  store.set('onSlots', ids);
+  const sp = supply(); if (sp){ sp.slots = ids; store.set('supply', sp) }   // 봉투 정보도 같이 맞춤
+}
 
 /* 지금 먹을 약: 시간 1시간 전부터 다음 약 전까지 */
 function activeSlot(){
@@ -853,10 +953,11 @@ function render(){
       ? `<svg viewBox="0 0 220 220" aria-hidden="true"><use href="#seal"/></svg>`
       : now ? '지금' : '아직';
     const label = done ? `${s.name} 약, ${spoken(done.at)}에 드셨어요` : now ? `${s.name} 약, 지금 드실 시간` : `${s.name} 약 ${clock(s.time)}, 아직`;
-    return `<div class="cell ${cls}${justLanded === s.id ? ' landed' : ''}" role="group" aria-label="${label}">
-      <svg class="ico" aria-hidden="true"><use href="#${s.icon}"/></svg>
+    const k = itemsOf(s.id).length;
+    return `<button type="button" data-slot="${s.id}" class="cell ${cls}${justLanded === s.id ? ' landed' : ''}" aria-label="${label}. 누르면 ${s.name}에 드시는 약과 영양제를 정할 수 있어요">
+      ${k ? `<span class="cnt num" aria-hidden="true">${k}</span>` : ''}<svg class="ico" aria-hidden="true"><use href="#${s.icon}"/></svg>
       <span class="nm">${s.name}</span><span class="tm num">${clock(s.time)}</span>
-      <span class="slot">${mark}</span></div>`;
+      <span class="slot">${mark}</span></button>`;
   }).join('');
   justLanded = null;
 
@@ -926,7 +1027,7 @@ function show(id){
   if (id){ $(id).focus({preventScroll:true}) }
   const full = id && !$(id).classList.contains('sheet');   // 알람·완료 화면에서는 아래 메뉴 숨김
   document.body.classList.toggle('full', !!full);
-  const cur = !id ? 'home' : ['calendar','help','settings'].includes(id) ? id : '';
+  const cur = !id || id === 'items' ? 'home' : ['calendar','help','settings'].includes(id) ? id : '';
   for (const b of document.querySelectorAll('#tabbar button')) b.toggleAttribute('aria-current', b.dataset.go === cur), cur === b.dataset.go && b.setAttribute('aria-current','page');
 }
 function home(){ clearTimers(); stopAlarm(); show(null); render(); }
@@ -941,6 +1042,8 @@ function ring(slot, late){
   $('alarm').classList.toggle('late', !!late);
   $('alarmMsg').innerHTML = late ? `${HONORIFIC}, ${slot.say} 약을<br>아직 안 드셨어요` : `${HONORIFIC}, ${slot.say} 약<br>드실 시간이에요`;
   $('alarmSub').textContent = late ? `${spoken(slot.time)} 약이에요. 이미 드셨으면 아래를 눌러 주세요` : '';
+  const its = itemsOf(slot.id).map(i => i.name);
+  $('alarmItems').hidden = !its.length; $('alarmItems').textContent = its.join(' · ');
   paintPhoto($('alarmPic'), slot, false);
   show('alarm');
   const line = late ? `${HONORIFIC}, ${slot.say} 약을 아직 안 드셨어요. 드셨으면 약 먹었어요를 눌러 주세요.` : `${HONORIFIC}, ${slot.say} 약 드실 시간이에요.`;
@@ -1083,7 +1186,7 @@ function lateSlot(){
   const n = nowMin(), l = log(), a = activeSlot();
   return a && !l[a.id] && n - mins(a.time) >= LATE_MIN ? a : null;
 }
-const busy = () => !!document.querySelector('#rx.on,#info.on,#settings.on,#calendar.on,#done.on,#who.on,#viewer.on,#help.on');
+const busy = () => !!document.querySelector('#rx.on,#info.on,#settings.on,#calendar.on,#done.on,#who.on,#viewer.on,#help.on,#items.on');
 function watch(){
   const today = dayKey(), d = dueSlot();
   if (d && (!alarmSlot || alarmSlot.id === d.slot.id) && !busy()){   // 알람 화면을 그대로 두셨어도 다시 울림
@@ -1172,7 +1275,7 @@ function rxStep(n){
   $('rx').querySelector('.scroll').scrollTop = 0;
   if (n === 3) rxPaint();
 }
-const rxFresh = () => ({ photo:null, raw:'', names:[], days:null, slots:new Set(['morning','lunch','dinner']), found:'' });
+const rxFresh = () => ({ photo:null, raw:'', names:[], days:null, slots:new Set(ACTIVE().map(s => s.id)), found:'' });   // 기본은 지금 드시는 때
 function rxStart(){ clearTimers(); ocrRun++; rx = rxFresh(); rxStep(1); show('rx'); }
 let ocrRun = 0;
 $('rxDock').addEventListener('click', e => {
@@ -1216,6 +1319,7 @@ function rxSave(){
   const total = rx.days * slots.length;
   const sp = { days: rx.days, slots, total, left: total, from: dayKey(), raw: rx.raw, names: rx.names, note: '', photo: rx.photo };
   if (!store.set('supply', sp)){ sp.photo = null; store.set('supply', sp) }
+  store.set('onSlots', slots);   // 봉투에서 정한 때 = 알림 받을 때
   home(); speak(`${rx.days}일분, 모두 ${total}번 드실 약을 등록했어요.`);
 }
 
@@ -1445,6 +1549,17 @@ $('calPrev').addEventListener('click', () => { calSel = null; calDate = new Date
 $('calNext').addEventListener('click', () => { if ($('calNext').disabled) return; calSel = null; calDate = new Date(calDate.getFullYear(), calDate.getMonth()+1, 1); renderCalendar() });
 $('calClose').addEventListener('click', home);
 $('helpClose').addEventListener('click', home);
+$('board').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) openItems(b.dataset.slot) });
+$('itTabs').addEventListener('click', e => { const b = e.target.closest('[data-it]'); if (b){ itSlot = b.dataset.it; paintItems() } });
+for (const id of ['itSupp','itMed']) $(id).addEventListener('click', e => {
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  if (b.getAttribute('aria-pressed') === 'true'){ setItems(itSlot, itemsOf(itSlot).filter(it => it.name !== b.dataset.add)); paintItems() }   // 한 번 더 누르면 빠짐
+  else addItem(b.dataset.add, b.dataset.kind);
+});
+$('itList').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; const l = itemsOf(itSlot); l.splice(+b.dataset.del, 1); setItems(itSlot, l); paintItems() });
+$('itAdd').addEventListener('click', () => { const v = $('itInput').value.trim(); addItem(v, /(약|정|캡슐)$/.test(v) ? 'med' : 'supp'); $('itInput').value = '' });
+$('itInput').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('itAdd').click() } });
+$('itClose').addEventListener('click', home);
 $('tabbar').addEventListener('click', e => {
   const b = e.target.closest('button[data-go]'); if (!b) return; unlock();
   const go = b.dataset.go;
@@ -1457,7 +1572,13 @@ let fontScale = (()=>{ try { return localStorage.getItem('fontScale') } catch { 
 function applySize(v){ fontScale = SIZES.some(([k]) => k === v) ? v : '1'; document.documentElement.style.setProperty('--fs', fontScale); fitPhoto() }
 applySize(fontScale);
 function paintSettings(){
-  $('setTimes').innerHTML = SLOTS.map(s => `<div class="trow"><div class="tt"><span class="tn"><svg aria-hidden="true"><use href="#${s.icon}"/></svg>${s.name}</span><output class="num">${clock(s.time)}</output></div><div class="tb"><button type="button" data-t="${s.id}" data-d="-10" aria-label="${s.name} 10분 앞당기기">− 10분</button><button type="button" data-t="${s.id}" data-d="10" aria-label="${s.name} 10분 늦추기">+ 10분</button></div></div>`).join('');
+  const onIds = ACTIVE().map(s => s.id);
+  $('timeSum').innerHTML = `하루 <b class="num">${onIds.length}번</b> · ${SLOTS.filter(s => onIds.includes(s.id)).map(s => s.name).join(' · ')}`;
+  $('setTimes').innerHTML = SLOTS.map(s => { const on = onIds.includes(s.id); return `<div class="trow${on ? '' : ' off'}">
+    <div class="tt"><span class="tn"><svg aria-hidden="true"><use href="#${s.icon}"/></svg>${s.name}</span><output class="num">${on ? clock(s.time) : '알림 없음'}</output></div>
+    <div class="seg" role="group" aria-label="${s.name}에 약을 드시나요"><button type="button" data-on="${s.id}" data-v="1" aria-pressed="${on}">먹어요</button><button type="button" data-on="${s.id}" data-v="0" aria-pressed="${!on}">안 먹어요</button></div>
+    ${on ? `<div class="tb"><button type="button" data-t="${s.id}" data-d="-10" aria-label="${s.name} 10분 앞당기기">− 10분</button><button type="button" data-t="${s.id}" data-d="10" aria-label="${s.name} 10분 늦추기">+ 10분</button></div>` : ''}
+  </div>` }).join('');
   $('setSize').innerHTML = SIZES.map(([k, label]) => `<button type="button" data-size="${k}" aria-pressed="${k === fontScale}"><i style="font-size:${Math.round(26*k)}px">가</i><span>${label}</span></button>`).join('');
   $('setWho').innerHTML = CHOICES.map(c => `<button type="button" data-who="${c}" aria-pressed="${c === HONORIFIC}">${c}</button>`).join('');
   $('setTheme').innerHTML = Object.entries(THEMES).map(([id,t]) => `<button type="button" data-theme="${id}" aria-pressed="${id === themeId}" aria-label="${t.label}">
@@ -1483,6 +1604,14 @@ function openSettings(){
 }
 $('setbtn').addEventListener('click', e => { e.stopPropagation(); openSettings() });
 $('setTimes').addEventListener('click', e => {
+  const o = e.target.closest('button[data-on]');
+  if (o){
+    const ids = new Set(ACTIVE().map(s => s.id)), hint = $('timeHint');
+    if (o.dataset.v === '1') ids.add(o.dataset.on);
+    else { if (ids.size === 1 && ids.has(o.dataset.on)){ hint.textContent = '하루 한 번은 드시는 때를 남겨 주세요'; hint.classList.add('warnt'); return } ids.delete(o.dataset.on) }
+    hint.textContent = "'− 10분', '+ 10분'을 누르면 바뀌어요. 이 시간에 알려 드려요"; hint.classList.remove('warnt');
+    setOnSlots(SLOTS.map(s => s.id).filter(id => ids.has(id))); paintSettings(); return;
+  }
   const b = e.target.closest('button[data-t]'); if (!b) return;
   const i = SLOTS.findIndex(s => s.id === b.dataset.t), s = SLOTS[i];
   const t = mins(s.time) + +b.dataset.d;
