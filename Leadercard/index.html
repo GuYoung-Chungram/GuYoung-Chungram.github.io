@@ -32,8 +32,9 @@ body {
   display:flex;
   flex-direction:column;
   align-items:center;
-  justify-content:center;
-  overflow:hidden;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
 }
 
 .stars {
@@ -754,6 +755,7 @@ function showScreen(id) {
   var ss = document.querySelectorAll('.screen');
   for(var i=0;i<ss.length;i++) ss[i].classList.remove('active');
   document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
 }
 function pickRandom(arr,n) {
   var c=arr.slice(), r=[];
