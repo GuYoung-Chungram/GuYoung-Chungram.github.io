@@ -1108,6 +1108,12 @@ function viewHome(){
 
   if(round) body += calCard();
 
+  /* 오늘의 리더 질문 — 리더카드 앱(crmc.co.kr/Leadercard/) 연결 */
+  body += '<a class="card cardblock" href="/Leadercard/" target="_blank" rel="noopener" style="margin-top:12px">'+
+      '<div class="row"><div><div class="kicker">오늘의 리더 질문</div><h3 class="h-m">리더로서 마주하는 질문 3가지</h3></div><span class="go">'+CHEV+'</span></div>'+
+      '<p class="hintline" style="margin-top:6px">질문 카드를 뽑아 오늘 생각해 볼 질문을 고릅니다. 새 창에서 열립니다.</p>'+
+    '</a>';
+
   body += '<div class="sect"><h2>점검</h2></div>';
   if(ags.length){
     body += '<a class="card cardblock" href="#/agreements">'+
