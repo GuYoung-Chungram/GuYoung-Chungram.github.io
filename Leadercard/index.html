@@ -321,6 +321,19 @@ body {
 }
 .btn-restart:active { transform:scale(0.97); }
 
+/* ── 나의 생각 입력 ── */
+.my-thought {
+  width:100%; margin-top:12px; min-height:88px; resize:vertical;
+  padding:12px 14px; border-radius:12px;
+  background:rgba(255,255,255,0.04); border:1px solid var(--border);
+  color:var(--text); font-family:'Noto Sans KR',sans-serif;
+  font-size:0.88rem; line-height:1.6;
+}
+.my-thought::placeholder { color:var(--text-secondary); opacity:0.6; }
+.my-thought:focus { outline:none; border-color:var(--accent); }
+.coach-hint { font-size:0.74rem; color:var(--text-secondary); text-align:center; margin-top:10px; }
+.coach-hint.err { color:#f87171; }
+
 /* ── 이메일 수신 섹션 ── */
 .email-section {
   width:100%; margin-top:14px;
@@ -617,67 +630,30 @@ body {
     <!-- 질문 요약 -->
     <div id="doneSummary"></div>
 
-    <!-- ★ 이메일 수신 섹션 ★ -->
+    <!-- ★ 코치에게 보내기 섹션 ★ -->
     <div class="email-section">
-      <!-- 열기 버튼 -->
-      <button class="email-open-btn" id="emailOpenBtn" onclick="toggleEmailPanel()">
-        📬 질문과 링크를 이메일로 받기
-        <span class="arrow">▾</span>
-      </button>
-
-      <!-- 펼쳐지는 패널 -->
-      <div class="email-panel" id="emailPanel">
-        <div class="email-form-box">
-
-          <!-- 입력 폼 -->
-          <div id="emailFormInner">
-            <div class="email-form-title">언제든 꺼내 쓸 수 있어요 📌</div>
-            <div class="email-form-sub">
-              오늘 마주한 질문 3가지와 앱 링크를 보내드립니다.<br>
-              팀원 면담 전, 성찰이 필요한 순간마다 다시 꺼내보세요.
-            </div>
-            <input class="email-input" id="emailName"  type="text"  placeholder="이름" autocomplete="name"/>
-            <input class="email-input" id="emailAddr"  type="email" placeholder="이메일 주소" autocomplete="email"/>
-            <div class="email-check-row" onclick="toggleEmailCheck()">
-              <div class="email-checkbox" id="emailCheck">
-                <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
-                  <path d="M1 4l3 3 6-6" stroke="white" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </div>
-              <span class="email-check-text">
-                개인정보 수집에 동의하며
-                <strong>청람M&amp;C 리더십 레터</strong>를 받겠습니다.
-                앱 링크와 리더십 인사이트를 정기적으로 보내드립니다.
-              </span>
-            </div>
-            <button class="email-submit" id="emailSubmit"
-                    onclick="submitEmail()" disabled>
-              ✉️ 메일로 받기
-            </button>
+      <div class="email-form-box">
+        <div id="coachFormInner">
+          <div class="email-form-title">코치에게 보내기 ✍️</div>
+          <div class="email-form-sub">
+            위 질문 아래에 오늘의 생각을 적고 보내 주세요.<br>
+            적은 내용은 정구영 코치에게만 전달됩니다.
           </div>
-
-          <!-- 완료 상태 -->
-          <div class="email-done" id="emailDone">
-            <div class="email-done-icon">
-              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-                <path d="M3 11l5 5 11-11" stroke="white" stroke-width="2.5"
-                      stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <div class="email-done-name" id="emailDoneName"></div>
-            <div class="email-done-msg">
-              오늘의 질문 3가지와 앱 링크를<br>메일로 보내드렸습니다 🎉
-            </div>
-            <div class="email-done-hint">
-              팀원 면담 전, 성찰이 필요한 순간마다<br>링크 하나로 언제든 다시 시작하세요
-            </div>
-            <a class="crmc-link" href="https://crmc.co.kr" target="_blank" rel="noopener">
-              <span class="crmc-link-dot"></span>
-              리더십 교육 더 알아보기 · crmc.co.kr
-            </a>
+          <input class="email-input" id="coachName" type="text" placeholder="이름 (또는 코치가 알아볼 수 있는 이름)" autocomplete="name" maxlength="40"/>
+          <button class="email-submit" id="coachSubmit" onclick="submitToCoach()" disabled>
+            📮 코치에게 보내기
+          </button>
+          <div class="coach-hint" id="coachHint">이름과 생각을 한 개 이상 적으면 보낼 수 있어요</div>
+        </div>
+        <div class="email-done" id="coachDone">
+          <div class="email-done-icon">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+              <path d="M3 11l5 5 11-11" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-
+          <div class="email-done-name" id="coachDoneName"></div>
+          <div class="email-done-msg">오늘의 질문과 나의 생각이<br>코치에게 전달되었습니다</div>
+          <div class="email-done-hint">다음 코칭 때 함께 이야기 나눠요</div>
         </div>
       </div>
     </div>
@@ -932,126 +908,70 @@ function showDone(){
   var el=document.getElementById('doneSummary'); el.innerHTML='';
   for(var i=0;i<selectedQs.length;i++){
     var d=document.createElement('div'); d.className='sum-card';
-    d.innerHTML='<div class="sum-label">질문 '+(i+1)+'</div><div class="sum-text">'+selectedQs[i].main+'</div>';
+    d.innerHTML='<div class="sum-label">질문 '+(i+1)+'</div><div class="sum-text">'+selectedQs[i].main+'</div>'+
+      '<textarea class="my-thought" id="thought'+i+'" maxlength="2000" placeholder="이 질문에 대한 나의 생각을 적어 보세요"></textarea>';
     el.appendChild(d);
   }
+  resetCoachForm();
   showScreen('sDone');
 }
-/* ══ 이메일 수신 폼 JS ══ */
-var emailChecked = false;
 
-function toggleEmailPanel() {
-  var panel  = document.getElementById('emailPanel');
-  var btn    = document.getElementById('emailOpenBtn');
-  var isOpen = panel.classList.contains('open');
-  if (isOpen) {
-    panel.classList.remove('open');
-    btn.classList.remove('open');
-  } else {
-    panel.classList.add('open');
-    btn.classList.add('open');
-    setTimeout(function(){
-      panel.scrollIntoView({ behavior:'smooth', block:'nearest' });
-    }, 320);
-  }
+/* ══ 코치에게 보내기 ══ */
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbxIP3cTjkKIRSKeCWPDEtev8NsK-v-eQI-9BFxBKmsrEHiplPQSzbyZb70Xu1MvVih1CA/exec';
+
+function thoughtVal(i){ var t=document.getElementById('thought'+i); return t ? t.value.trim() : ''; }
+
+function validateCoach(){
+  var name=(document.getElementById('coachName').value||'').trim();
+  var any=thoughtVal(0)||thoughtVal(1)||thoughtVal(2);
+  var btn=document.getElementById('coachSubmit');
+  if(btn.dataset.sending==='1') return;
+  btn.disabled=!(name && any);
+  var h=document.getElementById('coachHint'); h.classList.remove('err');
+  h.textContent = (name && any) ? '보내면 코치 메일로 바로 전달됩니다' : '이름과 생각을 한 개 이상 적으면 보낼 수 있어요';
 }
-
-function toggleEmailCheck() {
-  emailChecked = !emailChecked;
-  var cb = document.getElementById('emailCheck');
-  if (emailChecked) cb.classList.add('checked');
-  else              cb.classList.remove('checked');
-  validateEmail();
-}
-
-function validateEmail() {
-  var name  = document.getElementById('emailName').value.trim();
-  var addr  = document.getElementById('emailAddr').value.trim();
-  var btn   = document.getElementById('emailSubmit');
-  var ok    = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr);
-  btn.disabled = !(name && ok && emailChecked);
-}
-
-// input 이벤트 바인딩
-document.addEventListener('input', function(e) {
-  if (e.target.id === 'emailName' || e.target.id === 'emailAddr') validateEmail();
+document.addEventListener('input', function(e){
+  if(e.target.id==='coachName' || /^thought\d$/.test(e.target.id)) validateCoach();
 });
 
-function submitEmail() {
-  var name  = document.getElementById('emailName').value.trim();
-  var addr  = document.getElementById('emailAddr').value.trim();
-  var appUrl = 'https://crmc.co.kr/Leadercard/index.html';
-
-  // GAS 웹앱 URL — 배포 후 여기에 입력
-  var GAS_URL = 'https://script.google.com/macros/s/AKfycbxIP3cTjkKIRSKeCWPDEtev8NsK-v-eQI-9BFxBKmsrEHiplPQSzbyZb70Xu1MvVih1CA/exec';
-
-  var btn = document.getElementById('emailSubmit');
-  btn.textContent = '전송 중...';
-  btn.disabled = true;
-
-  var payload = {
-    name:      name,
-    email:     addr,
-    agreed:    'Y',
-    agreedAt:  new Date().toISOString(),
-    appUrl:    appUrl,
-    q1: selectedQs[0] ? selectedQs[0].main : '',
-    q2: selectedQs[1] ? selectedQs[1].main : '',
-    q3: selectedQs[2] ? selectedQs[2].main : '',
-    timestamp: new Date().toISOString()
+function submitToCoach(){
+  var name=document.getElementById('coachName').value.trim();
+  var btn=document.getElementById('coachSubmit');
+  btn.dataset.sending='1'; btn.disabled=true; btn.textContent='보내는 중...';
+  var payload={
+    type:'reflection', name:name,
+    q1:selectedQs[0]?selectedQs[0].main:'', a1:thoughtVal(0),
+    q2:selectedQs[1]?selectedQs[1].main:'', a2:thoughtVal(1),
+    q3:selectedQs[2]?selectedQs[2].main:'', a3:thoughtVal(2),
+    appUrl:'https://crmc.co.kr/Leadercard/', timestamp:new Date().toISOString()
   };
-
-  function showEmailDone() {
-    document.getElementById('emailFormInner').style.display = 'none';
-    var done = document.getElementById('emailDone');
-    done.style.display = 'block';
-    document.getElementById('emailDoneName').textContent =
-      name + '님께 메일을 보냈습니다! 🎉';
-  }
-
-  if (GAS_URL === 'YOUR_GAS_WEBAPP_URL_HERE') {
-    // 테스트 모드
-    console.log('[리더카드 구독 테스트]', JSON.stringify(payload));
-    showEmailDone();
-    return;
-  }
-
-  fetch(GAS_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
-  .then(function() { showEmailDone(); })
-  .catch(function() { showEmailDone(); });
+  fetch(GAS_URL,{method:'POST', body:JSON.stringify(payload)})
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(res && res.result==='ok'){
+        document.getElementById('coachFormInner').style.display='none';
+        document.getElementById('coachDone').style.display='block';
+        document.getElementById('coachDoneName').textContent=name+'님, 잘 보냈습니다 🎉';
+        for(var i=0;i<3;i++){ var t=document.getElementById('thought'+i); if(t) t.readOnly=true; }
+      } else { throw new Error(res && res.message || 'fail'); }
+    })
+    .catch(function(){
+      btn.dataset.sending=''; btn.textContent='📮 다시 보내기'; btn.disabled=false;
+      var h=document.getElementById('coachHint'); h.classList.add('err');
+      h.textContent='보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 적은 내용은 그대로 있어요.';
+    });
 }
 
-function resetEmailForm() {
-  emailChecked = false;
-  var panel = document.getElementById('emailPanel');
-  var btn   = document.getElementById('emailOpenBtn');
-  if (panel) panel.classList.remove('open');
-  if (btn)   btn.classList.remove('open');
-
-  var inner = document.getElementById('emailFormInner');
-  var done  = document.getElementById('emailDone');
-  if (inner) inner.style.display = '';
-  if (done)  done.style.display  = 'none';
-
-  var ni = document.getElementById('emailName');
-  var ai = document.getElementById('emailAddr');
-  if (ni) ni.value = '';
-  if (ai) ai.value = '';
-
-  var cb  = document.getElementById('emailCheck');
-  var sub = document.getElementById('emailSubmit');
-  if (cb)  cb.classList.remove('checked');
-  if (sub) { sub.disabled = true; sub.textContent = '✉️ 메일로 받기'; }
+function resetCoachForm(){
+  var inner=document.getElementById('coachFormInner'), done=document.getElementById('coachDone');
+  if(inner) inner.style.display=''; if(done) done.style.display='none';
+  var btn=document.getElementById('coachSubmit');
+  if(btn){ btn.dataset.sending=''; btn.disabled=true; btn.textContent='📮 코치에게 보내기'; }
+  var h=document.getElementById('coachHint'); if(h){ h.classList.remove('err'); h.textContent='이름과 생각을 한 개 이상 적으면 보낼 수 있어요'; }
 }
 
 function restartApp(){
   curSurprise = null;
-  resetEmailForm();
   showScreen('sStart');
 }
 
@@ -1059,7 +979,7 @@ function restartApp(){
 // 우클릭 차단
 document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 // 텍스트 드래그 선택 차단
-document.addEventListener('selectstart', function(e){ e.preventDefault(); });
+document.addEventListener('selectstart', function(e){ var t=e.target; if(t && t.closest && t.closest('input,textarea')) return; e.preventDefault(); });
 // 드래그 차단
 document.addEventListener('dragstart',   function(e){ e.preventDefault(); });
 // 개발자도구 단축키 차단 (F12, Ctrl+U, Ctrl+S, Ctrl+Shift+I/J/C)
