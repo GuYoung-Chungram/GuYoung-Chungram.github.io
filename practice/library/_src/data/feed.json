@@ -5,6 +5,71 @@
   },
   "items": [
     {
+      "id": "f-60d9818530bf",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-21",
+      "title": "Our top 10 insights of 2026",
+      "url": "https://www.mckinsey.com/featured-insights/year-in-review/year-in-insights",
+      "summaryAi": "2026년 맥킨지 독자가 가장 많이 본 글 10편으로, AI 가치 실현과 조직·리더십 변화를 한눈에 봅니다.",
+      "stageGuess": [
+        6,
+        7,
+        10
+      ],
+      "collectedAt": "2026-12-21T06:02:17.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-b8a277181882",
+      "sourceId": "mckinsey-mail",
+      "sourceType": "consulting",
+      "issuer": "McKinsey & Company",
+      "date": "2026-12-16",
+      "title": "‘Guardrails before scale’ key to speed in agentic software development",
+      "url": "https://www.mckinsey.com/capabilities/tech-and-ai/our-insights/guardrails-before-scale-key-to-speed-in-agentic-software-development",
+      "summaryAi": "AI 에이전트로 일의 속도를 높이려면 확산 전에 상시 검증과 내장형 통제 장치부터 갖춰야 한다는 제언입니다.",
+      "stageGuess": [
+        2,
+        9
+      ],
+      "collectedAt": "2026-12-21T06:02:17.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-4a9fffbc9d61",
+      "sourceId": "deloitte-kr-ai",
+      "sourceType": "consulting",
+      "issuer": "Deloitte Korea",
+      "date": "2026-11-19",
+      "title": "실험실 밖 의약품 실제 사용 데이터와 생성형 AI: 제약·바이오 RWE 설문",
+      "url": "https://www.deloitte.com/kr/ko/Industries/life-sciences/perspectives/rwd-rwe-genai.html",
+      "summaryAi": "제약·바이오 경영진 설문으로 현장 데이터 활용과 생성형 AI 투자 계획, 성과 측정 과제를 짚었습니다.",
+      "stageGuess": [
+        1,
+        10
+      ],
+      "collectedAt": "2026-12-21T06:02:17.000Z",
+      "promoted": false
+    },
+    {
+      "id": "f-a616dfa948e1",
+      "sourceId": "deloitte-kr-ai",
+      "sourceType": "consulting",
+      "issuer": "Deloitte Korea",
+      "date": "2026-10-13",
+      "title": "2026년 하반기 통신 산업 6대 트렌드와 AI 경쟁우위 확보 방안",
+      "url": "https://www.deloitte.com/kr/ko/Industries/telecom-media-entertainment/perspectives/telecom-industry-6-trends-ai-competitive-advantage-2026-h2.html",
+      "summaryAi": "AI 경쟁력은 기술 자체보다 조직 고유 자산과 결합한 활용 모델에서 나온다는 점을 통신 사례로 봅니다.",
+      "stageGuess": [
+        6,
+        10
+      ],
+      "collectedAt": "2026-12-21T06:02:17.000Z",
+      "promoted": false
+    },
+    {
       "id": "f-fdd96b2cbc0f",
       "sourceId": "msit",
       "sourceType": "gov",
